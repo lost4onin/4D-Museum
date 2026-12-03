@@ -1,0 +1,107 @@
+/* Copy of docs/design/tokens.css (design source). Keep the two in step. */
+/* Musée 2046 — design tokens (from the Design canvas, 2026-12-03).
+   Palette: two cold colours (royal navy, ice), one hot (vivid gold), one royal crimson used ONLY for the road.
+   Quartz and marble are materials, not brand colours.
+   Brand swap (Brandak): change --accent and --accent-2 only. */
+
+@font-face {
+  /* Highcrest is "personal use" licensed: check the licence before shipping publicly.
+     Drop the file in /public/fonts/ and keep this block; until then Grenze Gotisch is used. */
+  font-family: 'Highcrest';
+  src: url('/fonts/Highcrest.woff2') format('woff2'), url('/fonts/Highcrest.ttf') format('truetype');
+  font-display: swap;
+}
+/* Google Fonts: Grenze Gotisch 500;700 and Inter 400;500;600;700 */
+
+:root {
+  /* colours */
+  --color-bg: #0B1433;          /* royal navy (cold) — sky, backgrounds, ink */
+  --color-sky: #14224F;
+  --accent-2: #9ED8EE;          /* ice (cold) — horizon, truth/detector, links */
+  --accent: #FFA51F;            /* vivid gold (hot) — actions, gold borders, ornaments */
+  --accent-ink: #0B1433;        /* text on gold */
+  --light-warm: #FFC56E;        /* gold tint for section headings */
+  --royal: #8A1538;             /* crimson — the road only */
+  --royal-deep: #3E0716;
+  --color-quartz: #F4F2EE;      /* floor, landing page, visitor pass */
+  --color-paper: #F4F2EE;
+  --color-marble: #BEBBB5;      /* pillars */
+
+  /* text */
+  --text: #F4F2EE;
+  --text-muted: #B9C3DC;
+  --ink: #0B1433;
+  --ink-muted: #3C4770;
+
+  /* glass */
+  --surface-glass: rgba(13, 24, 60, .62);
+  --surface-glass-strong: rgba(10, 18, 46, .82);
+  --border-glass: rgba(255, 165, 31, .38);
+  --glass-blur: blur(15px) saturate(125%);
+  --glass-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 4px rgba(255,165,31,.05), inset 0 0 48px rgba(158,216,238,.06), 14px 16px 0 rgba(3,6,20,.32);
+
+  /* verdicts (always icon + label + colour) */
+  --v-human: #9ED8EE;
+  --v-machine: #FFA51F;
+  --v-unknown: #F4F2EE;
+  --v-none: #9A9894;
+
+  /* lie-detector bands (always icon + label + colour) */
+  --b-fiable: #9ED8EE;     /* 60–100 */
+  --b-douteux: #F4F2EE;    /* 35–59 */
+  --b-trompeur: #FFA51F;   /* 0–34 */
+  --b-incertain: #9A9894;  /* low confidence */
+
+  /* type */
+  --font-display: 'Highcrest', 'Grenze Gotisch', serif;  /* titles only, never all caps, never under 22px */
+  --font-body: Inter, system-ui, sans-serif;             /* everything else */
+  --font-mono: Inter, system-ui, sans-serif;             /* labels: 11–15px, 700, uppercase, letter-spacing .14em */
+
+  /* radii: tight, cut-stone feel (no pills) */
+  --radius-xs: 2px;   /* buttons, labels, chips */
+  --radius-sm: 3px;   /* panels, dialogs, cards */
+  --radius-md: 5px;   /* visitor pass, vitrine */
+}
+
+/* No visible scroll bar; native scroll is kept (the 2006 → 2046 timeline bar shows progress). */
+html { scrollbar-width: none; overflow-x: hidden; }
+html::-webkit-scrollbar { display: none; }
+
+.glass {
+  background: var(--surface-glass);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--glass-shadow);
+}
+
+.btn-primary {
+  font: 700 17px/1 var(--font-body);
+  min-height: 48px; padding: 18px 28px;
+  border: 0; border-radius: var(--radius-xs);
+  background: var(--accent); color: var(--accent-ink);
+  box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 4px rgba(11,20,51,.55), 5px 5px 0 rgba(3,6,20,.35);
+  display: inline-flex; gap: 12px; align-items: center; cursor: pointer;
+}
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 3px #0B1433, 0 0 0 6px var(--text), inset 0 0 0 3px var(--accent), inset 0 0 0 4px rgba(11,20,51,.55); }
+.btn-primary--truth { background: var(--accent-2); box-shadow: inset 0 0 0 3px var(--accent-2), inset 0 0 0 4px rgba(11,20,51,.55), 5px 5px 0 rgba(3,6,20,.35); }
+
+.btn-secondary {
+  font: 600 17px/1 var(--font-body);
+  min-height: 48px; padding: 17px 26px;
+  border: 0; background: transparent; color: var(--text);
+  text-decoration: underline; text-decoration-color: var(--accent);
+  text-decoration-thickness: 1.5px; text-underline-offset: 7px;
+  display: inline-flex; gap: 9px; align-items: center; cursor: pointer;
+}
+
+.label {
+  font: 700 12px/1.2 var(--font-mono);
+  letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+}
