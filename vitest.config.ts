@@ -17,15 +17,8 @@ export default defineConfig({
       reporter: ['text', 'lcov'],
       reportsDirectory: 'coverage',
       include: ['src/**'],
-      exclude: [
-        // WebGL render components can't run in jsdom; their logic lives in src/lib (covered).
-        'src/museum/**',
-        'src/app/**/layout.tsx',
-        'src/app/**/page.tsx',
-        '**/*.test.*',
-        // Owned and tested by the A2TS session.
-        'src/modules/truth-lens/**',
-      ],
+      // Nothing else is left out: SonarCloud measures every file (Toyota challenge rule).
+      exclude: ['**/*.test.*'],
     },
   },
 });
