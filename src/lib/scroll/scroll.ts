@@ -18,9 +18,9 @@ export function phaseOf(p: number): Phase {
   return 'arrival';
 }
 
-/** The landing's rotation about its bottom edge during the drop. */
+/** The landing's rotation about its bottom edge: 0 → 90° (flat on the mat) before the cross-fade starts. */
 export function dropAngleDeg(p: number): number {
-  return clamp01(p / dropEnd) * SCENE.drop.maxAngleDeg;
+  return clamp01(p / SCENE.drop.fadeFrom) * SCENE.drop.maxAngleDeg;
 }
 
 /** The DOM landing's opacity: fades at the end of the tilt, or over the whole drop with reduced motion. */

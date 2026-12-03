@@ -1,12 +1,13 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { SCENE } from '@/lib/scene/config';
 import { viewportScene } from '@/lib/scene/projection';
-import { progressFromScroll } from '@/lib/scroll/scroll';
+import { dropAngleDeg, landingOpacity, progressFromScroll } from '@/lib/scroll/scroll';
 import { hasWebGL } from '@/lib/webgl';
-import { scrollStore, viewportStore } from './stores';
+import { Landing } from './Landing';
+import { reducedMotion, scrollStore, viewportStore } from './stores';
 
 const Scene = dynamic(() => import('@/museum/Scene'), { ssr: false });
 
@@ -14,6 +15,8 @@ let webglCache: boolean | null = null;
 const noopSubscribe = () => () => {};
 const webglSnapshot = () => (webglCache ??= hasWebGL(document));
 const webglServerSnapshot = () => null;
+
+const maxScroll = () => document.documentElement.scrollHeight - window.innerHeight;
 
 function syncScroll() {
   const el = document.documentElement;
@@ -28,8 +31,11 @@ function syncViewport() {
 function jumpToRequestedProgress() {
   const p = Number(new URLSearchParams(window.location.search).get('p'));
   if (!Number.isFinite(p) || p <= 0) return;
-  const max = document.documentElement.scrollHeight - window.innerHeight;
-  window.scrollTo({ top: Math.min(1, p) * max, behavior: 'auto' });
+  window.scrollTo({ top: Math.min(1, p) * maxScroll(), behavior: 'auto' });
+}
+
+function enterMuseum() {
+  window.scrollTo({ top: SCENE.scroll.dropEnd * maxScroll(), behavior: reducedMotion() ? 'auto' : 'smooth' });
 }
 
 function NoWebGL() {
@@ -41,8 +47,36 @@ function NoWebGL() {
   );
 }
 
+/** Drop styles for scroll progress p: the page rotates about its bottom edge, then fades into the mat. */
+function applyDrop(stage: HTMLDivElement, page: HTMLDivElement, reduced: boolean) {
+  const { p } = scrollStore.get();
+  const opacity = landingOpacity(p, reduced);
+  stage.style.perspective = `${viewportStore.get().f.toFixed(2)}px`;
+  stage.style.visibility = opacity <= 0 ? 'hidden' : 'visible';
+  page.style.transform = `rotateX(${reduced ? 0 : dropAngleDeg(p)}deg)`;
+  page.style.opacity = String(opacity);
+}
+
 export default function MuseumPage() {
   const webgl = useSyncExternalStore(noopSubscribe, webglSnapshot, webglServerSnapshot);
+  const stage = useRef<HTMLDivElement>(null);
+  const page = useRef<HTMLDivElement>(null);
+
+  // The CSS perspective equals the camera's focal length and its origin is the vanishing point,
+  // so the falling page's edges slide exactly along the road's lines.
+  useEffect(() => {
+    const reduced = reducedMotion();
+    const apply = () => {
+      if (stage.current && page.current) applyDrop(stage.current, page.current, reduced);
+    };
+    apply();
+    const offScroll = scrollStore.subscribe(apply);
+    const offViewport = viewportStore.subscribe(apply);
+    return () => {
+      offScroll();
+      offViewport();
+    };
+  }, []);
 
   useEffect(() => {
     syncViewport();
@@ -67,6 +101,11 @@ export default function MuseumPage() {
           <Scene />
         </div>
       )}
+      <div ref={stage} className="landing" data-testid="landing-stage">
+        <div ref={page} className="landing__tilt" data-testid="landing">
+          <Landing onEnter={enterMuseum} />
+        </div>
+      </div>
     </main>
   );
 }

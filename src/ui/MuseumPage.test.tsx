@@ -44,3 +44,32 @@ describe('MuseumPage', () => {
     expect(viewportStore.get().roadHW).toBe(2.4);
   });
 });
+
+describe('MuseumPage drop', () => {
+  it('tilts the landing back as the visitor scrolls', () => {
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 10900 });
+    setWindow({ innerHeight: 900, innerWidth: 1440, scrollY: 0 });
+    render(<MuseumPage />);
+    const landing = screen.getByTestId('landing');
+    expect(landing.style.transform).toBe('rotateX(0deg)');
+    setWindow({ scrollY: 600 });
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(landing.style.transform).toBe('rotateX(54deg)');
+    expect(landing.style.opacity).toBe('1');
+  });
+
+  it('matches the CSS perspective to the camera focal length', () => {
+    setWindow({ innerHeight: 900, innerWidth: 1440 });
+    render(<MuseumPage />);
+    expect(screen.getByTestId('landing-stage').style.perspective).toBe('779.42px');
+  });
+
+  it('hides the landing from focus once it has fallen', () => {
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 10900 });
+    setWindow({ innerHeight: 900, innerWidth: 1440, scrollY: 5000 });
+    render(<MuseumPage />);
+    expect(screen.getByTestId('landing-stage').style.visibility).toBe('hidden');
+  });
+});

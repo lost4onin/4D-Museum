@@ -29,10 +29,15 @@ describe('phaseOf', () => {
 });
 
 describe('dropAngleDeg', () => {
-  it('rotates the landing from 0 to 85° over the drop', () => {
+  it('lays the landing flat (90°) by the time the cross-fade starts', () => {
     expect(dropAngleDeg(0)).toBe(0);
-    expect(dropAngleDeg(0.06)).toBeCloseTo(42.5);
-    expect(dropAngleDeg(0.5)).toBe(85);
+    expect(dropAngleDeg(0.05)).toBeCloseTo(45);
+    expect(dropAngleDeg(0.1)).toBe(90);
+  });
+
+  it('keeps the landing flat on the mat during the cross-fade and after', () => {
+    expect(dropAngleDeg(0.11)).toBe(90);
+    expect(dropAngleDeg(0.5)).toBe(90);
   });
 });
 

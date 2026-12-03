@@ -57,7 +57,8 @@ export const SCENE = {
   hover: { turnSeconds: 6 },
   flight: { ms: 700, lift: 1.2 },
   scroll: { dropEnd: 0.12, walkEnd: 0.92, walkEndD: 42.5, lengthVh: 1200, dampLambda: 4 },
-  drop: { maxAngleDeg: 85, fadeFrom: 0.1 },
+  /** The page is flat (90°, exactly on the mat) when the cross-fade starts at p 0.1. */
+  drop: { maxAngleDeg: 90, fadeFrom: 0.1 },
   arrival: { darkness: 0.86, seconds: 1.2, triggerR: 6 },
 } as const;
 
