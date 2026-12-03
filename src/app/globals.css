@@ -28,3 +28,37 @@ a {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.museum-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+.museum-scroll {
+  pointer-events: none;
+}
+
+.no-webgl {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  max-width: 420px;
+  padding: 28px 32px;
+  background: var(--color-quartz);
+  color: var(--ink);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  box-shadow: 14px 16px 0 rgba(3, 6, 20, 0.32);
+  display: grid;
+  gap: 16px;
+  font: 500 17px/1.5 var(--font-body);
+}
+
+.no-webgl a {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 6px;
+}
