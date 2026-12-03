@@ -1,0 +1,17 @@
+name: "TPS Challenge — Appel de l'usine qualité"
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: read
+jobs:
+  tps-challenge:
+    uses: Haingue/nuitdelinfo2026/.github/workflows/quality.yml@v1
+    with:
+      team-name: "lablabi lab"
+      identity-hash: "95d9ea45ebe73277405fca5e1488b7f256bc1f29f9f97ee1c38b5fd6eb525098"
+      sonar-org: "lost4onin"
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
