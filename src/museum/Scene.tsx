@@ -4,6 +4,7 @@ import { Canvas } from '@react-three/fiber';
 import type { ReactNode } from 'react';
 import { SCENE } from '@/lib/scene/config';
 import { CameraRig } from './CameraRig';
+import { Exhibits } from './Exhibits';
 import { Lights } from './Lights';
 import { QuartzFloor } from './QuartzFloor';
 import { Road } from './Road';
@@ -27,6 +28,7 @@ export default function Scene({ children }: Readonly<{ children?: ReactNode }>) 
       <Sky />
       <QuartzFloor />
       <Road />
+      <Exhibits />
       {children}
     </Canvas>
   );
