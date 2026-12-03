@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emerge, emergeFor, fogOpacity, labelVisible, sinkOffset } from './emerge';
+import { emerge, emergeFor, fogOpacity, labelShown, labelVisible, sinkOffset } from './emerge';
 
 describe('emerge', () => {
   it('is fully up within 13 m and gone beyond 30 m', () => {
@@ -40,5 +40,17 @@ describe('fogOpacity', () => {
     expect(fogOpacity(10)).toBe(1);
     expect(fogOpacity(28.5)).toBeCloseTo(0.5);
     expect(fogOpacity(50)).toBe(0);
+  });
+});
+
+describe('labelShown', () => {
+  it('needs the column fully up and the item ahead of the camera', () => {
+    expect(labelShown(5, 1)).toBe(true);
+    expect(labelShown(5, 0.5)).toBe(false);
+  });
+
+  it('hides labels of exhibits already passed', () => {
+    expect(labelShown(-4.8, 1)).toBe(false);
+    expect(labelShown(0.4, 1)).toBe(false);
   });
 });

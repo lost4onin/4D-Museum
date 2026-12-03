@@ -31,3 +31,8 @@ export function fogOpacity(r: number): number {
   if (r <= near) return 1;
   return Math.max(0, 1 - (r - near) / (far - near));
 }
+
+/** Labels float in the DOM: show them only for risen columns still ahead of the camera. */
+export function labelShown(r: number, k: number): boolean {
+  return r > 0.5 && labelVisible(k);
+}
