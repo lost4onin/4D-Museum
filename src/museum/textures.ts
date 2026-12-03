@@ -91,3 +91,42 @@ export function sheenTexture(): THREE.CanvasTexture {
   g.fillRect(0, 0, 64, 1);
   return finish(c, false);
 }
+
+const CANVAS_STOPS: Record<'A' | 'B' | 'C', { from: [number, number, number, number]; stops: [number, string][] }> = {
+  A: { from: [0, 0, 1, 1], stops: [[0, '#0B1433'], [0.6, '#2F4C8F'], [1, '#FFA51F']] },
+  B: { from: [0, 1, 1, 0], stops: [[0, '#1D3570'], [0.6, '#9ED8EE'], [1, '#FFFFFF']] },
+  C: { from: [0, 0, 0, 1], stops: [[0, '#070D26'], [0.65, '#3A5A96'], [1, '#9ED8EE']] },
+};
+
+/** The three painting canvases of the mockups (cA, cB, cC). */
+export function paintingTexture(variant: 'A' | 'B' | 'C'): THREE.CanvasTexture {
+  const { c, g } = canvas(256, 180);
+  const { from, stops } = CANVAS_STOPS[variant];
+  const grad = g.createLinearGradient(from[0] * 256, from[1] * 180, from[2] * 256, from[3] * 180);
+  for (const [o, col] of stops) grad.addColorStop(o, col);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 180);
+  return finish(c, false);
+}
+
+/** Soft radial glow (white core fading to transparent ice) for sprites. */
+export function glowTexture(): THREE.CanvasTexture {
+  const { c, g } = canvas(128, 128);
+  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,255,255,.9)');
+  grad.addColorStop(0.4, 'rgba(158,216,238,.45)');
+  grad.addColorStop(1, 'rgba(158,216,238,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  return finish(c, false);
+}
+
+/** Horizontal scanlines for "souvenirs du futur". */
+export function scanlineTexture(): THREE.CanvasTexture {
+  const { c, g } = canvas(4, 8);
+  g.fillStyle = 'rgba(255,255,255,.55)';
+  g.fillRect(0, 0, 4, 2);
+  const tex = finish(c);
+  tex.magFilter = THREE.NearestFilter;
+  return tex;
+}
