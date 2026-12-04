@@ -18,6 +18,8 @@ export interface Exhibit {
   model?: string;
   /** The team's own challenge project: its cartel opens the lie detector. */
   challenge?: boolean;
+  /** Closes the road at 48 m, alone under the spotlight. */
+  final?: boolean;
   image?: string;
   sources?: string[];
   /** Kept in the data, never shown (HANDOFF override 2). */

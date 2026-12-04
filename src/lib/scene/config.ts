@@ -38,7 +38,8 @@ export const SCENE = {
   exhibits: {
     baseYear: 2006,
     firstD: 4.6,
-    metresPerYear: 1,
+    /** The last side column, a step before the final item. */
+    lastD: 43.6,
     pillarX: 4.6,
     finalD: 48,
     futureAfterYear: 2026,
