@@ -7,8 +7,7 @@ A museum of humanity's achievements from 2006 to 2046, as one website. It also c
 - `docs/superpowers/specs/2026-12-03-musee-2046-design.md` covers what to build: behaviour, architecture, API, MCP, tests, git rules and the night plan.
 - `docs/design/HANDOFF.md` covers how it looks, and the 3D scene numbers. **It overrides the design doc on the look**: an open-air quartz esplanade instead of a hall, no themes, nothing on the floor, a crimson road, columns that rise out of the ground, floating items, hover rotation, the click flight into the vitrine, and the final item under a spotlight. Its section 1 lists every override.
 - `docs/design/tokens.css` holds every colour, font, radius, glass and button value. Import it once in `app/layout.tsx` and use the variables; don't hard-code colours.
-- `docs/design/artboards/*.dc.html` is design source to read for exact French copy, sizes and inline styles. It is not runnable and not part of the app.
-- `docs/design/reference/mockup_renderer.py` is the projection maths that drew the mockups. Copy its constants, not its code.
+- The artboards (`artboards/*.dc.html`) and the projection maths that drew the mockups (`reference/mockup_renderer.py`) are in `../musee-design-reference/` (outside the repo) and the live canvas https://claude.ai/artifact/4uroN81QhJgkwEUFsN8udc. Read the artboards for exact French copy, sizes and inline styles; copy the renderer's constants, not its code. They're kept out of the repo because SonarCloud would analyse them as code.
 - Live design canvas: https://claude.ai/artifact/4uroN81QhJgkwEUFsN8udc
 
 ## Stack
