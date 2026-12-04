@@ -22,15 +22,9 @@ type Props = Readonly<{
 }>;
 
 /** Gold corner brackets, the ring the item floats above, and a turning arrow (artboard "Panneau d’œuvre"). */
-function VitrineFrame({ markerId }: Readonly<{ markerId: string }>) {
+function VitrineFrame() {
   return (
     <svg className="exhibit-panel__frame" aria-hidden="true" viewBox="0 0 300 400" preserveAspectRatio="none">
-      <defs>
-        <marker id={markerId} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-          <path d="M0 0 10 5 0 10z" fill="#FFA51F" />
-        </marker>
-      </defs>
-      <path d="M43,320 A107,20 0 1 0 234,306" fill="none" stroke="#FFA51F" strokeWidth="1.6" markerEnd={`url(#${markerId})`} />
       <ellipse cx="150" cy="345" rx="66" ry="9" fill="#0B1433" fillOpacity=".45" />
       <ellipse cx="150" cy="360" rx="90" ry="12" fill="none" stroke="#FFA51F" strokeWidth="2" />
       <g fill="none" stroke="#FFA51F" strokeWidth="2">
@@ -57,7 +51,6 @@ function Section({ title, text }: Readonly<{ title: string; text: string }>) {
 export function ExhibitPanel({ exhibit, onClose, onTurn, vitrineRef, leaving = false }: Props) {
   const dialog = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  const markerId = useId();
   const [turnDeg, setTurnDeg] = useState(0);
   useFocusTrap(dialog, onClose);
 
@@ -98,7 +91,7 @@ export function ExhibitPanel({ exhibit, onClose, onTurn, vitrineRef, leaving = f
               className="exhibit-panel__vitrine"
               onKeyDown={onVitrineKey}
             >
-              <VitrineFrame markerId={markerId} />
+              <VitrineFrame />
             </div>
             <figcaption>VITRINE / GLISSEZ POUR TOURNER</figcaption>
           </figure>
