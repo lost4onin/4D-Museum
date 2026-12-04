@@ -35,10 +35,10 @@ export default function VisitePage() {
               <Icon name="access" size={26} color="#0B1433" />
             </span>
             <span className="visite__card-body">
-              <span className="visite__card-title">Le Gardien</span>
+              <span className="visite__card-title">Le Gardien</span>{' '}
               <span className="visite__card-text">
                 Le contrôle d’entrée : humain ou IA ? Un jeu de 5 à 8 questions, à quitter quand vous voulez.
-              </span>
+              </span>{' '}
               <span className="visite__card-cta">Passer le contrôle</span>
             </span>
           </Link>
@@ -47,10 +47,10 @@ export default function VisitePage() {
               <Icon name="bot" size={26} color="#0B1433" />
             </span>
             <span className="visite__card-body">
-              <span className="visite__card-title">Détecteur de vérité</span>
+              <span className="visite__card-title">Détecteur de vérité</span>{' '}
               <span className="visite__card-text">
                 La dernière œuvre du musée : collez un texte, obtenez un score expliqué.
-              </span>
+              </span>{' '}
               <span className="visite__card-cta">Analyser un texte</span>
             </span>
           </Link>

@@ -41,9 +41,14 @@ export function MuseumMap({ onClose, onPick }: Props) {
                 {exhibits.map((e) => (
                   <li key={e.id}>
                     <button type="button" className="museum-map__item" onClick={() => onPick(e.id)}>
-                      <span className="museum-map__year">{e.year}</span>
+                      <span className="museum-map__year">{e.year}</span>{' '}
                       <span className="museum-map__label">{e.title}</span>
-                      {e.future && <span className="museum-map__tag">FUTUR</span>}
+                      {e.future && (
+                        <>
+                          {' '}
+                          <span className="museum-map__tag">FUTUR</span>
+                        </>
+                      )}
                     </button>
                   </li>
                 ))}
