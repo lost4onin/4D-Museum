@@ -1,5 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { getExhibit, getExhibitInput, listExhibits, listExhibitsInput } from './exhibits';
+import { analyzeTextInput, analyzeTextTool } from './truth';
 
 /** Registers the museum's tools. The descriptions are bilingual: they are what an AI reads to choose a tool. */
 export function registerMuseumTools(server: McpServer) {
@@ -28,5 +29,18 @@ export function registerMuseumTools(server: McpServer) {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async (args) => getExhibit(args),
+  );
+
+  server.registerTool(
+    'analyze_text',
+    {
+      title: 'Détecteur de vérité / Truth detector',
+      description:
+        'Évalue la fiabilité d’un texte de 0 à 100 sur six critères pondérés (sources, ton, affirmations absolues, chiffres, dates, cohérence), avec les passages cités, les incertitudes et des conseils de vérification. ' +
+        'Scores a text’s reliability 0–100 on six weighted criteria, with quoted evidence, uncertainties and tips to check it yourself. It rates how checkable the text is, not whether it is true.',
+      inputSchema: analyzeTextInput,
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async (args) => analyzeTextTool(args),
   );
 }
