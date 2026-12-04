@@ -1,5 +1,6 @@
 import { qrPlaceholderCells } from '@/lib/landing/qr';
 import { DiamondDivider, Icon } from './icons';
+import Link from 'next/link';
 
 const QR_CELLS = 25;
 const qrCells = qrPlaceholderCells(2026, QR_CELLS);
@@ -48,14 +49,14 @@ export function Landing({ onEnter }: Readonly<{ onEnter: () => void }>) {
           <span className="landing__team">Team Name</span>
         </div>
         <nav aria-label="Liens secondaires" className="landing__nav">
-          <a href="/visite" className="landing__link">
+          <Link href="/visite" className="landing__link">
             <Icon name="access" size={18} />
             <span>Visite accessible</span>
-          </a>
-          <a href="/mcp" className="landing__link landing__link--outlined">
+          </Link>
+          <Link href="/mcp" className="landing__link landing__link--outlined">
             <Icon name="bot" size={18} />
             <span>Pour les IA : MCP</span>
-          </a>
+          </Link>
         </nav>
       </header>
 

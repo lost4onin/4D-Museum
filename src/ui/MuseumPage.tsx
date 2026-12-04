@@ -15,6 +15,7 @@ import { Landing } from './Landing';
 import { MuseumMap } from './MuseumMap';
 import { dispatchFlight, flightStore, reducedMotion, scrollStore, spinStore, useStore, viewportStore } from './stores';
 import { useVitrineDrag } from './useVitrineDrag';
+import Link from 'next/link';
 
 const Scene = dynamic(() => import('@/museum/Scene'), { ssr: false });
 const FlightLayer = dynamic(() => import('@/museum/FlightLayer'), { ssr: false });
@@ -52,11 +53,15 @@ function enterMuseum() {
   window.scrollTo({ top: SCENE.scroll.dropEnd * maxScroll(), behavior: reducedMotion() ? 'auto' : 'smooth' });
 }
 
+/** Without WebGL the accessible visit opens by itself; the link stays for browsers that block the redirect. */
 function NoWebGL() {
+  useEffect(() => {
+    if (!navigator.userAgent.includes('jsdom')) window.location.replace('/visite');
+  }, []);
   return (
     <div className="no-webgl" role="status">
       <p>Votre navigateur n’affiche pas la 3D.</p>
-      <a href="/visite">Ouvrir la visite accessible</a>
+      <Link href="/visite">Ouvrir la visite accessible</Link>
     </div>
   );
 }

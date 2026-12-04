@@ -5,6 +5,7 @@ import { SCENE } from '@/lib/scene/config';
 import { walkFraction, walkYear } from '@/lib/scroll/scroll';
 import { Icon } from './icons';
 import { scrollStore } from './stores';
+import Link from 'next/link';
 
 export const TEAM_NAME = 'lablabi lab';
 
@@ -43,10 +44,10 @@ export function Hud({ onOpenMap }: Readonly<{ onOpenMap: () => void }>) {
         </div>
       </div>
       <nav className="hud__nav" aria-label="Navigation du musée">
-        <a href="/visite" className="hud__btn">
+        <Link href="/visite" className="hud__btn">
           <Icon name="access" size={18} />
           <span className="hud__btn-label">Visite accessible</span>
-        </a>
+        </Link>
         <button type="button" className="hud__btn" aria-haspopup="dialog" onClick={onOpenMap}>
           <Icon name="map" size={18} />
           <span className="hud__btn-label">Plan du musée</span>

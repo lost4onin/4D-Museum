@@ -5,6 +5,7 @@ import { EXHIBITS } from '@/content/exhibits';
 import { byPeriod } from '@/lib/layout/periods';
 import { Icon } from './icons';
 import { useFocusTrap } from './useFocusTrap';
+import Link from 'next/link';
 
 type Props = Readonly<{ onClose: () => void; onPick: (id: string) => void }>;
 
@@ -50,10 +51,10 @@ export function MuseumMap({ onClose, onPick }: Props) {
             </section>
           ))}
         </div>
-        <a href="/visite" className="museum-map__access">
+        <Link href="/visite" className="museum-map__access">
           <Icon name="access" size={18} />
           Visite accessible, sans 3D
-        </a>
+        </Link>
       </div>
     </div>
   );
