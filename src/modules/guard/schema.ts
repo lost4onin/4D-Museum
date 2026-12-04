@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { MAX_ANSWERS } from './questions';
 import type { TacticId } from './types';
 
-const TACTIC_IDS = ['three-words', 'here-now', 'fast', 'absurd', 'trap', 'callback', 'sensory', 'memory'] as const satisfies readonly TacticId[];
+const TACTIC_IDS = ['three-words', 'here-now', 'fast', 'absurd', 'trap', 'callback', 'sensory', 'memory', 'opinion', 'object'] as const satisfies readonly TacticId[];
 
 export const SignalsSchema = z.object({
   ms: z.number().int().min(0).max(3_600_000),

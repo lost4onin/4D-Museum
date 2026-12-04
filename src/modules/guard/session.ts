@@ -1,4 +1,4 @@
-import { MAX_ANSWERS, OPENING } from './questions';
+import { MAX_ANSWERS, pickOpening } from './questions';
 import type { BehaviourSignals, GuardMode, GuardResponse, TacticId, Turn, Verdict } from './types';
 
 /** The guard dialog's state on the client: intro → chat → verdict. */
@@ -39,7 +39,11 @@ export const initialSession: Session = {
   verdict: null,
 };
 
-const opening = (): Message => ({ id: 0, role: 'guard', text: OPENING.question, tactic: OPENING.id });
+/** A new opening each game: a random wording of the first question. */
+const opening = (): Message => {
+  const first = pickOpening();
+  return { id: 0, role: 'guard', text: first.question, tactic: first.id };
+};
 
 export function answersOf(s: Session): number {
   return s.messages.filter((m) => m.role === 'visitor').length;

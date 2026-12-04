@@ -76,7 +76,7 @@ describe('GuardGame', () => {
     const { user } = renderGame();
     await user.click(screen.getByRole('button', { name: /Commencer l’interrogatoire/ }));
     const log = screen.getByRole('log', { name: 'Conversation avec le Gardien' });
-    expect(log).toHaveTextContent('exactement trois mots');
+    expect(log).toHaveTextContent(/trois mots/i);
     expect(screen.getByText('TOUR')).toHaveTextContent('TOUR 1 / 8');
 
     await answer(user, 'café froid chargeur');

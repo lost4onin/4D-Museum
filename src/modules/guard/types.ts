@@ -22,7 +22,9 @@ export type TacticId =
   | 'trap'
   | 'callback'
   | 'sensory'
-  | 'memory';
+  | 'memory'
+  | 'opinion'
+  | 'object';
 
 export interface Turn {
   role: 'guard' | 'visitor';

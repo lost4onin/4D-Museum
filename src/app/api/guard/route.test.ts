@@ -30,7 +30,9 @@ describe('POST /api/guard', () => {
     const res = await post(valid);
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toMatchObject({ answers: 1, done: false, mode: 'fallback', tactic: 'here-now' });
+    expect(body).toMatchObject({ answers: 1, done: false, mode: 'fallback' });
+    expect(body.tactic).toBeDefined();
+    expect(body.tactic).not.toBe('three-words');
   });
 
   it('rejects unreadable and invalid requests', async () => {
