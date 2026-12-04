@@ -50,5 +50,4 @@ Dépôt suivi par la chaîne CI Toyota : branches courtes, Conventional Commits,
 
 ## Équipe
 
-Akrem Medimagh.
-Mohamed Maaloul.
+_Akrem Medimagh et Mohamed Maaloul_
