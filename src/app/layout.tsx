@@ -16,7 +16,13 @@ const inter = Inter({
   weight: ['400', '500', '600', '700'],
 });
 
+/** Absolute base for the link preview: the Vercel production domain, or the local server. */
+const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : 'http://localhost:3000';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Musée 2046, Nuit de l'Info 2026",
   description: "Le musée des réussites de l'Humanité, de 2006 à 2046.",
 };
