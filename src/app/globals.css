@@ -2070,6 +2070,24 @@ a {
   border-radius: var(--radius-sm);
 }
 
+.det-mark--fiable {
+  background: rgba(158, 216, 238, 0.16);
+  border-bottom-color: var(--b-fiable);
+}
+
+.det-mark--fiable sup {
+  color: var(--b-fiable) !important;
+}
+
+.det-mark--douteux {
+  background: rgba(244, 242, 238, 0.12);
+  border-bottom-color: var(--b-douteux);
+}
+
+.det-mark--douteux sup {
+  color: var(--b-douteux) !important;
+}
+
 .det-mark sup {
   font: 700 10px var(--font-mono);
   color: var(--b-trompeur);

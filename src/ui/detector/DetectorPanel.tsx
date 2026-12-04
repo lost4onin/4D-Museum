@@ -56,12 +56,12 @@ function BandBadge({ band }: Readonly<{ band: Band }>) {
   );
 }
 
-type Mark = { start: number; end: number; n: number };
+type Mark = { start: number; end: number; n: number; band: Band };
 
 /** The pasted text with every quoted passage highlighted and numbered after its criterion. */
 function Highlighted({ text, criteria }: Readonly<{ text: string; criteria: Criterion[] }>) {
   const marks: Mark[] = criteria
-    .flatMap((c, i) => c.evidence.map((e) => ({ start: e.start, end: e.end, n: i + 1 })))
+    .flatMap((c, i) => c.evidence.map((e) => ({ start: e.start, end: e.end, n: i + 1, band: bandOfScore(c.score) })))
     .filter((m) => m.start >= 0 && m.end <= text.length && m.end > m.start)
     .sort((a, b) => a.start - b.start);
   const parts: ReactNode[] = [];
@@ -70,7 +70,7 @@ function Highlighted({ text, criteria }: Readonly<{ text: string; criteria: Crit
     if (m.start < at) continue;
     parts.push(text.slice(at, m.start));
     parts.push(
-      <mark key={`${m.start}-${m.n}`} className="det-mark">
+      <mark key={`${m.start}-${m.n}`} className={`det-mark det-mark--${m.band}`}>
         {text.slice(m.start, m.end)}
         <sup>{m.n}</sup>
       </mark>,
@@ -191,18 +191,24 @@ function Result({ text, result, onReset }: Readonly<{ text: string; result: Anal
   );
 }
 
-async function analyse(text: string): Promise<AnalysisResult | null> {
+type Outcome = { result: AnalysisResult } | { error: string };
+
+const FAILED = 'Le détecteur n’a pas pu analyser ce texte. Réessayez dans un instant.';
+
+async function analyse(text: string): Promise<Outcome> {
   const demo = DEMOS.find((d) => d.text === text.trim());
-  if (demo) return demo.result;
+  if (demo) return { result: demo.result };
   try {
     const res = await fetch('/api/truth/analyze', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text }),
     });
-    return res.ok ? ((await res.json()) as AnalysisResult) : null;
+    if (res.ok) return { result: (await res.json()) as AnalysisResult };
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    return { error: body.error ?? FAILED };
   } catch {
-    return null;
+    return { error: FAILED };
   }
 }
 
@@ -220,10 +226,10 @@ export function DetectorPanel() {
     if (!text.trim() || busy) return;
     setBusy(true);
     setError('');
-    const r = await analyse(text);
+    const outcome = await analyse(text);
     setBusy(false);
-    if (r) setResult(r);
-    else setError('Le détecteur complet arrive bientôt. En attendant, essayez l’un des trois exemples.');
+    if ('result' in outcome) setResult(outcome.result);
+    else setError(outcome.error);
   };
 
   const reset = () => {

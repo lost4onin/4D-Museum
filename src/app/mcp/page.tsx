@@ -10,6 +10,10 @@ export const metadata: Metadata = {
 
 const TOOLS = [
   {
+    name: 'analyze_text',
+    what: 'Passe un texte au Détecteur de vérité : score de fiabilité de 0 à 100, six critères pondérés, passages cités, incertitudes et conseils pour vérifier.',
+  },
+  {
     name: 'list_exhibits',
     what: 'Liste les œuvres dans l’ordre du temps, avec un filtre par années (fromYear, toYear) ou les seuls souvenirs du futur (futureOnly).',
   },
@@ -99,7 +103,7 @@ export default function McpPage() {
             <h2 id="tools" className="visite__period-title">
               Les outils
             </h2>
-            <span className="visite__period-name">LECTURE SEULE</span>
+            <span className="visite__period-name">SANS COMPTE</span>
           </div>
           <ul className="visite__grid">
             {TOOLS.map((t) => (
@@ -114,7 +118,7 @@ export default function McpPage() {
             ))}
           </ul>
           <p className="visite__note">
-            Bientôt : passer le contrôle du Gardien et analyser un texte avec le Détecteur de vérité, depuis votre IA.
+            Les passages cités par analyze_text viennent du texte analysé : ils reviennent étiquetés comme données non fiables. Bientôt : passer le contrôle du Gardien depuis votre IA.
           </p>
         </section>
 
