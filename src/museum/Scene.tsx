@@ -6,6 +6,7 @@ import { SCENE } from '@/lib/scene/config';
 import { CameraRig } from './CameraRig';
 import { EntranceMat } from './EntranceMat';
 import { Exhibits } from './Exhibits';
+import { FinalSpot } from './FinalSpot';
 import { Lights } from './Lights';
 import { QuartzFloor } from './QuartzFloor';
 import { Road } from './Road';
@@ -31,6 +32,7 @@ export default function Scene({ children }: Readonly<{ children?: ReactNode }>) 
       <EntranceMat />
       <Road />
       <Exhibits />
+      <FinalSpot />
       {children}
     </Canvas>
   );
