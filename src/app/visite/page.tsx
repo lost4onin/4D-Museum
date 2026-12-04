@@ -1,0 +1,94 @@
+import type { Metadata } from 'next';
+import { EXHIBITS } from '@/content/exhibits';
+import { byPeriod, KIND_LABEL } from '@/lib/layout/periods';
+import { DiamondDivider, Icon } from '@/ui/icons';
+import { VisiteHeader } from '@/ui/visite/VisiteHeader';
+import Link from 'next/link';
+
+export const metadata: Metadata = {
+  title: 'Visite accessible, Musée 2046',
+  description: 'Le Musée 2046 sans 3D : toutes les œuvres de 2006 à 2046, lisibles au clavier et au lecteur d’écran.',
+};
+
+export default function VisitePage() {
+  const periods = byPeriod(EXHIBITS);
+  return (
+    <div className="visite">
+      <VisiteHeader />
+      <main id="contenu" className="visite__main">
+        <div className="visite__intro">
+          <span className="visite__kicker">NUIT DE L’INFO 2026 / 2006 → 2046</span>
+          <h1 className="visite__title">Visite accessible</h1>
+          <DiamondDivider />
+          <p className="visite__lead">
+            Le même musée, sans 3D. Toutes les œuvres dans l’ordre du temps, de 2006 à 2046, lisibles au clavier et au
+            lecteur d’écran.
+          </p>
+          <p className="visite__note">
+            Cette page s’ouvre automatiquement si votre navigateur n’affiche pas la 3D. <Link href="/">Revenir à la visite 3D</Link>
+          </p>
+        </div>
+
+        <div className="visite__quick">
+          <Link href="/gardien" className="visite__card">
+            <span className="visite__card-icon visite__card-icon--human">
+              <Icon name="access" size={26} color="#0B1433" />
+            </span>
+            <span className="visite__card-body">
+              <span className="visite__card-title">Le Gardien</span>
+              <span className="visite__card-text">
+                Le contrôle d’entrée : humain ou IA ? Un jeu de 5 à 8 questions, à quitter quand vous voulez.
+              </span>
+              <span className="visite__card-cta">Passer le contrôle</span>
+            </span>
+          </Link>
+          <Link href="/detecteur" className="visite__card">
+            <span className="visite__card-icon visite__card-icon--truth">
+              <Icon name="bot" size={26} color="#0B1433" />
+            </span>
+            <span className="visite__card-body">
+              <span className="visite__card-title">Détecteur de vérité</span>
+              <span className="visite__card-text">
+                La dernière œuvre du musée : collez un texte, obtenez un score expliqué.
+              </span>
+              <span className="visite__card-cta">Analyser un texte</span>
+            </span>
+          </Link>
+        </div>
+
+        <p className="visite__note">Contenus provisoires : les textes définitifs des œuvres arrivent pendant la nuit.</p>
+
+        {periods.map(({ period, exhibits }, i) => (
+          <section key={period.from} aria-labelledby={`sec${i}`} className="visite__period">
+            <div className="visite__period-head">
+              <h2 id={`sec${i}`} className="visite__period-title">
+                {period.from} → {period.to}
+              </h2>
+              <span className="visite__period-name">{period.name}</span>
+            </div>
+            <ul className="visite__grid">
+              {exhibits.map((e) => (
+                <li key={e.id}>
+                  <article className="visite__item">
+                    <div className="visite__item-top">
+                      <span className="visite__year">{e.year}</span>
+                      <span className="visite__kind">{KIND_LABEL[e.kind]}</span>
+                    </div>
+                    <h3 className="visite__item-title">{e.title}</h3>
+                    <p className="visite__summary">{e.summary}</p>
+                    <div className="visite__item-foot">
+                      {e.future && e.kind !== 'lens' && <span className="visite__future">SOUVENIR DU FUTUR</span>}
+                      <Link href={`/visite/${e.id}`}>
+                        Lire le cartel<span className="sr-only"> : {e.title}</span>
+                      </Link>
+                    </div>
+                  </article>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </main>
+    </div>
+  );
+}
