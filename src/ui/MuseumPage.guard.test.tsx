@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GUARD_SEEN_KEY } from '@/modules/guard/pass';
 import { passStore } from './guard/passStore';
+import { ONBOARDED_KEY } from './Onboarding';
 import MuseumPage from './MuseumPage';
 import { scrollStore } from './stores';
 
@@ -26,6 +27,8 @@ function enterHall() {
 beforeEach(() => {
   Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 10900 });
   setWindow({ innerHeight: 900, innerWidth: 1440, scrollY: 0 });
+  // These tests are about the guard; the « Comment visiter » help has its own test below.
+  localStorage.setItem(ONBOARDED_KEY, '1');
 });
 
 afterEach(() => {
@@ -75,5 +78,16 @@ describe('MuseumPage guard', () => {
     enterHall();
     await user.click(screen.getByRole('button', { name: 'Pass visiteur : Machine suspectée. Rejouer contre le Gardien' }));
     expect(screen.getByLabelText('Votre réponse')).toBeInTheDocument();
+  });
+
+  it('lets the « Comment visiter » help follow the guard, never both at once', async () => {
+    localStorage.removeItem(ONBOARDED_KEY);
+    const user = userEvent.setup();
+    render(<MuseumPage />);
+    enterHall();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.queryByRole('dialog', { name: 'Comment visiter' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Passer' }));
+    expect(screen.getByRole('dialog', { name: 'Comment visiter' })).toBeInTheDocument();
   });
 });
