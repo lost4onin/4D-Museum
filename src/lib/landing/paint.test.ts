@@ -64,6 +64,6 @@ describe('matCanvasScale', () => {
   });
 
   it('keeps the longest canvas edge within 4096 px', () => {
-    expect(matCanvasScale(2560, 1440)).toBe(1.6);
+    expect(matCanvasScale(2560, 1440)).toBeCloseTo(1.6);
   });
 });

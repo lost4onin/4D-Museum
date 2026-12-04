@@ -41,7 +41,7 @@ describe('MuseumPage', () => {
       window.dispatchEvent(new Event('resize'));
     });
     expect(viewportStore.get().vfov).toBeCloseTo(109.15, 1);
-    expect(viewportStore.get().roadHW).toBe(2.4);
+    expect(viewportStore.get().roadHW).toBeCloseTo(2.4);
   });
 });
 

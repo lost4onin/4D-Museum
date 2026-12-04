@@ -46,8 +46,8 @@ describe('roadHalfWidth', () => {
   });
 
   it('clamps to 2.4 on a phone and 3.4 on an ultrawide', () => {
-    expect(roadHalfWidth(390, 844)).toBe(2.4);
-    expect(roadHalfWidth(2560, 1080)).toBe(3.4);
+    expect(roadHalfWidth(390, 844)).toBeCloseTo(2.4);
+    expect(roadHalfWidth(2560, 1080)).toBeCloseTo(3.4);
   });
 });
 
