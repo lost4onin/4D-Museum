@@ -1,30 +1,15 @@
-import { seeded } from '@/lib/random';
+import { qrPlaceholderCells } from '@/lib/landing/qr';
 import { DiamondDivider, Icon } from './icons';
 
-/** Placeholder QR (the Brandak QR design replaces it): finder squares plus a seeded pattern. */
+const QR_CELLS = 25;
+const qrCells = qrPlaceholderCells(2026, QR_CELLS);
+
+/** Placeholder QR (the Brandak QR design replaces it). */
 function QrPlaceholder() {
-  const rnd = seeded(2026);
-  const cells: [number, number][] = [];
-  const n = 25;
-  const finder = (x: number, y: number) => x < 7 && y < 7;
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      const inFinder = finder(x, y) || finder(n - 1 - x, y) || finder(x, n - 1 - y);
-      if (inFinder) {
-        const fx = x < 7 ? x : n - 1 - x;
-        const fy = y < 7 ? y : n - 1 - y;
-        const ring = fx === 0 || fx === 6 || fy === 0 || fy === 6;
-        const core = fx >= 2 && fx <= 4 && fy >= 2 && fy <= 4;
-        if (ring || core) cells.push([x, y]);
-      } else if (rnd() < 0.45) {
-        cells.push([x, y]);
-      }
-    }
-  }
-  const s = 84 / n;
+  const s = 84 / QR_CELLS;
   return (
     <svg role="img" aria-label="QR code provisoire pour ouvrir le musée sur mobile" width="84" height="84" viewBox="0 0 84 84" fill="#0B1433">
-      {cells.map(([x, y]) => (
+      {qrCells.map(([x, y]) => (
         <rect key={`${x}-${y}`} x={x * s} y={y * s} width={s + 0.05} height={s + 0.05} />
       ))}
     </svg>
