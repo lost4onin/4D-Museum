@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cameraD, dropAngleDeg, landingOpacity, phaseOf, progressFromScroll } from './scroll';
+import { cameraD, dropAngleDeg, landingOpacity, phaseOf, progressForD, progressFromScroll, walkFraction, walkYear } from './scroll';
 
 describe('progressFromScroll', () => {
   it('maps the scroll position to 0..1', () => {
@@ -63,5 +63,27 @@ describe('cameraD', () => {
     expect(cameraD(0.52, 3.12)).toBeCloseTo(19.69);
     expect(cameraD(0.92, 3.12)).toBeCloseTo(42.5);
     expect(cameraD(1, 3.12)).toBeCloseTo(42.5);
+  });
+});
+
+describe('walkFraction and walkYear', () => {
+  it('starts the timeline at 2006 when the drop ends and reaches 2046 at the end of the scroll', () => {
+    expect(walkFraction(0)).toBe(0);
+    expect(walkFraction(0.12)).toBe(0);
+    expect(walkFraction(1)).toBe(1);
+    expect(walkYear(0.05)).toBe(2006);
+    expect(walkYear(0.56)).toBe(2026);
+    expect(walkYear(1)).toBe(2046);
+  });
+});
+
+describe('progressForD', () => {
+  it('is the inverse of cameraD along the walk', () => {
+    for (const d of [0, 10, 25.5, 42.5]) expect(cameraD(progressForD(d, 3.12), 3.12)).toBeCloseTo(d);
+  });
+
+  it('clamps to the walk for distances before the hinge or past its end', () => {
+    expect(progressForD(-10, 3.12)).toBeCloseTo(0.12);
+    expect(progressForD(80, 3.12)).toBeCloseTo(0.92);
   });
 });
