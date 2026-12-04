@@ -42,3 +42,7 @@ next-env.d.ts
 
 # superpowers workspace (ledgers)
 /.superpowers/
+
+# Claude Code: local settings and agent worktrees stay out of git; shared agents in .claude/agents are committed
+/.claude/settings.local.json
+/.claude/worktrees/
