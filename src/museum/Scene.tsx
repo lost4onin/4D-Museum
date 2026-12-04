@@ -20,6 +20,8 @@ export default function Scene({ children }: Readonly<{ children?: ReactNode }>) 
       dpr={[1, 1.5]}
       camera={{ fov: SCENE.vfovLandscapeDeg, near: 0.1, far: 300, position: [0, 0, 3.12] }}
       gl={{ antialias: true }}
+      // Pointer from screen coordinates: the exhibit labels are HTML over the canvas, and offsets relative to them miss.
+      eventPrefix="client"
       onCreated={({ gl }) => {
         gl.localClippingEnabled = true;
       }}

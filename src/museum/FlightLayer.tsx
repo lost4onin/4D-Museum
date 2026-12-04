@@ -87,7 +87,7 @@ export function FlyingCopy({ vitrineRef }: Props) {
 export default function FlightLayer({ vitrineRef }: Props) {
   return (
     <div className="flight-layer" aria-hidden="true">
-      <Canvas flat dpr={[1, 1.5]} gl={{ alpha: true }} camera={{ fov: SCENE.vfovLandscapeDeg, near: 0.05, far: 200 }}>
+      <Canvas flat dpr={[1, 1.5]} gl={{ alpha: true }} style={{ pointerEvents: 'none' }} camera={{ fov: SCENE.vfovLandscapeDeg, near: 0.05, far: 200 }}>
         <hemisphereLight args={['#FFFFFF', '#DCE9EE', 2.6]} />
         <directionalLight position={[4, 10, 12]} intensity={0.9} />
         <FlyingCopy vitrineRef={vitrineRef} />
