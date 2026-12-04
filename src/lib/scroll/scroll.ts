@@ -34,3 +34,21 @@ export function cameraD(p: number, hinge: number): number {
   const t = clamp01((p - dropEnd) / (walkEnd - dropEnd));
   return -hinge + t * (walkEndD + hinge);
 }
+
+const LAST_YEAR = 2046;
+
+/** How far along the walk the visitor is, 0 when the drop ends and 1 at the end of the scroll: the HUD timeline fill. */
+export function walkFraction(p: number): number {
+  return clamp01((p - dropEnd) / (1 - dropEnd));
+}
+
+/** The year the HUD timeline shows: 2006 when the walk starts, 2046 at the final item. */
+export function walkYear(p: number): number {
+  return Math.round(SCENE.exhibits.baseYear + walkFraction(p) * (LAST_YEAR - SCENE.exhibits.baseYear));
+}
+
+/** The scroll progress that puts the camera at distance d: the inverse of `cameraD` along the walk. */
+export function progressForD(d: number, hinge: number): number {
+  const t = clamp01((d + hinge) / (walkEndD + hinge));
+  return dropEnd + t * (walkEnd - dropEnd);
+}
