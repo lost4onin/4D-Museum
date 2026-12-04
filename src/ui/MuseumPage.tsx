@@ -1,15 +1,20 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { EXHIBITS } from '@/content/exhibits';
+import type { FlightState } from '@/lib/exhibit/flight';
 import { SCENE } from '@/lib/scene/config';
 import { viewportScene } from '@/lib/scene/projection';
 import { dropAngleDeg, landingOpacity, progressFromScroll } from '@/lib/scroll/scroll';
 import { hasWebGL } from '@/lib/webgl';
+import { ExhibitPanel } from './ExhibitPanel';
 import { Landing } from './Landing';
-import { reducedMotion, scrollStore, viewportStore } from './stores';
+import { dispatchFlight, flightStore, reducedMotion, scrollStore, spinStore, useStore, viewportStore } from './stores';
+import { useVitrineDrag } from './useVitrineDrag';
 
 const Scene = dynamic(() => import('@/museum/Scene'), { ssr: false });
+const FlightLayer = dynamic(() => import('@/museum/FlightLayer'), { ssr: false });
 
 let webglCache: boolean | null = null;
 const noopSubscribe = () => () => {};
@@ -32,6 +37,12 @@ function jumpToRequestedProgress() {
   const p = Number(new URLSearchParams(window.location.search).get('p'));
   if (!Number.isFinite(p) || p <= 0) return;
   window.scrollTo({ top: Math.min(1, p) * maxScroll(), behavior: 'auto' });
+}
+
+/** `?oeuvre=accord-de-paris` opens that exhibit's panel (shareable link to one piece). */
+function openRequestedExhibit() {
+  const id = new URLSearchParams(window.location.search).get('oeuvre');
+  if (id && EXHIBITS.some((e) => e.id === id)) dispatchFlight({ type: 'select', id, now: performance.now() });
 }
 
 function enterMuseum() {
@@ -57,10 +68,42 @@ function applyDrop(stage: HTMLDivElement, page: HTMLDivElement, reduced: boolean
   page.style.opacity = String(opacity);
 }
 
+/** Ends each flight after SCENE.flight.ms, so the panel never waits on the 3D layer. */
+function useFlightTimers(flight: FlightState) {
+  useEffect(() => {
+    if (flight.status !== 'flyingIn' && flight.status !== 'flyingOut') return;
+    const event = flight.status === 'flyingIn' ? ({ type: 'arrived' } as const) : ({ type: 'returned' } as const);
+    const wait = Math.max(0, SCENE.flight.ms - (performance.now() - flight.startedAt));
+    const id = window.setTimeout(() => dispatchFlight(event), wait);
+    return () => window.clearTimeout(id);
+  }, [flight]);
+}
+
+/** The page under an open dialog doesn't scroll. */
+function useScrollLock(locked: boolean) {
+  useEffect(() => {
+    if (!locked) return;
+    const root = document.documentElement;
+    root.style.overflow = 'hidden';
+    return () => {
+      root.style.overflow = '';
+    };
+  }, [locked]);
+}
+
+const closePanel = () => dispatchFlight({ type: 'close', now: performance.now() });
+
 export default function MuseumPage() {
   const webgl = useSyncExternalStore(noopSubscribe, webglSnapshot, webglServerSnapshot);
   const stage = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLDivElement>(null);
+  const vitrineRef = useRef<HTMLDivElement>(null);
+  const flight = useStore(flightStore);
+  const exhibit = flight.status === 'idle' ? undefined : EXHIBITS.find((e) => e.id === flight.id);
+  const onTurn = useCallback((delta: number) => spinStore.set((s) => s + delta), []);
+  useFlightTimers(flight);
+  useScrollLock(Boolean(exhibit));
+  useVitrineDrag(vitrineRef, Boolean(exhibit));
 
   // The CSS perspective equals the camera's focal length and its origin is the vanishing point,
   // so the falling page's edges slide exactly along the road's lines.
@@ -81,6 +124,7 @@ export default function MuseumPage() {
   useEffect(() => {
     syncViewport();
     jumpToRequestedProgress();
+    openRequestedExhibit();
     syncScroll();
     window.addEventListener('scroll', syncScroll, { passive: true });
     window.addEventListener('resize', syncViewport);
@@ -93,7 +137,7 @@ export default function MuseumPage() {
   }, []);
 
   return (
-    <main className="museum">
+    <main className={exhibit ? 'museum museum--panel-open' : 'museum'}>
       <div className="museum-scroll" style={{ height: `${SCENE.scroll.lengthVh}vh` }} />
       {webgl === false && <NoWebGL />}
       {webgl && (
@@ -106,6 +150,16 @@ export default function MuseumPage() {
           <Landing onEnter={enterMuseum} />
         </div>
       </div>
+      {exhibit && (
+        <ExhibitPanel
+          exhibit={exhibit}
+          leaving={flight.status === 'flyingOut'}
+          onClose={closePanel}
+          onTurn={onTurn}
+          vitrineRef={vitrineRef}
+        />
+      )}
+      {webgl && <FlightLayer vitrineRef={vitrineRef} />}
     </main>
   );
 }

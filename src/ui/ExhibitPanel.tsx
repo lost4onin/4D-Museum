@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react';
+import { useId, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import type { Exhibit } from '@/content/types';
 import { DiamondDivider, Icon } from './icons';
 import { useFocusTrap } from './useFocusTrap';
@@ -16,7 +16,8 @@ type Props = Readonly<{
   onTurn?: (deltaRad: number) => void;
   /** The 300 × 400 vitrine the clicked item flies into. */
   vitrineRef: RefObject<HTMLDivElement | null>;
-  style?: CSSProperties;
+  /** True while the item flies back to its column: the panel fades out. */
+  leaving?: boolean;
 }>;
 
 /** Gold corner brackets, the ring the item floats above, and a turning arrow (artboard "Panneau d’œuvre"). */
@@ -52,7 +53,7 @@ function Section({ title, text }: Readonly<{ title: string; text: string }>) {
 }
 
 /** The glass cartel opened by clicking an exhibit: vitrine on the left, the exhibit's story on the right. */
-export function ExhibitPanel({ exhibit, onClose, onTurn, vitrineRef, style }: Props) {
+export function ExhibitPanel({ exhibit, onClose, onTurn, vitrineRef, leaving = false }: Props) {
   const dialog = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const markerId = useId();
@@ -69,7 +70,7 @@ export function ExhibitPanel({ exhibit, onClose, onTurn, vitrineRef, style }: Pr
 
   const provisional = !exhibit.story;
   return (
-    <div className="exhibit-overlay" style={style}>
+    <div className={leaving ? 'exhibit-overlay exhibit-overlay--leaving' : 'exhibit-overlay'}>
       <button type="button" className="exhibit-overlay__backdrop" tabIndex={-1} aria-label="Fermer le cartel" onClick={onClose} />
       <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} className="exhibit-panel glass">
         <div className="exhibit-panel__top">

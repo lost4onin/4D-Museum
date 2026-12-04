@@ -19,6 +19,9 @@ export const lightsStore = createStore<{ hemi: HemisphereLight | null; dir: Dire
 /** Id of the exhibit under the pointer, if any. */
 export const hoverStore = createStore<string | null>(null);
 
+/** Extra turn (radians) given to the item in the vitrine by dragging or the arrow keys. */
+export const spinStore = createStore(0);
+
 /** The clicked exhibit's flight into the panel's vitrine (one at a time). */
 export const flightStore = createStore<FlightState>({ status: 'idle' });
 

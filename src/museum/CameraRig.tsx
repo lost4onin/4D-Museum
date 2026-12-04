@@ -7,6 +7,7 @@ import { SCENE } from '@/lib/scene/config';
 import { toThreeZ } from '@/lib/scene/projection';
 import { cameraD } from '@/lib/scroll/scroll';
 import { scrollStore, viewportStore } from '@/ui/stores';
+import { sceneRefs } from './registry';
 
 const targetZ = () => toThreeZ(cameraD(scrollStore.get().p, viewportStore.get().hinge));
 
@@ -27,6 +28,10 @@ export function CameraRig() {
     camera.position.set(0, 0, targetZ());
     camera.rotation.set(0, 0, 0);
     syncFov(camera);
+    sceneRefs.camera = camera;
+    return () => {
+      sceneRefs.camera = null;
+    };
   }, [camera]);
 
   useFrame((state, delta) => {
