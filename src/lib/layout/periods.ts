@@ -26,4 +26,5 @@ export const KIND_LABEL: Record<ExhibitKind, string> = {
   gem: 'Gemme',
   logo: 'Emblème',
   lens: 'Objet',
+  model: 'Illustration 3D',
 };

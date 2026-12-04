@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import type { ExhibitKind } from '@/content/types';
 import { FLOOR_CLIP, glowing, gold, ice, marble } from './materials';
+import { buildModel, disposeModel, hasModel, MODEL_TOP } from './modelItem';
 import { paintingTexture } from './textures';
 
 /** Height of each placeholder above its base, used to place the label. */
@@ -13,11 +14,14 @@ export const ITEM_TOP: Record<ExhibitKind, number> = {
   gem: 1.05,
   logo: 1.05,
   lens: 1.35,
+  model: MODEL_TOP,
 };
 
 interface ItemProps {
   kind: ExhibitKind;
   canvas?: 'A' | 'B' | 'C';
+  /** Id of a procedural model, for kind 'model'. */
+  model?: string;
   /** 0.8 for "souvenirs du futur". */
   opacity?: number;
 }
@@ -159,9 +163,18 @@ function Lens() {
   );
 }
 
-/** Placeholder 3D item for an exhibit, base at y = 0. Real GLB models replace these later. */
-export function ItemMesh({ kind, canvas = 'A', opacity = 1 }: Readonly<ItemProps>) {
+/** One of the 16 procedural milestone models, scaled to the museum and cut at the floor. */
+function Model({ id, opacity }: { id: string; opacity: number }) {
+  const object = useMemo(() => buildModel(id, opacity), [id, opacity]);
+  useEffect(() => () => disposeModel(object), [object]);
+  return <primitive object={object} />;
+}
+
+/** The 3D item of an exhibit, base at y = 0: a milestone model, or a placeholder shape for the other kinds. */
+export function ItemMesh({ kind, canvas = 'A', model, opacity = 1 }: Readonly<ItemProps>) {
   switch (kind) {
+    case 'model':
+      return hasModel(model) ? <Model id={model} opacity={opacity} /> : <Gem opacity={opacity} />;
     case 'sculpture':
       return <Bust opacity={opacity} />;
     case 'painting':

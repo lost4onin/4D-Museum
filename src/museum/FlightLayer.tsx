@@ -75,7 +75,7 @@ export function FlyingCopy({ vitrineRef }: Props) {
   if (!exhibit) return null;
   return (
     <group ref={group}>
-      <ItemMesh kind={exhibit.kind} canvas={exhibit.canvas} opacity={exhibit.future ? 0.8 : 1} />
+      <ItemMesh kind={exhibit.kind} canvas={exhibit.canvas} model={exhibit.model} opacity={exhibit.future ? 0.8 : 1} />
     </group>
   );
 }

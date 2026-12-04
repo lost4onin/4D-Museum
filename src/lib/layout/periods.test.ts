@@ -27,6 +27,13 @@ describe('byPeriod', () => {
   });
 
   it('names each kind of item in French', () => {
-    expect(KIND_LABEL).toEqual({ sculpture: 'Sculpture', painting: 'Tableau', gem: 'Gemme', logo: 'Emblème', lens: 'Objet' });
+    expect(KIND_LABEL).toEqual({
+      sculpture: 'Sculpture',
+      painting: 'Tableau',
+      gem: 'Gemme',
+      logo: 'Emblème',
+      lens: 'Objet',
+      model: 'Illustration 3D',
+    });
   });
 });
