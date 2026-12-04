@@ -159,7 +159,7 @@ export function ExhibitStand({ placed }: Readonly<{ placed: PlacedExhibit }>) {
           <circleGeometry args={[0.36, 32]} />
         </mesh>
         <group ref={item} position={[0, ITEM_BASE, 0]} visible={!away} onPointerOver={onOver} onPointerOut={onOut} onClick={onClick}>
-          <ItemMesh kind={exhibit.kind} canvas={exhibit.canvas} opacity={exhibit.future ? 0.8 : 1} />
+          <ItemMesh kind={exhibit.kind} canvas={exhibit.canvas} model={exhibit.model} opacity={exhibit.future ? 0.8 : 1} />
           {exhibit.future && <FutureEffect height={top} seed={exhibit.year} reduced={reduced} />}
           <mesh material={m.glow} position={[0, -0.06, 0]} rotation-x={-Math.PI / 2}>
             <planeGeometry args={[0.9, 0.9]} />

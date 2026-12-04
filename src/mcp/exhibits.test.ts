@@ -10,8 +10,8 @@ describe('list_exhibits', () => {
     expect(count).toBe(EXHIBITS.length);
     const years = exhibits.map((e: { year: number }) => e.year);
     expect(years).toEqual([...years].sort((a, b) => a - b));
-    expect(exhibits[0]).toMatchObject({ id: 'mise-en-service-du-lhc', kind: 'Tableau', period: 'LES DÉBUTS' });
-    expect(exhibits[0].url).toBe('/visite/mise-en-service-du-lhc');
+    expect(exhibits[0]).toMatchObject({ id: '2007-smartphone', kind: 'Illustration 3D', period: 'LES DÉBUTS' });
+    expect(exhibits[0].url).toBe('/visite/2007-smartphone');
   });
 
   it('filters by year range and by souvenirs du futur', () => {
@@ -34,18 +34,19 @@ describe('list_exhibits', () => {
 
 describe('get_exhibit', () => {
   it('returns the full cartel', () => {
-    const e = json(getExhibit({ id: 'accord-de-paris' }));
-    expect(e).toMatchObject({ title: 'Accord de Paris', year: 2015, where: 'Paris, COP21', provisional: false });
-    expect(e.sources).toEqual(['unfccc.int, Accord de Paris (2015)']);
-    expect(e.note).toBeUndefined();
+    const e = json(getExhibit({ id: 'detecteur-de-verite' }));
+    expect(e).toMatchObject({ title: 'Détecteur de vérité', year: 2046, where: 'Au bout de l’allée, sous le projecteur', provisional: false });
+    expect(e.whyItMatters).toMatch(/^Savoir douter/);
+    expect(e.sources).toEqual([]);
   });
 
-  it('marks placeholders and imagined exhibits', () => {
-    const e = json(getExhibit({ id: 'internet-pour-toute-l-humanite' }));
-    expect(e.provisional).toBe(true);
+  it('marks imagined exhibits and leaves out what a milestone lacks', () => {
+    const e = json(getExhibit({ id: '2042-bio-impression' }));
+    expect(e.provisional).toBe(false);
     expect(e.story).toBe(e.summary);
     expect(e.where).toBeNull();
     expect(e.note).toMatch(/imagined/);
+    expect(json(getExhibit({ id: '2015-odd-climat' })).note).toBeUndefined();
   });
 
   it('answers an unknown id with an error that points to list_exhibits', () => {
@@ -58,6 +59,6 @@ describe('get_exhibit', () => {
     expect(getExhibitInput.safeParse({ id: '../etc/passwd' }).success).toBe(false);
     expect(getExhibitInput.safeParse({ id: '' }).success).toBe(false);
     expect(getExhibitInput.safeParse({ id: 'x'.repeat(81) }).success).toBe(false);
-    expect(getExhibitInput.safeParse({ id: 'accord-de-paris' }).success).toBe(true);
+    expect(getExhibitInput.safeParse({ id: '2015-odd-climat' }).success).toBe(true);
   });
 });

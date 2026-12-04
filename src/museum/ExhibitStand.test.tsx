@@ -407,7 +407,7 @@ describe('ItemMesh', () => {
   });
 
   it('tells the label how tall each item is', () => {
-    expect(ITEM_TOP).toEqual({ sculpture: 1.2, painting: 1.2, gem: 1.05, logo: 1.05, lens: 1.35 });
+    expect(ITEM_TOP).toEqual({ sculpture: 1.2, painting: 1.2, gem: 1.05, logo: 1.05, lens: 1.35, model: 1.2 });
   });
 });
 

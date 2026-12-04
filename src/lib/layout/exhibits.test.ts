@@ -19,9 +19,9 @@ const stub = (id: string, year: number, kind: Exhibit['kind'] = 'gem'): Exhibit 
 describe('layoutExhibits', () => {
   it('places exhibits by year, alternating sides from the left', () => {
     const placed = layoutExhibits(EXHIBITS);
-    expect(placed[0]).toMatchObject({ d: 6.6, x: -4.6, side: -1 });
-    expect(placed[0].exhibit.id).toBe('mise-en-service-du-lhc');
-    expect(placed[1]).toMatchObject({ d: 8.6, x: 4.6, side: 1 });
+    expect(placed[0]).toMatchObject({ d: 5.6, x: -4.6, side: -1 });
+    expect(placed[0].exhibit.id).toBe('2007-smartphone');
+    expect(placed[1]).toMatchObject({ d: 10.6, x: 4.6, side: 1 });
   });
 
   it('puts the lens on the centre line at 48 m', () => {
@@ -32,6 +32,12 @@ describe('layoutExhibits', () => {
     const forward = layoutExhibits(EXHIBITS).map((p) => p.exhibit.id);
     const reversed = layoutExhibits([...EXHIBITS].reverse()).map((p) => p.exhibit.id);
     expect(reversed).toEqual(forward);
+  });
+
+  it('orders exhibits of the same year by id', () => {
+    const ids = (list: Exhibit[]) => layoutExhibits(list).map((p) => p.exhibit.id);
+    expect(ids([stub('b', 2012), stub('a', 2012)])).toEqual(['a', 'b']);
+    expect(ids([stub('a', 2012), stub('b', 2012)])).toEqual(['a', 'b']);
   });
 
   it('keeps alternating sides when two exhibits share a year', () => {
