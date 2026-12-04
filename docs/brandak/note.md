@@ -34,5 +34,5 @@ Les couleurs du site viennent d'un seul fichier de tokens (`src/styles/tokens.cs
 
 ## À vérifier
 
-- Le QR code pointe vers `4d-museum.vercel.app`. Si l'adresse finale du site est différente, il faut régénérer `qr-site.svg` dans Brandak (Marque, Coordonnées, Site web).
+- Le QR code pointe vers `https://4-d-museum.vercel.app`, l'adresse réelle du site (avec un tiret). Celui exporté de Brandak visait `4d-museum.vercel.app`, une page introuvable. Il a été redessiné dans le même style (modules arrondis, repères bleu nuit, couronne au centre), puis décodé pour vérifier l'adresse. Si l'adresse change encore, il faut le régénérer.
 - Le logo est provisoire (couronne et « 2046 ») tant que le logo de l'équipe n'est pas prêt.
