@@ -48,6 +48,27 @@ const PATHS = {
       <path d="M20 4.5V11h-6.5" />
     </>
   ),
+  human: (
+    <>
+      <circle cx="12" cy="7.5" r="3.5" />
+      <path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6" />
+    </>
+  ),
+  minus: <path d="M6 12h12" />,
+  send: <path d="M4 12 20 4l-5 16-3.5-6.5zM11.5 13.5 20 4" />,
+  exit: (
+    <>
+      <path d="M14 4h5v16h-5" />
+      <path d="M10 8l-4 4 4 4M6 12h10" />
+    </>
+  ),
+  paste: (
+    <>
+      <rect x="6" y="5" width="12" height="15" rx="1.5" />
+      <path d="M9 5V3.5h6V5" />
+    </>
+  ),
+  shield: <path d="M12 3 5 6v5.5c0 4.2 3 7.6 7 9.5 4-1.9 7-5.3 7-9.5V6z" />,
   map: (
     <>
       <path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4L15 6.5z" />
