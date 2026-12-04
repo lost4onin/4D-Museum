@@ -3,7 +3,7 @@ import { clearCache } from '@/modules/truth-lens';
 import { analyzeTextTool } from '@/mcp/truth';
 import { POST } from './route';
 
-const post = (body: unknown, ip = '1.2.3.4') =>
+const post = (body: unknown, ip = 'visitor-a') =>
   POST(
     new Request('http://localhost/api/truth/analyze', {
       method: 'POST',
@@ -28,15 +28,15 @@ describe('POST /api/truth/analyze', () => {
   });
 
   it('refuses an unreadable or empty body, or a text that is too long', async () => {
-    expect((await post('{nope', '5.5.5.5')).status).toBe(400);
-    expect((await post({ text: '   ' }, '5.5.5.6')).status).toBe(400);
-    expect((await post({ text: 'x'.repeat(4001) }, '5.5.5.7')).status).toBe(400);
+    expect((await post('{nope', 'visitor-b')).status).toBe(400);
+    expect((await post({ text: '   ' }, 'visitor-c')).status).toBe(400);
+    expect((await post({ text: 'x'.repeat(4001) }, 'visitor-d')).status).toBe(400);
   });
 
   it('slows down a visitor who sends too many texts', async () => {
     vi.stubEnv('GROQ_API_KEY', '');
     const statuses = [];
-    for (let i = 0; i < 21; i++) statuses.push((await post({ text: `texte ${i}` }, '9.9.9.9')).status);
+    for (let i = 0; i < 21; i++) statuses.push((await post({ text: `texte ${i}` }, 'visitor-busy')).status);
     expect(statuses.at(-1)).toBe(429);
   });
 });
