@@ -1,5 +1,7 @@
+import { BRANDAK } from './brandak';
+
 /**
- * Brand hooks for Brandak. Put the files in `public/brand/` and set their paths here; the colours are the two
+ * Brand hooks for Brandak. The files are in `public/brandak/` (see `brandak.ts`); the colours are the two
  * variables `--accent` and `--accent-2` in `src/styles/tokens.css`.
  */
 export type Brand = {
@@ -12,6 +14,6 @@ export type Brand = {
 
 export const BRAND: Brand = {
   teamName: 'lablabi lab',
-  logoSrc: '',
-  qrSrc: '',
+  logoSrc: BRANDAK.logo,
+  qrSrc: BRANDAK.qr,
 };

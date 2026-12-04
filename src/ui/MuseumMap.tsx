@@ -3,7 +3,9 @@
 import { useId, useRef } from 'react';
 import { EXHIBITS } from '@/content/exhibits';
 import { byPeriod } from '@/lib/layout/periods';
+import { BRANDAK } from '@/content/brandak';
 import { Icon } from './icons';
+import { Illustration } from './Illustration';
 import { useFocusTrap } from './useFocusTrap';
 import Link from 'next/link';
 
@@ -20,6 +22,7 @@ export function MuseumMap({ onClose, onPick }: Props) {
       <button type="button" className="map-overlay__backdrop" tabIndex={-1} aria-label="Fermer le plan" onClick={onClose} />
       <div ref={dialog} className="museum-map glass" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className="museum-map__header">
+          <Illustration src={BRANDAK.onboarding.map} size={64} className="museum-map__art" />
           <h2 id={titleId} className="museum-map__title">
             Plan du musée
           </h2>

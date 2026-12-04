@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import { BRANDAK } from '@/content/brandak';
 import { EXHIBITS } from '@/content/exhibits';
 import { byPeriod, KIND_LABEL } from '@/lib/layout/periods';
 import { DiamondDivider, Icon } from '@/ui/icons';
+import { Illustration } from '@/ui/Illustration';
 import { VisiteHeader } from '@/ui/visite/VisiteHeader';
 import Link from 'next/link';
 
@@ -16,6 +18,7 @@ export default function VisitePage() {
     <div className="visite">
       <VisiteHeader />
       <main id="contenu" className="visite__main">
+        <div className="visite__hero">
         <div className="visite__intro">
           <span className="visite__kicker">NUIT DE L’INFO 2026 / 2006 → 2046</span>
           <h1 className="visite__title">Visite accessible</h1>
@@ -27,6 +30,8 @@ export default function VisitePage() {
           <p className="visite__note">
             Cette page s’ouvre automatiquement si votre navigateur n’affiche pas la 3D. <Link href="/">Revenir à la visite 3D</Link>
           </p>
+        </div>
+        <Illustration src={BRANDAK.onboarding.explore} size={220} className="visite__art" />
         </div>
 
         <div className="visite__quick">
