@@ -19,7 +19,13 @@ Next.js (App Router), React Three Fiber, drei, zod, mcp-handler, Vitest with LCO
 
 - **UI language:** the UI is in French; take copy from the artboards.
 - **Scene constants:** they live in one typed config file (camera, FOV, eye height 1.8, road half-width, pillar X ±4.6, fog 15 → 42 m, emergence 13 → 30 m, float 0.32 m, bob ±6 cm / 3 s, final item at Z 48).
-- **Logic and tests:** pure logic goes in `src/lib` and `src/modules`, with Vitest tests. That covers scroll phases, projection, `emerge(r)`, fog, road width from the viewport, layout, and the guard's signals, score and verdict. The aim is ≥ 80% coverage on new code. WebGL render components are excluded from coverage.
+- **Logic and tests:** pure logic goes in `src/lib` and `src/modules`, with Vitest tests. That covers scroll phases, projection, `emerge(r)`, fog, road width from the viewport, layout, and the guard's signals, score and verdict. The aim is ≥ 80% coverage on new code.
+- **Toyota challenge eligibility (overrides the design doc §10):**
+  - No file exclusions in SonarCloud: no `sonar.exclusions`, no `sonar.coverage.exclusions`, and no `sonar-project.properties`, since the Toyota workflow derives the project key and settings itself.
+  - Keep WebGL components thin and cover what you can.
+  - The workflow file must stay byte-for-byte as generated, at `.github/workflows/appeler-tps-challenge.yml`.
+  - At least 20 commits over the night.
+  - `main` protected, so a red Quality Gate blocks merging.
 - **Ownership:** `src/modules/truth-lens/` belongs to the A2TS session. Don't edit it, apart from `contract.ts` by agreement.
 - **Accessibility:**
   - Use real buttons, links and labels, and add `aria-label` on icon-only buttons.
