@@ -24,25 +24,6 @@ function QrPlaceholder() {
 export function Landing({ onEnter }: Readonly<{ onEnter: () => void }>) {
   return (
     <div className="landing__page" data-landing-page>
-      <svg className="landing__guides" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="none">
-        <g stroke="#0B1433" strokeOpacity=".08" fill="none" vectorEffect="non-scaling-stroke">
-          <line x1="0" y1="0" x2="720" y2="450" vectorEffect="non-scaling-stroke" />
-          <line x1="1440" y1="0" x2="720" y2="450" vectorEffect="non-scaling-stroke" />
-          <line x1="0" y1="900" x2="720" y2="450" vectorEffect="non-scaling-stroke" />
-          <line x1="1440" y1="900" x2="720" y2="450" vectorEffect="non-scaling-stroke" />
-          <rect x="600" y="375" width="240" height="150" vectorEffect="non-scaling-stroke" />
-        </g>
-        <line
-          x1="0"
-          y1="450"
-          x2="1440"
-          y2="450"
-          stroke="var(--accent)"
-          strokeOpacity=".35"
-          strokeDasharray="14 6 2 6"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
       <div className="landing__frame landing__frame--outer" aria-hidden="true" />
       <div className="landing__frame landing__frame--inner" aria-hidden="true" />
 
