@@ -51,26 +51,39 @@ function collectText(node: Text, origin: DOMRect, alpha: number, ops: Op[]) {
   }
 }
 
+const hasArea = (r: Rect) => r.w > 0 && r.h > 0;
+
+/** An SVG or image drawn as a picture, or undefined when `el` is neither. */
+function pictureOp(el: Element, rect: Rect, alpha: number): ImageOp | null | undefined {
+  if (el instanceof SVGSVGElement) return hasArea(rect) ? { kind: 'image', rect, alpha, src: svgSource(el, rect) } : null;
+  if (el instanceof HTMLImageElement) {
+    return el.complete && hasArea(rect) ? { kind: 'image', rect, alpha, src: el.currentSrc || el.src } : null;
+  }
+  return undefined;
+}
+
+/** The element's own box (background, border, hard shadows), or null when it paints nothing. */
+function boxOp(s: CSSStyleDeclaration, rect: Rect, alpha: number): BoxOp | null {
+  const fill = isPainted(s.backgroundColor) ? s.backgroundColor : '';
+  const border = uniformBorder(s);
+  const shadows = parseBoxShadows(s.boxShadow).filter((sh) => sh.blur === 0 && isPainted(sh.color));
+  if (!(fill || border || shadows.length) || !hasArea(rect)) return null;
+  return { kind: 'box', rect, alpha, fill, border, radius: Number.parseFloat(s.borderTopLeftRadius) || 0, shadows };
+}
+
 /** Walks the page in paint order (document order, which is how the landing is stacked). */
 function collect(el: Element, origin: DOMRect, parentAlpha: number, ops: Op[]) {
   const s = getComputedStyle(el);
   if (s.display === 'none') return;
   const alpha = parentAlpha * Number.parseFloat(s.opacity || '1');
   const rect = relRect(el.getBoundingClientRect(), origin);
-  if (el instanceof SVGSVGElement) {
-    if (rect.w > 0 && rect.h > 0) ops.push({ kind: 'image', rect, alpha, src: svgSource(el, rect) });
+  const picture = pictureOp(el, rect, alpha);
+  if (picture !== undefined) {
+    if (picture) ops.push(picture);
     return;
   }
-  if (el instanceof HTMLImageElement) {
-    if (el.complete && rect.w > 0) ops.push({ kind: 'image', rect, alpha, src: el.currentSrc || el.src });
-    return;
-  }
-  const fill = isPainted(s.backgroundColor) ? s.backgroundColor : '';
-  const border = uniformBorder(s);
-  const shadows = parseBoxShadows(s.boxShadow).filter((sh) => sh.blur === 0 && isPainted(sh.color));
-  if ((fill || border || shadows.length) && rect.w > 0 && rect.h > 0) {
-    ops.push({ kind: 'box', rect, alpha, fill, border, radius: Number.parseFloat(s.borderTopLeftRadius) || 0, shadows });
-  }
+  const box = boxOp(s, rect, alpha);
+  if (box) ops.push(box);
   for (const child of el.childNodes) {
     if (child instanceof Text) collectText(child, origin, alpha, ops);
     else if (child instanceof Element) collect(child, origin, alpha, ops);
