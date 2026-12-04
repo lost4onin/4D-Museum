@@ -1,15 +1,18 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { EXHIBITS } from '@/content/exhibits';
 import type { FlightState } from '@/lib/exhibit/flight';
+import { layoutExhibits } from '@/lib/layout/exhibits';
 import { SCENE } from '@/lib/scene/config';
 import { viewportScene } from '@/lib/scene/projection';
-import { dropAngleDeg, landingOpacity, progressFromScroll } from '@/lib/scroll/scroll';
+import { dropAngleDeg, landingOpacity, progressForD, progressFromScroll } from '@/lib/scroll/scroll';
 import { hasWebGL } from '@/lib/webgl';
 import { ExhibitPanel } from './ExhibitPanel';
+import { Hud } from './Hud';
 import { Landing } from './Landing';
+import { MuseumMap } from './MuseumMap';
 import { dispatchFlight, flightStore, reducedMotion, scrollStore, spinStore, useStore, viewportStore } from './stores';
 import { useVitrineDrag } from './useVitrineDrag';
 
@@ -93,6 +96,18 @@ function useScrollLock(locked: boolean) {
 
 const closePanel = () => dispatchFlight({ type: 'close', now: performance.now() });
 
+/** Metres between the camera and an exhibit reached from the map: close enough for its plaque to show. */
+const MAP_STOP_M = 7;
+
+/** Walks to an exhibit picked on the map, then opens its cartel once the camera has mostly caught up. */
+function visitExhibit(id: string) {
+  const placed = layoutExhibits(EXHIBITS).find((x) => x.exhibit.id === id);
+  if (!placed) return;
+  const p = progressForD(placed.d - MAP_STOP_M, viewportStore.get().hinge);
+  window.scrollTo({ top: p * maxScroll(), behavior: 'auto' });
+  window.setTimeout(() => dispatchFlight({ type: 'select', id, now: performance.now() }), reducedMotion() ? 0 : 900);
+}
+
 export default function MuseumPage() {
   const webgl = useSyncExternalStore(noopSubscribe, webglSnapshot, webglServerSnapshot);
   const stage = useRef<HTMLDivElement>(null);
@@ -101,8 +116,15 @@ export default function MuseumPage() {
   const flight = useStore(flightStore);
   const exhibit = flight.status === 'idle' ? undefined : EXHIBITS.find((e) => e.id === flight.id);
   const onTurn = useCallback((delta: number) => spinStore.set((s) => s + delta), []);
+  const [mapOpen, setMapOpen] = useState(false);
+  const openMap = useCallback(() => setMapOpen(true), []);
+  const closeMap = useCallback(() => setMapOpen(false), []);
+  const pick = useCallback((id: string) => {
+    setMapOpen(false);
+    visitExhibit(id);
+  }, []);
   useFlightTimers(flight);
-  useScrollLock(Boolean(exhibit));
+  useScrollLock(Boolean(exhibit) || mapOpen);
   useVitrineDrag(vitrineRef, Boolean(exhibit));
 
   // The CSS perspective equals the camera's focal length and its origin is the vanishing point,
@@ -137,7 +159,7 @@ export default function MuseumPage() {
   }, []);
 
   return (
-    <main className={exhibit ? 'museum museum--panel-open' : 'museum'}>
+    <main className={exhibit || mapOpen ? 'museum museum--panel-open' : 'museum'}>
       <div className="museum-scroll" style={{ height: `${SCENE.scroll.lengthVh}vh` }} />
       {webgl === false && <NoWebGL />}
       {webgl && (
@@ -150,6 +172,8 @@ export default function MuseumPage() {
           <Landing onEnter={enterMuseum} />
         </div>
       </div>
+      {webgl && !exhibit && <Hud onOpenMap={openMap} />}
+      {mapOpen && <MuseumMap onClose={closeMap} onPick={pick} />}
       {exhibit && (
         <ExhibitPanel
           exhibit={exhibit}
