@@ -114,14 +114,18 @@ export function ExhibitPanel({ exhibit, onClose, onTurn, vitrineRef, leaving = f
                 <dt>Année</dt>
                 <dd>{exhibit.year}</dd>
               </div>
-              <div>
-                <dt>Où</dt>
-                <dd>{exhibit.where}</dd>
-              </div>
-              <div>
-                <dt>Qui</dt>
-                <dd>{exhibit.who}</dd>
-              </div>
+              {exhibit.where && (
+                <div>
+                  <dt>Où</dt>
+                  <dd>{exhibit.where}</dd>
+                </div>
+              )}
+              {exhibit.who && (
+                <div>
+                  <dt>Qui</dt>
+                  <dd>{exhibit.who}</dd>
+                </div>
+              )}
             </dl>
             <Section title="L’histoire" text={exhibit.story || exhibit.summary} />
             <Section title="Pourquoi ça compte pour 2046" text={exhibit.whyItMatters} />
