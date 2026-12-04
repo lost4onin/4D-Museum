@@ -1,6 +1,9 @@
 import { qrPlaceholderCells } from '@/lib/landing/qr';
 import { DiamondDivider, Icon } from './icons';
+import Image from 'next/image';
 import Link from 'next/link';
+import { BRAND } from '@/content/brand';
+import { BrandLogo } from './BrandLogo';
 
 const QR_CELLS = 25;
 const qrCells = qrPlaceholderCells(2026, QR_CELLS);
@@ -45,8 +48,8 @@ export function Landing({ onEnter }: Readonly<{ onEnter: () => void }>) {
 
       <header className="landing__header">
         <div className="landing__brand">
-          <div className="landing__logo">LOGO</div>
-          <span className="landing__team">Team Name</span>
+          <BrandLogo className="landing__logo" size={48} />
+          <span className="landing__team">{BRAND.teamName}</span>
         </div>
         <nav aria-label="Liens secondaires" className="landing__nav">
           <Link href="/visite" className="landing__link">
@@ -89,7 +92,11 @@ export function Landing({ onEnter }: Readonly<{ onEnter: () => void }>) {
       </p>
 
       <div className="landing__qr">
-        <QrPlaceholder />
+        {BRAND.qrSrc ? (
+          <Image src={BRAND.qrSrc} alt="QR code vers le musée" width={84} height={84} unoptimized />
+        ) : (
+          <QrPlaceholder />
+        )}
         <div className="landing__qr-text">
           <span className="landing__qr-title">Sur votre téléphone</span>
           <span className="landing__qr-hint">Scannez pour visiter en mobile</span>

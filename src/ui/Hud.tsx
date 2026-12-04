@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { SCENE } from '@/lib/scene/config';
 import { walkFraction, walkYear } from '@/lib/scroll/scroll';
+import { BRAND } from '@/content/brand';
+import { BrandLogo } from './BrandLogo';
 import { Icon } from './icons';
 import { scrollStore } from './stores';
 import Link from 'next/link';
-
-export const TEAM_NAME = 'lablabi lab';
 
 /**
  * The hall's heads-up display: the team at top left, the accessible visit and the museum map at top right, and the
@@ -35,11 +35,9 @@ export function Hud({ onOpenMap }: Readonly<{ onOpenMap: () => void }>) {
   return (
     <div className={shown ? 'hud hud--shown' : 'hud'} data-testid="hud">
       <div className="hud__brand">
-        <div className="hud__logo" aria-hidden="true">
-          LOGO
-        </div>
+        <BrandLogo className="hud__logo" size={36} />
         <div className="hud__team">
-          <span className="hud__name">{TEAM_NAME}</span>
+          <span className="hud__name">{BRAND.teamName}</span>
           <span className="hud__sub">MUSÉE 2046</span>
         </div>
       </div>
