@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Grenze_Gotisch, Inter } from 'next/font/google';
 import '../styles/tokens.css';
 import './globals.css';
+import { SITE_URL } from '@/lib/site';
 
 const grenze = Grenze_Gotisch({
   variable: '--font-grenze',
@@ -16,13 +17,8 @@ const inter = Inter({
   weight: ['400', '500', '600', '700'],
 });
 
-/** Absolute base for the link preview: the Vercel production domain, or the local server. */
-const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
-  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  : 'http://localhost:3000';
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: "Musée 2046, Nuit de l'Info 2026",
   description: "Le musée des réussites de l'Humanité, de 2006 à 2046.",
 };
