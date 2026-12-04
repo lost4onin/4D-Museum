@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LLMUnavailable, type ChatJSON } from '@/lib/llm';
-import { OPENING, TACTICS } from './questions';
+import { OPENING, TACTICS, tacticById } from './questions';
 import type { GuardRequest, Judge } from './schema';
-import { fallbackReaction, FALLBACK_NOTICE, runGuardTurn } from './turn';
+import { dropEcho, fallbackReaction, FALLBACK_NOTICE, runGuardTurn } from './turn';
 import type { BehaviourSignals, Hit, Turn } from './types';
 
 const typed = (text: string): BehaviourSignals => ({ ms: 6000, keystrokes: text.length, pasted: false, edits: 1, length: text.length });
@@ -25,7 +25,9 @@ describe('runGuardTurn with the LLM judge', () => {
   it('relays the judge’s reply and announces the next tactic', async () => {
     const chat = judge({});
     const res = await runGuardTurn(conversation(['café froid chargeur']), chat);
-    expect(res).toEqual({ reply: 'Intéressant. Chat ou chien ?', answers: 1, done: false, mode: 'llm', tactic: 'here-now' });
+    expect(res).toMatchObject({ reply: 'Intéressant. Chat ou chien ?', answers: 1, done: false, mode: 'llm' });
+    expect(res.tactic).toBeDefined();
+    expect(['three-words', 'callback']).not.toContain(res.tactic);
     const call = (chat as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0];
     expect(call.messages[0].content).toContain('ÉTAT : réponse 1 sur 8');
     expect(call.maxTokens).toBe(600);
@@ -71,11 +73,11 @@ describe('runGuardTurn with the LLM judge', () => {
 });
 
 describe('runGuardTurn without the judge', () => {
-  it('says so once, in character, then asks the scripted question', async () => {
+  it('says so once, in character, then asks the next question in one of its wordings', async () => {
     const res = await runGuardTurn(conversation(['café froid']), null);
     expect(res.mode).toBe('fallback');
     expect(res.reply.startsWith(FALLBACK_NOTICE)).toBe(true);
-    expect(res.reply).toContain(TACTICS[1].question);
+    expect(tacticById(res.tactic)?.variants.some((v) => res.reply.includes(v))).toBe(true);
   });
 
   it('does not repeat the notice once the client showed it', async () => {
@@ -102,7 +104,7 @@ describe('runGuardTurn without the judge', () => {
 
   it('treats answers without measurements as keyboard-less', async () => {
     const res = await runGuardTurn(conversation(['café'], () => undefined), null);
-    expect(res.reply).toContain('Pas une seule frappe');
+    expect(res.reply).toMatch(/frappe|clavier/);
   });
 });
 
@@ -115,17 +117,45 @@ describe('fallbackReaction', () => {
     ['ai-phrase', 'notice de grille-pain'],
     ['markdown', 'liste à puces'],
     ['ignored-length', 'dissertation'],
-    ['near-miss', 'Presque le bon nombre'],
+    ['near-miss', 'Presque le bon compte'],
     ['slang', 'argot'],
     ['typos', 'Des fautes'],
-    ['edits', 'hésité et corrigé'],
+    ['edits', 'hésité, puis corrigé'],
   ])('reacts to %s', (id, expected) => {
-    expect(fallbackReaction([h(id)], 1)).toContain(expected);
+    expect(fallbackReaction([h(id)], 1, () => 0)).toContain(expected);
   });
 
   it('reacts to the strongest signal, or with a neutral line', () => {
-    expect(fallbackReaction([h('slang', 5), h('pasted', 22)], 1)).toContain('Collé');
-    expect(fallbackReaction([], 0)).toBe('Noté.');
-    expect(fallbackReaction([], 3)).toBe('Je garde ça pour plus tard.');
+    expect(fallbackReaction([h('slang', 5), h('pasted', 22)], 1, () => 0)).toContain('Collé');
+    expect(fallbackReaction([], 0, () => 0)).toBe('Hmm. Je ne sais pas encore quoi en penser.');
+    expect(fallbackReaction([], 0, () => 0.99)).toBe('On continue.');
+  });
+
+  it('varies its reactions from one game to the next', () => {
+    const lines = new Set([0, 0.4, 0.8].map((r) => fallbackReaction([h('pasted')], 1, () => r)));
+    expect(lines.size).toBeGreaterThan(1);
+  });
+});
+
+describe('dropEcho', () => {
+  it('drops a first sentence that parrots the visitor', () => {
+    expect(dropEcho('Un vieux mug, un classique. Vous entendez quoi, là ?', 'un vieux mug')).toBe('Vous entendez quoi, là ?');
+    expect(dropEcho('« jsp franchement », très mystérieux. Mer ou montagne ?', 'jsp franchement')).toBe('Mer ou montagne ?');
+  });
+
+  it('keeps a reply in the guard’s own words, or one with nothing left after the echo', () => {
+    expect(dropEcho('Ça ne m’aide pas beaucoup. Mer ou montagne ?', 'un vieux mug')).toBe('Ça ne m’aide pas beaucoup. Mer ou montagne ?');
+    expect(dropEcho('Un mug ?', 'un mug')).toBe('Un mug ?');
+    expect(dropEcho('Bon. Et ensuite ?', 'ok')).toBe('Bon. Et ensuite ?');
+  });
+});
+
+describe('fallbackReaction across a game', () => {
+  const h = (id: string): Hit => ({ id, side: 'human', weight: 10, label: '' });
+
+  it('never says the same line twice in a game', () => {
+    const said: string[] = [];
+    for (let i = 0; i < 4; i++) said.push(fallbackReaction([h('edits')], i, () => 0, said));
+    expect(new Set(said).size).toBe(said.length);
   });
 });
