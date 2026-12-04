@@ -18,7 +18,18 @@ npm run typecheck
 ## Défis
 
 ### To IA or not to BE (Deliwrapp)
-_À venir : le Gardien à l'entrée du musée._
+Le Gardien, à l'entrée du musée, mène un interrogatoire de 5 à 8 réponses pour décider si le visiteur est humain ou IA, puis rend un verdict argumenté (*Humain certifié*, *Machine suspectée* ou *Indéterminé*) qui devient le pass visiteur. On peut le quitter à tout moment ; il est aussi jouable sans 3D sur `/gardien`.
+
+- **Détection hybride et explicable :** mesures du navigateur (temps, frappes, collage, corrections), signaux de texte calculés en TypeScript (`src/modules/guard/signals.ts`), questions-pièges, et un juge LLM (Groq). Le score final est une formule documentée et testée (`score.ts`) : 45 % signaux, 55 % juge.
+- **Sans LLM :** si Groq est absent ou limité, le Gardien le dit en personnage, pose les questions préparées et conclut sur les seuls signaux.
+- **Configuration** (`.env.local`, jamais commité) :
+
+  ```bash
+  GROQ_API_KEY=gsk_...
+  GROQ_MODEL=openai/gpt-oss-120b   # facultatif, valeur par défaut
+  ```
+
+- **Évaluation en conditions réelles** (4 parties contre Groq, ~8 min) : `LIVE=1 npx vitest run src/modules/guard/guard.eval.test.ts --silent=false`
 
 ### Info ou intox ? (A2TS)
 _À venir : le Détecteur de vérité, dernière œuvre du musée._
