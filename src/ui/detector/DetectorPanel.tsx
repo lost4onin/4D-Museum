@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { DEMOS, METHOD } from '@/content/truthDemos';
-import { MAX_TEXT_LENGTH, type AnalysisResult, type Band, type Criterion } from '@/modules/truth-lens/contract';
+import { MAX_TEXT_LENGTH, type AnalysisResult, type Band, type Claim, type ClaimKind, type ClaimVerdict, type Criterion } from '@/modules/truth-lens/contract';
 import { BRANDAK } from '@/content/brandak';
 import { Icon } from '../icons';
 import { Illustration } from '../Illustration';
@@ -116,18 +116,60 @@ function CriterionRow({ c, n }: Readonly<{ c: Criterion; n: number }>) {
   );
 }
 
-function Method() {
+/** The method actually used: a rules-only analysis says the facts were not checked. */
+function Method({ text }: Readonly<{ text: string }>) {
   return (
     <p className="det-method">
       <Icon name="info" size={16} />
       <span>
-        <strong>Méthode :</strong> {METHOD}
+        <strong>Méthode :</strong> {text}
       </span>
     </p>
   );
 }
 
+const VERDICT: Record<ClaimVerdict, { label: string; band: Band }> = {
+  etabli: { label: 'Établi', band: 'fiable' },
+  plausible: { label: 'Plausible', band: 'fiable' },
+  inverifiable: { label: 'Invérifiable', band: 'incertain' },
+  douteux: { label: 'Douteux', band: 'douteux' },
+  faux: { label: 'Faux', band: 'trompeur' },
+};
+
+const KIND: Record<ClaimKind, string> = { fait: 'FAIT', chiffre: 'CHIFFRE', opinion: 'OPINION', prediction: 'PRÉDICTION' };
+
+/** Each assertion found in the text, with the fact-checker's verdict: icon and word, never colour alone. */
+function Claims({ claims }: Readonly<{ claims: Claim[] }>) {
+  if (claims.length === 0) return null;
+  return (
+    <div>
+      <h3 className="det-h3">Affirmations relevées</h3>
+      <ul className="det-claims">
+        {claims.map((c) => {
+          const v = VERDICT[c.verdict];
+          return (
+            <li key={`${c.start}-${c.end}`} className="det-claim">
+              <span className={`det-claim__verdict det-criterion__band--${v.band === 'incertain' ? 'incertain' : v.band}`}>
+                <Icon name={BAND[v.band].icon} size={16} />
+                {v.label}
+              </span>
+              <div className="det-claim__body">
+                <q className="det-claim__quote">« {c.quote} »</q>
+                <p className="det-claim__reason">
+                  <span className="det-chip">{KIND[c.kind]}</span> {c.reason}
+                  <span className="det-claim__conf"> Confiance {Math.round(c.confidence * 100)} %</span>
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function Result({ text, result, onReset }: Readonly<{ text: string; result: AnalysisResult; onReset: () => void }>) {
+  const sum = Math.round(result.criteria.reduce((t, c) => t + c.weight * c.score, 0));
   return (
     <div className="det-result" aria-live="polite">
       <div className="det-result__top">
@@ -155,8 +197,12 @@ function Result({ text, result, onReset }: Readonly<{ text: string; result: Anal
           <p className="det-note">Les passages surlignés ont pesé sur le score ; le chiffre renvoie au critère.</p>
         </div>
       </div>
+      <Claims claims={result.claims ?? []} />
       <div>
-        <h3 className="det-h3">Critères / somme pondérée = {result.score}</h3>
+        <h3 className="det-h3">
+          Critères / somme pondérée = {sum}
+          {sum !== result.score && `, plafonnée à ${result.score} (règle de décision)`}
+        </h3>
         <ol className="det-criteria">
           {result.criteria.map((c, i) => (
             <CriterionRow key={c.id} c={c} n={i + 1} />
@@ -305,7 +351,7 @@ export function DetectorPanel() {
           </div>
         </div>
       )}
-      <Method />
+      <Method text={result?.method ?? METHOD} />
     </section>
   );
 }

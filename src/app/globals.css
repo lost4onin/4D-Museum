@@ -3293,3 +3293,55 @@ a {
     opacity: 0.7;
   }
 }
+
+/* Claims found in the analysed text, each with its verdict */
+.det-claims {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.det-claim {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border-glass);
+}
+
+.det-claim__verdict {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font: 700 14px var(--font-body);
+}
+
+.det-criterion__band--incertain {
+  color: var(--b-incertain);
+}
+
+.det-claim__quote {
+  font-size: 16px;
+  quotes: none;
+}
+
+.det-claim__reason {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.det-claim__conf {
+  font: 12px var(--font-mono);
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .det-claim {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
