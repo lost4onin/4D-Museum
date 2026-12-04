@@ -39,6 +39,7 @@ export function MuseumMap({ onClose, onPick }: Props) {
                   {period.from} → {period.to}
                 </span>
                 <span className="museum-map__name">{period.name}</span>
+                {period.from === 2026 && <Illustration src={BRANDAK.rocket} size={28} className="museum-map__rocket" />}
               </h3>
               <ul className="museum-map__list">
                 {exhibits.map((e) => (

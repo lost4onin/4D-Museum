@@ -218,13 +218,6 @@ a {
   font-family: var(--font-body);
 }
 
-.landing__guides {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
 .landing__frame {
   position: absolute;
   pointer-events: none;
@@ -2426,4 +2419,29 @@ a {
 
 .error-page .btn-primary {
   text-decoration: none;
+}
+
+/* The flight layer only draws: R3F's container sets pointer-events back to auto, which swallowed every click. */
+.flight-layer,
+.flight-layer * {
+  pointer-events: none !important;
+}
+
+/* Splash while the 3D loads, and the offline state without WebGL */
+.museum-splash {
+  position: fixed;
+  inset: 0;
+  background: var(--color-bg) url('/brandak/splash.webp') center / cover no-repeat;
+}
+
+.no-webgl img {
+  width: 200px;
+  height: 200px;
+}
+
+.visite__rocket,
+.museum-map__rocket {
+  width: 28px;
+  height: 28px;
+  align-self: center;
 }

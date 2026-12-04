@@ -70,6 +70,7 @@ export default function VisitePage() {
                 {period.from} → {period.to}
               </h2>
               <span className="visite__period-name">{period.name}</span>
+              {period.from === 2026 && <Illustration src={BRANDAK.rocket} size={28} className="visite__rocket" />}
             </div>
             <ul className="visite__grid">
               {exhibits.map((e) => (

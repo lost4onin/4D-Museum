@@ -12,13 +12,16 @@ import { hasWebGL } from '@/lib/webgl';
 import { ExhibitPanel } from './ExhibitPanel';
 import { Hud } from './Hud';
 import { Landing } from './Landing';
+import { BRANDAK } from '@/content/brandak';
+import { Illustration } from './Illustration';
 import { MuseumMap } from './MuseumMap';
 import { Onboarding, useOnboarding } from './Onboarding';
 import { dispatchFlight, flightStore, reducedMotion, scrollStore, spinStore, useStore, viewportStore } from './stores';
 import { useVitrineDrag } from './useVitrineDrag';
 import Link from 'next/link';
 
-const Scene = dynamic(() => import('@/museum/Scene'), { ssr: false });
+/** The Brandak splash fills the screen while the 3D chunk loads. */
+const Scene = dynamic(() => import('@/museum/Scene'), { ssr: false, loading: () => <div className="museum-splash" /> });
 const FlightLayer = dynamic(() => import('@/museum/FlightLayer'), { ssr: false });
 
 let webglCache: boolean | null = null;
@@ -61,6 +64,7 @@ function NoWebGL() {
   }, []);
   return (
     <div className="no-webgl" role="status">
+      <Illustration src={BRANDAK.empty.offline} size={200} />
       <p>Votre navigateur n’affiche pas la 3D.</p>
       <Link href="/visite">Ouvrir la visite accessible</Link>
     </div>
