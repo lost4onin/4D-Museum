@@ -1,4 +1,4 @@
-import { act, advance, createRoot, extend, type Catalogue, type RootState } from '@react-three/fiber';
+import { act, extend, type Catalogue } from '@react-three/fiber';
 import { createRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,7 +6,8 @@ import { EXHIBITS } from '@/content/exhibits';
 import type { Exhibit } from '@/content/types';
 import { layoutExhibits, type PlacedExhibit } from '@/lib/layout/exhibits';
 import { SCENE } from '@/lib/scene/config';
-import { bobOffset } from '@/lib/scene/motion';
+import { bobOffset, hoverAngle } from '@/lib/scene/motion';
+import { flightStore, hoverStore } from '@/ui/stores';
 import { Column } from './Column';
 import { ExhibitStand } from './ExhibitStand';
 import { Exhibits } from './Exhibits';
@@ -15,6 +16,7 @@ import { GroundRing } from './GroundRing';
 import { ItemLabel } from './ItemLabel';
 import { ITEM_TOP, ItemMesh } from './ItemMesh';
 import { FLOOR_CLIP } from './materials';
+import { stage as mount, unmountStages, type Stage } from './r3fStage';
 import { itemRefs } from './registry';
 import { paintingTexture } from './textures';
 
@@ -33,30 +35,8 @@ vi.mock('./textures', async (importOriginal) => {
 // As <Canvas> does: every three.js class becomes a JSX element.
 extend(THREE as unknown as Catalogue);
 
-type Stage = { state: () => RootState; frame: (t: number) => Promise<void>; unmount: () => Promise<void>; host: HTMLElement };
-const stages: Stage[] = [];
-
-/** Mounts R3F children on a real scene graph with a renderer that draws nothing; the camera sits at d = 0. */
-async function stage(node: ReactNode): Promise<Stage> {
-  const host = document.body.appendChild(document.createElement('div'));
-  const canvas = host.appendChild(document.createElement('canvas'));
-  const gl = { domElement: canvas, render: () => {}, setSize: () => {}, setPixelRatio: () => {} } as unknown as THREE.WebGLRenderer;
-  const root = createRoot(canvas);
-  const camera = new THREE.PerspectiveCamera(60, 1.6, 0.1, 300);
-  await root.configure({ gl, camera, frameloop: 'never', dpr: 1, size: { width: 1440, height: 900, top: 0, left: 0 } });
-  let store!: ReturnType<typeof root.render>;
-  await act(async () => {
-    store = root.render(node);
-  });
-  const s: Stage = {
-    host,
-    state: () => store.getState(),
-    frame: (t) => act(async () => advance(t, true, store.getState())),
-    unmount: () => act(async () => root.unmount()),
-  };
-  stages.push(s);
-  return s;
-}
+/** The camera sits at d = 0. */
+const stage = (node: ReactNode) => mount(node, { camera: new THREE.PerspectiveCamera(60, 1.6, 0.1, 300) });
 
 const warn = console.warn;
 
@@ -71,7 +51,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  for (const s of stages.splice(0)) await s.unmount();
+  await unmountStages();
   vi.restoreAllMocks();
   vi.mocked(paintingTexture).mockClear();
   delete (window as { matchMedia?: unknown }).matchMedia;
@@ -210,6 +190,91 @@ describe('ExhibitStand', () => {
     const stone = meshesOf(item).find((m) => geometryType(m) === 'IcosahedronGeometry') as THREE.Mesh;
     expect(materialOf(stone).opacity).toBeCloseTo(0.85 * 0.8);
     expect(s.host.querySelector('.item-label--future .item-label__tag')).toHaveTextContent('FUTUR');
+  });
+});
+
+describe('ExhibitStand interaction', () => {
+  type Handlers = Record<string, (e: unknown) => void>;
+  const handlers = (o: THREE.Object3D) => (o as unknown as { __r3f: { handlers: Handlers } }).__r3f.handlers;
+  const event = { stopPropagation: () => {} };
+  const orbit = (s: Stage) => s.state().scene.getObjectByName('hover-orbit');
+
+  beforeEach(() => {
+    hoverStore.set(null);
+    flightStore.set({ status: 'idle' });
+    document.body.style.cursor = '';
+  });
+
+  it('turns a raised item once per 6 s under the pointer, ringed in gold, its plaque grown', async () => {
+    const s = await stage(<ExhibitStand placed={placed(10)} />);
+    await s.frame(0);
+    const { item } = standParts();
+    await act(async () => handlers(item).onPointerOver(event));
+    expect(hoverStore.get()).toBe('crispr-cas9');
+    expect(document.body.style.cursor).toBe('pointer');
+    expect(orbit(s)).toBeDefined();
+    for (let t = 0.1; t <= 1.55; t += 0.1) await s.frame(t);
+    expect(item.rotation.y).toBeCloseTo(hoverAngle(1.5), 1);
+    expect(s.host.querySelector('.item-label')).toHaveClass('item-label--hover');
+  });
+
+  it('turns back to face the visitor once the pointer leaves', async () => {
+    const s = await stage(<ExhibitStand placed={placed(10)} />);
+    await s.frame(0);
+    const { item } = standParts();
+    await act(async () => handlers(item).onPointerOver(event));
+    for (let t = 0.1; t <= 1.05; t += 0.1) await s.frame(t);
+    await act(async () => handlers(item).onPointerOut(event));
+    expect(hoverStore.get()).toBeNull();
+    expect(document.body.style.cursor).toBe('');
+    for (let t = 1.1; t <= 4.05; t += 0.1) await s.frame(t);
+    expect(item.rotation.y).toBe(0);
+    expect(orbit(s)).toBeUndefined();
+  });
+
+  it('ignores the pointer on a column still under the quartz', async () => {
+    const s = await stage(<ExhibitStand placed={placed(40)} />);
+    await s.frame(0);
+    const { item } = standParts();
+    await act(async () => handlers(item).onPointerOver(event));
+    await act(async () => handlers(item).onClick(event));
+    expect(hoverStore.get()).toBeNull();
+    expect(flightStore.get()).toEqual({ status: 'idle' });
+  });
+
+  it('keeps a hovered item still with reduced motion', async () => {
+    reduceMotion();
+    const s = await stage(<ExhibitStand placed={placed(10)} />);
+    await s.frame(0);
+    const { item } = standParts();
+    await act(async () => handlers(item).onPointerOver(event));
+    for (let t = 0.1; t <= 1.05; t += 0.1) await s.frame(t);
+    expect(item.rotation.y).toBe(0);
+  });
+
+  it('sends the item off on a click, leaving an ice glow on the empty column', async () => {
+    const s = await stage(<ExhibitStand placed={placed(10)} />);
+    await s.frame(0);
+    const { item, stand } = standParts();
+    await act(async () => handlers(item).onPointerOver(event));
+    await act(async () => handlers(item).onClick(event));
+    expect(flightStore.get()).toMatchObject({ status: 'flyingIn', id: 'crispr-cas9' });
+    expect(hoverStore.get()).toBeNull();
+    expect(item.visible).toBe(false);
+    const ice = stand.children.find((c) => (c as THREE.Mesh).material instanceof THREE.MeshBasicMaterial && (c as THREE.Mesh).geometry instanceof THREE.CircleGeometry && c.position.y > 1);
+    expect(ice).toBeDefined();
+    await act(async () => handlers(item).onPointerOver(event));
+    expect(hoverStore.get()).toBeNull();
+  });
+
+  it('drops the hover when another exhibit is being looked at', async () => {
+    const s = await stage(<ExhibitStand placed={placed(10)} />);
+    await s.frame(0);
+    await act(async () => handlers(standParts().item).onPointerOver(event));
+    await act(async () => flightStore.set({ status: 'open', id: 'autre', startedAt: 0 }));
+    await s.frame(0.1);
+    expect(hoverStore.get()).toBeNull();
+    expect(standParts().item.visible).toBe(true);
   });
 });
 

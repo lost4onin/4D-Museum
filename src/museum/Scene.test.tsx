@@ -1,4 +1,4 @@
-import { act, advance, Canvas, createRoot, extend, type Catalogue, type RootState } from '@react-three/fiber';
+import { act, Canvas, extend, type Catalogue } from '@react-three/fiber';
 import type { ReactElement, ReactNode } from 'react';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,6 +13,7 @@ import { paintLanding } from './paintLanding';
 import { QuartzFloor } from './QuartzFloor';
 import { itemRefs } from './registry';
 import { Road } from './Road';
+import { stage, unmountStages, type Stage } from './r3fStage';
 import Scene from './Scene';
 import { Sky, skyUniforms } from './Sky';
 
@@ -27,30 +28,6 @@ vi.mock('./paintLanding', () => ({ paintLanding: vi.fn(() => Promise.resolve()) 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 // As <Canvas> does: every three.js class becomes a JSX element.
 extend(THREE as unknown as Catalogue);
-
-type Stage = { state: () => RootState; frame: (t: number) => Promise<void>; unmount: () => Promise<void> };
-const stages: Stage[] = [];
-
-type StageOptions = { camera?: THREE.PerspectiveCamera | THREE.OrthographicCamera; width?: number; height?: number };
-
-/** Mounts R3F children on a real scene graph, with a renderer that draws nothing; `frame(t)` runs one frame at t seconds. */
-async function stage(node: ReactNode, { camera = new THREE.PerspectiveCamera(), width = 1440, height = 900 }: StageOptions = {}) {
-  const canvas = document.body.appendChild(document.createElement('div')).appendChild(document.createElement('canvas'));
-  const gl = { domElement: canvas, render: () => {}, setSize: () => {}, setPixelRatio: () => {} } as unknown as THREE.WebGLRenderer;
-  const root = createRoot(canvas);
-  await root.configure({ gl, camera, frameloop: 'never', dpr: 1, size: { width, height, top: 0, left: 0 } });
-  let store!: ReturnType<typeof root.render>;
-  await act(async () => {
-    store = root.render(node);
-  });
-  const s: Stage = {
-    state: () => store.getState(),
-    frame: (t) => act(async () => advance(t, true, store.getState())),
-    unmount: () => act(async () => root.unmount()),
-  };
-  stages.push(s);
-  return s;
-}
 
 /** Records what each 2D canvas draws as `method fillStyle args`. */
 const drawings = new Map<HTMLCanvasElement, string[]>();
@@ -80,7 +57,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  for (const s of stages.splice(0)) await s.unmount();
+  await unmountStages();
   scrollStore.set({ p: 0 });
   viewportStore.set(viewportScene(1440, 900));
   drawings.clear();
