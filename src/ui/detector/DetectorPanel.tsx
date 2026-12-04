@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { DEMOS, METHOD } from '@/content/truthDemos';
 import { MAX_TEXT_LENGTH, type AnalysisResult, type Band, type Criterion } from '@/modules/truth-lens/contract';
+import { BRANDAK } from '@/content/brandak';
 import { Icon } from '../icons';
+import { Illustration } from '../Illustration';
 import { BAND, bandOfScore } from './bands';
 
 const GAUGE = { cx: 150, cy: 150, r: 118 };
@@ -291,7 +293,7 @@ export function DetectorPanel() {
             </div>
           </form>
           <div className="det-empty">
-            <Icon name="lens" size={56} strokeWidth={1.2} />
+            <Illustration src={BRANDAK.empty.search} size={160} />
             <span className="det-empty__title">Rien à analyser… pour l’instant</span>
             <p>Le score apparaîtra ici, avec chaque critère, son poids, et les passages du texte qui l’expliquent.</p>
           </div>

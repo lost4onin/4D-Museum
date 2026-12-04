@@ -1,10 +1,16 @@
 import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BRAND } from '@/content/brand';
 import { BrandLogo } from './BrandLogo';
 
-afterEach(() => {
+const delivered = BRAND.logoSrc;
+
+beforeEach(() => {
   BRAND.logoSrc = '';
+});
+
+afterEach(() => {
+  BRAND.logoSrc = delivered;
 });
 
 describe('BrandLogo', () => {
@@ -16,10 +22,10 @@ describe('BrandLogo', () => {
   });
 
   it('shows the Brandak logo as a decorative image once set', () => {
-    BRAND.logoSrc = '/brand/logo.svg';
+    BRAND.logoSrc = delivered;
     const { container } = render(<BrandLogo className="slot" size={40} />);
     const img = container.querySelector('img');
-    expect(img).toHaveAttribute('src', '/brand/logo.svg');
+    expect(img).toHaveAttribute('src', '/brandak/logo-symbol.svg');
     expect(img).toHaveAttribute('alt', '');
     expect(screen.queryByText('LOGO')).toBeNull();
   });

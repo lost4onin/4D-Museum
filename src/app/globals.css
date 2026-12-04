@@ -2260,3 +2260,170 @@ a {
     font-size: 17px;
   }
 }
+
+/* Brandak illustrations in place */
+.museum-map__header .museum-map__title {
+  flex: 1;
+}
+
+.museum-map__art {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+}
+
+.visite__hero {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.visite__art {
+  width: 220px;
+  height: 220px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .visite__art {
+    display: none;
+  }
+}
+
+.det-empty img {
+  width: 160px;
+  height: 160px;
+}
+
+/* « Comment visiter » */
+.onboarding {
+  position: relative;
+  width: min(940px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  color: var(--text);
+  background: var(--surface-glass-strong);
+}
+
+.onboarding__steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.onboarding__step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.onboarding__art {
+  width: 160px;
+  height: 160px;
+}
+
+.onboarding__n {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font: 700 13px var(--font-mono);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.onboarding__title {
+  margin: 0;
+  font: 700 17px var(--font-body);
+}
+
+.onboarding__text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.onboarding__go {
+  align-self: center;
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+}
+
+@media (max-width: 639px) {
+  .onboarding {
+    padding: 20px;
+  }
+
+  .onboarding__steps {
+    grid-template-columns: 1fr;
+  }
+
+  .onboarding__art {
+    width: 120px;
+    height: 120px;
+  }
+}
+
+/* 404 and error pages */
+.error-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+  background: var(--color-bg);
+  color: var(--text);
+}
+
+.error-page img {
+  width: min(280px, 70vw);
+  height: auto;
+}
+
+.error-page__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.25rem, 6vw, 3.5rem);
+  line-height: 1.05;
+}
+
+.error-page__text {
+  margin: 0;
+  max-width: 520px;
+  font-size: 1.1rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.error-page__actions {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding-top: 8px;
+}
+
+.error-page .btn-primary {
+  text-decoration: none;
+}
