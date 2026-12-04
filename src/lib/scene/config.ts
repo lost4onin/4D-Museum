@@ -1,6 +1,6 @@
 /**
  * Every number of the 3D scene, in metres and seconds unless noted.
- * Source: docs/design/HANDOFF.md §2 and docs/design/reference/mockup_renderer.py.
+ * Source: docs/design/HANDOFF.md §2 and mockup_renderer.py in ../musee-design-reference/ (outside the repo).
  * Road distance `d` runs from the hinge (d = 0, the landing's bottom edge) toward the horizon.
  */
 export const SCENE = {

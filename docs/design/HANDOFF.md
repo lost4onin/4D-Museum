@@ -10,9 +10,9 @@ The design doc (`docs/superpowers/specs/2026-12-03-musee-2046-design.md`) is sti
 |---|---|
 | `HANDOFF.md` | This spec. Read it first. |
 | `tokens.css` | Every colour, font, radius, glass and button value, ready to import in `app/layout.tsx`. |
-| `artboards/*.dc.html` | The 22 artboards, as source. They need the canvas runtime, so they won't render on their own. Read them for exact markup, copy and inline style values. |
-| `artboards/canvas.json` | Artboard list with titles. |
-| `reference/mockup_renderer.py` | The Python projection code that drew the 3D mockups. It holds every scene constant (camera, distances, pillar shape, fog, emergence curve). Port the numbers to Three.js; don't port the code. |
+| `artboards/*.dc.html` | In `../musee-design-reference/` (outside the repo) and the live canvas https://claude.ai/artifact/4uroN81QhJgkwEUFsN8udc. The 22 artboards, as source. They need the canvas runtime, so they won't render on their own. Read them for exact markup, copy and inline style values. |
+| `artboards/canvas.json` | In `../musee-design-reference/`. Artboard list with titles. |
+| `reference/mockup_renderer.py` | In `../musee-design-reference/`. The Python projection code that drew the 3D mockups. It holds every scene constant (camera, distances, pillar shape, fog, emergence curve). Port the numbers to Three.js; don't port the code. |
 
 Artboards to read, by topic:
 
@@ -264,11 +264,11 @@ Take exact copy, sizes and spacing from the artboards. Summary:
 - The Highcrest font file.
 - The QR design.
 - Brandak illustrations (detector empty state, onboarding).
-- Exhibit texts and GLB models from the teammate. The placeholder titles and summaries are in `artboards/VisiteAccessible.dc.html`; the real 2006–2026 ones are factual, and the future ones are invented.
+- Exhibit texts and GLB models from the teammate. The placeholder titles and summaries are in `artboards/VisiteAccessible.dc.html`, in `../musee-design-reference/`; the real 2006–2026 ones are factual, and the future ones are invented.
 
 ## 7. Prompt to paste into Claude Code
 
-Read docs/design/HANDOFF.md, docs/design/tokens.css and docs/superpowers/specs/2026-12-03-musee-2046-design.md. The design doc defines behaviour, architecture, tests and git rules; HANDOFF.md defines the look and overrides the doc where they disagree. The artboards in docs/design/artboards are reference markup only. Start with the P0 skeleton from the doc's night plan (Next.js app, Toyota workflow, Sonar green, one test, Vercel deploy). Then build the open-air scene in this order:
+Read docs/design/HANDOFF.md, docs/design/tokens.css and docs/superpowers/specs/2026-12-03-musee-2046-design.md. The design doc defines behaviour, architecture, tests and git rules; HANDOFF.md defines the look and overrides the doc where they disagree. The artboards in ../musee-design-reference/ (outside the repo) and the live canvas https://claude.ai/artifact/4uroN81QhJgkwEUFsN8udc are reference markup only. Start with the P0 skeleton from the doc's night plan (Next.js app, Toyota workflow, Sonar green, one test, Vercel deploy). Then build the open-air scene in this order:
 1. Camera, scroll mapping, quartz floor, crimson road, sky, horizon fog.
 2. Columns with the emergence curve and floating items, plus labels.
 3. The drop, with CSS perspective matched to the camera.

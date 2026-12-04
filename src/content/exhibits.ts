@@ -1,8 +1,8 @@
 import type { Exhibit } from './types';
 
 /**
- * Placeholder collection (copy from docs/design/artboards/VisiteAccessible.dc.html and
- * ExhibitPanel.dc.html). The final texts and GLB models replace these during the night.
+ * Placeholder collection (copy from the VisiteAccessible and ExhibitPanel artboards in
+ * ../musee-design-reference/, outside the repo). The final texts and GLB models replace these during the night.
  */
 type Seed = Pick<Exhibit, 'id' | 'year' | 'kind' | 'title' | 'summary'> & Partial<Exhibit>;
 
