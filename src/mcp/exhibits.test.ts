@@ -34,8 +34,8 @@ describe('list_exhibits', () => {
 
 describe('get_exhibit', () => {
   it('returns the full cartel', () => {
-    const e = json(getExhibit({ id: 'detecteur-de-verite' }));
-    expect(e).toMatchObject({ title: 'Détecteur de vérité', year: 2046, where: 'Au bout de l’allée, sous le projecteur', provisional: false });
+    const e = json(getExhibit({ id: '2026-prisme-ia' }));
+    expect(e).toMatchObject({ year: 2026, future: false, where: 'Au bout de l’allée, sous le projecteur', provisional: false });
     expect(e.whyItMatters).toMatch(/^Savoir douter/);
     expect(e.sources).toEqual([]);
   });

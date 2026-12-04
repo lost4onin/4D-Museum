@@ -3,8 +3,8 @@ import { MUSEUM_MILESTONES } from '@/models';
 import { EXHIBITS } from './exhibits';
 
 describe('EXHIBITS', () => {
-  it('has the 16 milestones and the final detector, between 2006 and 2046, with unique ids', () => {
-    expect(EXHIBITS).toHaveLength(17);
+  it('has the 16 milestones, between 2006 and 2046, with unique ids', () => {
+    expect(EXHIBITS).toHaveLength(16);
     for (const e of EXHIBITS) {
       expect(e.year).toBeGreaterThanOrEqual(2006);
       expect(e.year).toBeLessThanOrEqual(2046);
@@ -30,10 +30,9 @@ describe('EXHIBITS', () => {
     expect(EXHIBITS.filter((e) => e.challenge).map((e) => e.id)).toEqual(['2026-prisme-ia']);
   });
 
-  it('has exactly one lens, the 2046 truth detector', () => {
-    const lenses = EXHIBITS.filter((e) => e.kind === 'lens');
-    expect(lenses).toHaveLength(1);
-    expect(lenses[0]).toMatchObject({ year: 2046, title: 'Détecteur de vérité' });
+  it('ends the road with Prisme-26 alone, and no separate lens', () => {
+    expect(EXHIBITS.filter((e) => e.final).map((e) => e.id)).toEqual(['2026-prisme-ia']);
+    expect(EXHIBITS.some((e) => e.kind === 'lens')).toBe(false);
   });
 
   it('marks exhibits after 2026 as future', () => {
