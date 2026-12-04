@@ -13,6 +13,7 @@ import { ExhibitPanel } from './ExhibitPanel';
 import { Hud } from './Hud';
 import { Landing } from './Landing';
 import { MuseumMap } from './MuseumMap';
+import { Onboarding, useOnboarding } from './Onboarding';
 import { dispatchFlight, flightStore, reducedMotion, scrollStore, spinStore, useStore, viewportStore } from './stores';
 import { useVitrineDrag } from './useVitrineDrag';
 import Link from 'next/link';
@@ -128,8 +129,9 @@ export default function MuseumPage() {
     setMapOpen(false);
     visitExhibit(id);
   }, []);
+  const [helpOpen, closeHelp] = useOnboarding(webgl !== true || Boolean(exhibit) || mapOpen);
   useFlightTimers(flight);
-  useScrollLock(Boolean(exhibit) || mapOpen);
+  useScrollLock(Boolean(exhibit) || mapOpen || helpOpen);
   useVitrineDrag(vitrineRef, Boolean(exhibit));
 
   // The CSS perspective equals the camera's focal length and its origin is the vanishing point,
@@ -164,7 +166,7 @@ export default function MuseumPage() {
   }, []);
 
   return (
-    <main className={exhibit || mapOpen ? 'museum museum--panel-open' : 'museum'}>
+    <main className={exhibit || mapOpen || helpOpen ? 'museum museum--panel-open' : 'museum'}>
       <div className="museum-scroll" style={{ height: `${SCENE.scroll.lengthVh}vh` }} />
       {webgl === false && <NoWebGL />}
       {webgl && (
@@ -179,6 +181,7 @@ export default function MuseumPage() {
       </div>
       {webgl && !exhibit && <Hud onOpenMap={openMap} />}
       {mapOpen && <MuseumMap onClose={closeMap} onPick={pick} />}
+      {helpOpen && !mapOpen && !exhibit && <Onboarding onClose={closeHelp} />}
       {exhibit && (
         <ExhibitPanel
           exhibit={exhibit}
