@@ -122,7 +122,7 @@ export function ExhibitPanel({ exhibit, onClose, onTurn, vitrineRef, leaving = f
             </dl>
             <Section title="L’histoire" text={exhibit.story || exhibit.summary} />
             <Section title="Pourquoi ça compte pour 2046" text={exhibit.whyItMatters} />
-            {exhibit.kind === 'lens' && (
+            {(exhibit.kind === 'lens' || exhibit.challenge) && (
               <div className="exhibit-panel__action">
                 <Link href="/detecteur" className="btn-primary btn-primary--truth exhibit-panel__open">
                   Ouvrir le détecteur

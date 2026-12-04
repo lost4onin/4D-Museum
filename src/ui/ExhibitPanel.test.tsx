@@ -6,13 +6,28 @@ import { EXHIBITS } from '@/content/exhibits';
 import type { Exhibit } from '@/content/types';
 import { ExhibitPanel } from './ExhibitPanel';
 
+/** A full cartel, as a fixture: the panel must show every field it is given. */
+const accord: Exhibit = {
+  id: 'accord-de-paris',
+  year: 2015,
+  kind: 'painting',
+  canvas: 'A',
+  title: 'Accord de Paris',
+  summary: '196 parties s’accordent pour contenir le réchauffement nettement sous 2 °C.',
+  where: 'Paris, COP21',
+  who: 'Les 196 parties à la convention climat',
+  story:
+    'Le 12 décembre 2015, à Paris, 196 parties adoptent un accord commun : contenir le réchauffement nettement sous 2 °C.',
+  whyItMatters: 'Pour la première fois, presque tous les pays partagent un même objectif chiffré.',
+  future: false,
+  sources: ['unfccc.int, Accord de Paris (2015)'],
+};
+
 function exhibitById(id: string): Exhibit {
   const found = EXHIBITS.find((e) => e.id === id);
   if (!found) throw new Error(`missing exhibit ${id}`);
   return found;
 }
-
-const accord = exhibitById('accord-de-paris');
 
 function renderPanel(exhibit: Exhibit = accord) {
   const onClose = vi.fn();
@@ -101,5 +116,21 @@ describe('ExhibitPanel', () => {
     expect(screen.getByText('Contenu provisoire')).toBeInTheDocument();
     expect(screen.getByText(accord.summary)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 3, name: 'Pourquoi ça compte pour 2046' })).not.toBeInTheDocument();
+  });
+
+  it('leaves out the place and the people when a milestone has none', () => {
+    renderPanel(exhibitById('2007-smartphone'));
+    expect(screen.getAllByRole('term').map((t) => t.textContent)).toEqual(['Année']);
+    expect(screen.queryByText('Contenu provisoire')).not.toBeInTheDocument();
+  });
+
+  it('opens the detector from the team’s challenge and from the final lens only', () => {
+    renderPanel(exhibitById('2026-prisme-ia'));
+    expect(screen.getByRole('link', { name: /Ouvrir le détecteur/ })).toHaveAttribute('href', '/detecteur');
+  });
+
+  it('has no detector link on an ordinary milestone', () => {
+    renderPanel(exhibitById('2045-textile'));
+    expect(screen.queryByRole('link', { name: /Ouvrir le détecteur/ })).not.toBeInTheDocument();
   });
 });

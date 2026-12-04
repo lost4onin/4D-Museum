@@ -27,9 +27,9 @@ describe('Visite accessible', () => {
       '2036 → 2046',
     ]);
     expect(screen.getAllByRole('article')).toHaveLength(EXHIBITS.length);
-    expect(screen.getByRole('link', { name: /^Lire le cartel ?: Accord de Paris$/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /^Lire le cartel ?: L'Accord de Paris et les 17 ODD$/ })).toHaveAttribute(
       'href',
-      '/visite/accord-de-paris',
+      '/visite/2015-odd-climat',
     );
   });
 
@@ -37,7 +37,9 @@ describe('Visite accessible', () => {
     render(<VisitePage />);
     const lens = screen.getByRole('heading', { level: 3, name: 'Détecteur de vérité' }).closest('article') as HTMLElement;
     expect(within(lens).queryByText('SOUVENIR DU FUTUR')).toBeNull();
-    const malaria = screen.getByRole('heading', { level: 3, name: 'Paludisme éliminé au Sahel' }).closest('article') as HTMLElement;
-    expect(within(malaria).getByText('SOUVENIR DU FUTUR')).toBeInTheDocument();
+    const fusion = screen.getByRole('heading', { level: 3, name: 'Le premier réacteur à fusion nucléaire commercial' }).closest('article') as HTMLElement;
+    expect(within(fusion).getByText('SOUVENIR DU FUTUR')).toBeInTheDocument();
+    const prisme = screen.getByRole('heading', { level: 3, name: /Prisme-26/ }).closest('article') as HTMLElement;
+    expect(within(prisme).queryByText('SOUVENIR DU FUTUR')).toBeNull();
   });
 });

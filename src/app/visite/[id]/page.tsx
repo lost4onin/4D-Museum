@@ -74,7 +74,7 @@ export default async function CartelPage({ params }: Params) {
             <p className="cartel__sources">Sources : {exhibit.sources.join(', ')}</p>
           )}
           <div className="cartel__actions">
-            {exhibit.kind === 'lens' && (
+            {(exhibit.kind === 'lens' || exhibit.challenge) && (
               <Link href="/detecteur" className="btn-primary btn-primary--truth">
                 Ouvrir le détecteur
               </Link>
