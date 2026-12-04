@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SCENE } from '@/lib/scene/config';
 import { walkFraction, walkYear } from '@/lib/scroll/scroll';
 import { BRAND } from '@/content/brand';
@@ -11,9 +11,9 @@ import Link from 'next/link';
 
 /**
  * The hall's heads-up display: the team at top left, the accessible visit and the museum map at top right, and the
- * 2006 → 2046 timeline at bottom centre. It appears once the landing has dropped.
+ * 2006 → 2046 timeline at bottom centre, and the visitor pass at bottom right. It appears once the landing has dropped.
  */
-export function Hud({ onOpenMap }: Readonly<{ onOpenMap: () => void }>) {
+export function Hud({ onOpenMap, pass }: Readonly<{ onOpenMap: () => void; pass?: ReactNode }>) {
   const fill = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLDivElement>(null);
   const [year, setYear] = useState<number>(SCENE.exhibits.baseYear);
@@ -70,6 +70,7 @@ export function Hud({ onOpenMap }: Readonly<{ onOpenMap: () => void }>) {
           <div ref={knob} className="hud__knob" />
         </div>
       </div>
+      {pass && <div className="hud__pass">{pass}</div>}
     </div>
   );
 }

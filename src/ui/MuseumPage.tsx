@@ -9,7 +9,12 @@ import { SCENE } from '@/lib/scene/config';
 import { viewportScene } from '@/lib/scene/projection';
 import { dropAngleDeg, landingOpacity, progressForD, progressFromScroll } from '@/lib/scroll/scroll';
 import { hasWebGL } from '@/lib/webgl';
+import { shouldAutoOpenGuard } from '@/modules/guard/gate';
+import { createPass, type VisitorPass } from '@/modules/guard/pass';
 import { ExhibitPanel } from './ExhibitPanel';
+import { GuardDialog } from './guard/GuardDialog';
+import { guardSeen, loadPass, markGuardSeen, passStore, savePass } from './guard/passStore';
+import { MiniPass } from './guard/VisitorPass';
 import { Hud } from './Hud';
 import { Landing } from './Landing';
 import { MuseumMap } from './MuseumMap';
@@ -113,6 +118,32 @@ function visitExhibit(id: string) {
   window.setTimeout(() => dispatchFlight({ type: 'select', id, now: performance.now() }), reducedMotion() ? 0 : 900);
 }
 
+/** Leaving the guard without a verdict still gives a pass: « Visiteur non contrôlé ». */
+function ensurePass() {
+  if (!passStore.get()) savePass(createPass('none', null));
+}
+
+type GuardState = { autoStart: boolean } | null;
+
+/** Opens the guard once, on entering the hall, unless another dialog is open. */
+function useGuardAutoOpen(enabled: boolean, busy: boolean, open: () => void) {
+  const state = useRef({ busy, open });
+  useEffect(() => {
+    state.current = { busy, open };
+  }, [busy, open]);
+  useEffect(() => {
+    if (!enabled) return;
+    const check = () => {
+      if (shouldAutoOpenGuard(scrollStore.get().p, SCENE.scroll.dropEnd, guardSeen(), state.current.busy)) {
+        markGuardSeen();
+        state.current.open();
+      }
+    };
+    check();
+    return scrollStore.subscribe(check);
+  }, [enabled]);
+}
+
 export default function MuseumPage() {
   const webgl = useSyncExternalStore(noopSubscribe, webglSnapshot, webglServerSnapshot);
   const stage = useRef<HTMLDivElement>(null);
@@ -122,6 +153,19 @@ export default function MuseumPage() {
   const exhibit = flight.status === 'idle' ? undefined : EXHIBITS.find((e) => e.id === flight.id);
   const onTurn = useCallback((delta: number) => spinStore.set((s) => s + delta), []);
   const [mapOpen, setMapOpen] = useState(false);
+  const [guard, setGuard] = useState<GuardState>(null);
+  const pass = useStore(passStore);
+  const openGuard = useCallback(() => setGuard({ autoStart: false }), []);
+  const replayGuard = useCallback(() => {
+    // A visitor who already played goes straight to the first question; one who skipped sees the intro.
+    const kind = passStore.get()?.kind;
+    setGuard({ autoStart: kind !== undefined && kind !== 'none' });
+  }, []);
+  const closeGuard = useCallback(() => {
+    ensurePass();
+    setGuard(null);
+  }, []);
+  const keepPass = useCallback((p: VisitorPass) => savePass(p), []);
   const openMap = useCallback(() => setMapOpen(true), []);
   const closeMap = useCallback(() => setMapOpen(false), []);
   const pick = useCallback((id: string) => {
@@ -129,7 +173,9 @@ export default function MuseumPage() {
     visitExhibit(id);
   }, []);
   useFlightTimers(flight);
-  useScrollLock(Boolean(exhibit) || mapOpen);
+  useScrollLock(Boolean(exhibit) || mapOpen || Boolean(guard));
+  useGuardAutoOpen(webgl === true, Boolean(exhibit) || mapOpen || Boolean(guard), openGuard);
+  useEffect(loadPass, []);
   useVitrineDrag(vitrineRef, Boolean(exhibit));
 
   // The CSS perspective equals the camera's focal length and its origin is the vanishing point,
@@ -164,7 +210,7 @@ export default function MuseumPage() {
   }, []);
 
   return (
-    <main className={exhibit || mapOpen ? 'museum museum--panel-open' : 'museum'}>
+    <main className={exhibit || mapOpen || guard ? 'museum museum--panel-open' : 'museum'}>
       <div className="museum-scroll" style={{ height: `${SCENE.scroll.lengthVh}vh` }} />
       {webgl === false && <NoWebGL />}
       {webgl && (
@@ -177,8 +223,9 @@ export default function MuseumPage() {
           <Landing onEnter={enterMuseum} />
         </div>
       </div>
-      {webgl && !exhibit && <Hud onOpenMap={openMap} />}
+      {webgl && !exhibit && <Hud onOpenMap={openMap} pass={<MiniPass pass={pass} onOpen={replayGuard} />} />}
       {mapOpen && <MuseumMap onClose={closeMap} onPick={pick} />}
+      {guard && <GuardDialog autoStart={guard.autoStart} onClose={closeGuard} onSkip={closeGuard} onPass={keepPass} />}
       {exhibit && (
         <ExhibitPanel
           exhibit={exhibit}
