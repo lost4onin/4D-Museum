@@ -13,7 +13,7 @@ const params = (id: string) => ({ params: Promise.resolve({ id }) });
 describe('cartel page', () => {
   it('prerenders one page per exhibit', () => {
     expect(generateStaticParams()).toContainEqual({ id: '2015-odd-climat' });
-    expect(generateStaticParams()).toHaveLength(17);
+    expect(generateStaticParams()).toHaveLength(16);
   });
 
   it('names the page after the exhibit', async () => {
@@ -22,12 +22,12 @@ describe('cartel page', () => {
   });
 
   it('shows the full cartel with a way back and into 3D', async () => {
-    render(await CartelPage(params('detecteur-de-verite')));
-    expect(screen.getByRole('heading', { level: 1, name: 'Détecteur de vérité' })).toBeInTheDocument();
-    expect(screen.getAllByRole('term').map((t) => t.textContent)).toEqual(['Année', 'Où', 'Qui']);
+    render(await CartelPage(params('2026-prisme-ia')));
+    expect(screen.getByRole('heading', { level: 1, name: /Prisme-26/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('term').map((t) => t.textContent)).toEqual(['Année', 'Où']);
     expect(screen.getByRole('heading', { level: 2, name: 'Pourquoi ça compte pour 2046' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '← Toutes les œuvres' })).toHaveAttribute('href', '/visite');
-    expect(screen.getByRole('link', { name: 'Voir cette œuvre en 3D' })).toHaveAttribute('href', '/?oeuvre=detecteur-de-verite');
+    expect(screen.getByRole('link', { name: 'Voir cette œuvre en 3D' })).toHaveAttribute('href', '/?oeuvre=2026-prisme-ia');
   });
 
   it('shows a milestone and leaves out what it lacks', async () => {
@@ -40,13 +40,8 @@ describe('cartel page', () => {
     expect(screen.queryByRole('heading', { level: 2, name: 'Pourquoi ça compte pour 2046' })).toBeNull();
   });
 
-  it('opens the detector from the team’s challenge', async () => {
+  it('opens the detector from the final work, Prisme-26', async () => {
     render(await CartelPage(params('2026-prisme-ia')));
-    expect(screen.getByRole('link', { name: 'Ouvrir le détecteur' })).toHaveAttribute('href', '/detecteur');
-  });
-
-  it('opens the detector from the final object', async () => {
-    render(await CartelPage(params('detecteur-de-verite')));
     expect(screen.getByRole('link', { name: 'Ouvrir le détecteur' })).toHaveAttribute('href', '/detecteur');
   });
 

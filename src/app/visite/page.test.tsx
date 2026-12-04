@@ -35,8 +35,6 @@ describe('Visite accessible', () => {
 
   it('tags souvenirs du futur in words, but not the final object', () => {
     render(<VisitePage />);
-    const lens = screen.getByRole('heading', { level: 3, name: 'Détecteur de vérité' }).closest('article') as HTMLElement;
-    expect(within(lens).queryByText('SOUVENIR DU FUTUR')).toBeNull();
     const fusion = screen.getByRole('heading', { level: 3, name: 'Le premier réacteur à fusion nucléaire commercial' }).closest('article') as HTMLElement;
     expect(within(fusion).getByText('SOUVENIR DU FUTUR')).toBeInTheDocument();
     const prisme = screen.getByRole('heading', { level: 3, name: /Prisme-26/ }).closest('article') as HTMLElement;
