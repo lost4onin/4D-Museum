@@ -21,12 +21,28 @@ export interface Criterion {
   evidence: Evidence[];
 }
 
+/** What an assertion is: only facts and figures can be checked. */
+export type ClaimKind = 'fait' | 'chiffre' | 'opinion' | 'prediction';
+
+/** A claim checked against established knowledge, the way a fact-checker grades it. */
+export type ClaimVerdict = 'etabli' | 'plausible' | 'inverifiable' | 'douteux' | 'faux';
+
+export interface Claim extends Evidence {
+  kind: ClaimKind;
+  verdict: ClaimVerdict;
+  /** 0–1. */
+  confidence: number;
+  reason: string;
+}
+
 export interface AnalysisResult {
   score: number;
   band: Band;
   /** 0–1. */
   confidence: number;
   criteria: Criterion[];
+  /** The assertions found in the text and their verdicts (when the LLM answered). */
+  claims?: Claim[];
   uncertainties: string[];
   tips: string[];
   method: string;

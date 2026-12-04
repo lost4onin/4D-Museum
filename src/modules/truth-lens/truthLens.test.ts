@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LLMUnavailable, type ChatJSON } from '@/lib/llm';
 import { analyzeText, clearCache } from './analyze';
-import { bandOf, combine, confidenceOf, METHOD_RULES } from './combine';
+import { bandOf, CAP, combine, confidenceOf, decide, factsCriterion, locateClaims, METHOD_RULES } from './combine';
+import type { Claim } from './contract';
 import type { Judgement } from './judge';
-import { CRITERIA, runRules } from './rules';
+import { CRITERIA, runRules, textFlags } from './rules';
 import { dedupe, locate, matches, sentenceAt } from './text';
 
 const MISLEADING =
@@ -35,16 +36,16 @@ describe('rules', () => {
   it('rewards a named source, a sourced figure and a precise date', () => {
     const c = byId(RELIABLE);
     expect(c.sources.score).toBeGreaterThanOrEqual(70);
-    expect(c.ton.score).toBeGreaterThan(90);
+    expect(c.ton.score).toBe(80);
     expect(c.chiffres.score).toBe(85);
     expect(c.dates.score).toBeGreaterThan(50);
   });
 
   it('stays neutral on a text with nothing to check', () => {
     const c = byId('Il fait beau et le café est bon.');
-    expect(c.sources.score).toBe(40);
+    expect(c.sources.score).toBe(35);
     expect(c.chiffres.explanation).toMatch(/Aucun chiffre/);
-    expect(c.coherence.score).toBe(72);
+    expect(c.coherence.score).toBe(60);
   });
 
   it('points every quote at the exact passage of the text', () => {
@@ -73,6 +74,7 @@ describe('text helpers', () => {
 });
 
 const judgement = (score: number, extra: Partial<Judgement> = {}): Judgement => ({
+  claims: [],
   criteria: Object.fromEntries(
     CRITERIA.map((c) => [c.id, { score, explanation: `IA : ${c.name}`, quotes: ['une étude prouve', 'inventé de toutes pièces', 'x'.repeat(130)] }]),
   ) as Judgement['criteria'],
@@ -94,8 +96,11 @@ describe('combine', () => {
     const rules = runRules(MISLEADING);
     const r = combine(MISLEADING, rules, judgement(0));
     expect(r.llmUsed).toBe(true);
-    expect(r.criteria[0].score).toBe(Math.round(0.4 * rules[0].score));
-    expect(r.criteria[0].explanation).toBe('IA : Sources citées');
+    const sources = r.criteria.find((c) => c.id === 'sources');
+    expect(r.criteria[0].id).toBe('faits');
+    expect(sources?.score).toBe(Math.round(0.4 * rules[0].score));
+    expect(sources?.explanation).toBe('IA : Sources citées');
+    expect(r.criteria.reduce((s, c) => s + c.weight, 0)).toBeCloseTo(1, 2);
     const quotes = r.criteria.flatMap((c) => c.evidence.map((e) => e.quote));
     expect(quotes).not.toContain('inventé de toutes pièces');
     expect(quotes.some((q) => q.length > 120)).toBe(false);
@@ -107,7 +112,7 @@ describe('combine', () => {
     const r = combine('Tout le monde le sait.', runRules('Tout le monde le sait.'), null);
     expect(r.llmUsed).toBe(false);
     expect(r.method).toBe(METHOD_RULES);
-    expect(r.band).toBe('incertain');
+    expect(r.band).not.toBe('fiable');
     expect(r.uncertainties.join(' ')).toMatch(/L’IA n’a pas répondu/);
     expect(r.tips.length).toBeGreaterThan(0);
   });
@@ -152,5 +157,74 @@ describe('analyzeText', () => {
       throw new TypeError('bug');
     }) as unknown as ChatJSON;
     await expect(analyzeText(RELIABLE, broken)).rejects.toThrow('bug');
+  });
+});
+
+const claim = (verdict: Claim['verdict'], confidence = 0.9, kind: Claim['kind'] = 'fait'): Claim => ({
+  quote: 'x',
+  start: 0,
+  end: 1,
+  kind,
+  verdict,
+  confidence,
+  reason: `raison ${verdict}`,
+});
+const noFlags = { redFlags: [], redFlagKinds: 0, opinion: false, prediction: false, namedSource: true };
+
+describe('claims', () => {
+  it('scores the facts by their verdicts, weighted by confidence, and quotes the false ones', () => {
+    const facts = factsCriterion([{ ...claim('faux'), quote: 'Le chocolat guérit le cancer', end: 28 }, claim('etabli', 0.5)]);
+    expect(facts.id).toBe('faits');
+    expect(facts.score).toBeLessThan(50);
+    expect(facts.explanation).toBe('raison faux');
+    expect(facts.evidence.map((e) => e.quote)).toEqual(['Le chocolat guérit le cancer']);
+    expect(factsCriterion([claim('inverifiable', 0.9, 'opinion')]).score).toBe(50);
+  });
+
+  it('keeps only the claims really quoted from the text', () => {
+    const text = 'La Terre est plate depuis toujours.';
+    const j = judgement(10, {
+      claims: [
+        { quote: 'La Terre est plate', kind: 'fait', verdict: 'faux', confidence: 0.95, reason: 'Elle est ronde.' },
+        { quote: 'La Lune est en fromage', kind: 'fait', verdict: 'faux', confidence: 0.9, reason: 'Inventé.' },
+      ],
+    });
+    expect(locateClaims(text, j).map((c) => c.quote)).toEqual(['La Terre est plate']);
+    expect(locateClaims(text, null)).toEqual([]);
+  });
+});
+
+describe('decision rules', () => {
+  it('calls a text of opinions or predictions « incertain »', () => {
+    const d = decide(80, 0.8, [claim('inverifiable', 0.9, 'opinion')], noFlags, true);
+    expect(d.band).toBe('incertain');
+    expect(d.notes[0]).toMatch(/opinion ou une prédiction/);
+    const rulesOnly = decide(70, 0.6, [], { ...noFlags, opinion: true, namedSource: false }, false);
+    expect(rulesOnly.band).toBe('incertain');
+  });
+
+  it('caps a text with a claim surely false at « trompeur », whatever its form', () => {
+    expect(decide(85, 0.8, [claim('faux', 0.9)], noFlags, true)).toMatchObject({ score: CAP.false, band: 'trompeur' });
+    expect(decide(85, 0.8, [claim('faux', 0.5)], noFlags, true).score).toBe(CAP.doubt);
+    expect(decide(85, 0.8, [claim('douteux')], noFlags, true).band).toBe('douteux');
+  });
+
+  it('only calls a text « fiable » with a named source or established facts', () => {
+    expect(decide(85, 0.8, [claim('plausible')], { ...noFlags, namedSource: false }, true).score).toBe(CAP.unsourced);
+    expect(decide(85, 0.8, [claim('etabli', 0.9)], { ...noFlags, namedSource: false }, true).band).toBe('fiable');
+    expect(decide(85, 0.8, [claim('etabli', 0.9)], noFlags, true).band).toBe('fiable');
+  });
+
+  it('without the LLM, calls two kinds of manipulation « trompeur » and one « douteux »', () => {
+    expect(decide(70, 0.6, [], { ...noFlags, redFlagKinds: 2 }, false).band).toBe('trompeur');
+    expect(decide(70, 0.6, [], { ...noFlags, redFlagKinds: 1 }, false).score).toBe(CAP.doubt);
+  });
+
+  it('counts kinds of manipulation, not repeated words', () => {
+    expect(textFlags('Ce remède miracle guérit tout, sans effort.').redFlagKinds).toBe(1);
+    expect(textFlags('Le citron détruit 100 % des cellules. C’est scientifiquement prouvé.').redFlagKinds).toBe(2);
+    expect(textFlags('URGENT : transférez ce message à tous vos contacts !').redFlagKinds).toBe(2);
+    expect(textFlags('Je pense que ce film est le meilleur.')).toMatchObject({ opinion: true, redFlagKinds: 0 });
+    expect(textFlags('D’ici 2040, tout sera peut-être différent.').prediction).toBe(true);
   });
 });
