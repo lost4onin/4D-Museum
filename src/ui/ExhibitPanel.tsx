@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useId, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import type { Exhibit } from '@/content/types';
 import { DiamondDivider, Icon } from './icons';
@@ -124,6 +125,15 @@ export function ExhibitPanel({ exhibit, onClose, onTurn, vitrineRef, leaving = f
             </dl>
             <Section title="L’histoire" text={exhibit.story || exhibit.summary} />
             <Section title="Pourquoi ça compte pour 2046" text={exhibit.whyItMatters} />
+            {exhibit.kind === 'lens' && (
+              <div className="exhibit-panel__action">
+                <Link href="/detecteur" className="btn-primary btn-primary--truth exhibit-panel__open">
+                  Ouvrir le détecteur
+                  <Icon name="arrow-right" size={20} />
+                </Link>
+                <span className="exhibit-panel__action-hint">Collez un texte, ou essayez l’un des trois exemples.</span>
+              </div>
+            )}
           </div>
         </div>
 

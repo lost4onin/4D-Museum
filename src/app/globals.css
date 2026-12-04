@@ -1568,3 +1568,28 @@ a {
 .visite .btn-primary {
   text-decoration: none;
 }
+
+/* The final lens panel's way into the detector (DetectorPanel artboard) */
+.exhibit-panel__action {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.exhibit-panel__open {
+  font-size: 17px;
+  padding: 18px 28px;
+  text-decoration: none;
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.exhibit-panel__action-hint {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-muted);
+  max-width: 220px;
+}

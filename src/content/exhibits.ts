@@ -121,5 +121,11 @@ export const EXHIBITS: Exhibit[] = [
     kind: 'lens',
     title: 'Détecteur de vérité',
     summary: 'La dernière œuvre : collez un texte, obtenez un score de fiabilité expliqué.',
+    where: 'Au bout de l’allée, sous le projecteur',
+    who: 'Vous, avec une IA qui montre ses calculs',
+    story:
+      'En 2046, la plupart des textes en ligne sont écrits par des machines. Ce détecteur ne dit pas « vrai » ou « faux » : il note la fiabilité d’un texte de 0 à 100, critère par critère, et montre les passages qui ont pesé.',
+    whyItMatters:
+      'Savoir douter, vérifier et remonter à la source est devenu une compétence de base. La dernière œuvre du musée ne se regarde pas : elle s’utilise.',
   }),
 ];
