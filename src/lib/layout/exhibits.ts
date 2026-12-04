@@ -12,9 +12,12 @@ export interface PlacedExhibit {
 
 const { baseYear, firstD, metresPerYear, pillarX, finalD } = SCENE.exhibits;
 
-/** One metre per year from 4.6 m, sides alternating from the left; the lens closes the road at 48 m. */
+/**
+ * One metre per year from 4.6 m, sides alternating from the left; the lens closes the road at 48 m.
+ * Exhibits of the same year are ordered by id, so the layout never depends on the input order.
+ */
 export function layoutExhibits(list: readonly Exhibit[]): PlacedExhibit[] {
-  const sorted = [...list].sort((a, b) => a.year - b.year);
+  const sorted = [...list].sort((a, b) => a.year - b.year || a.id.localeCompare(b.id));
   const placed: PlacedExhibit[] = [];
   const finals: PlacedExhibit[] = [];
   let index = 0;
