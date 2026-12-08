@@ -44,20 +44,30 @@ export const SCENE = {
     finalD: 48,
     futureAfterYear: 2026,
   },
+  /** Ionic order, 2.2 m to the top of the abacus (base at y = 0). Lower shaft diameter D = 0.52 m. */
   column: {
     height: 2.2,
-    plinth: [1.0, 0.22],
-    shaftR: [0.31, 0.27],
-    shaftH: 1.5,
-    flutes: 8,
-    abacus: 1.1,
-    sinkDepth: 2.75,
+    plinth: 0.86,
+    shaftR: 0.26,
+    shaftFrom: 0.33,
+    shaftTo: 1.83,
+    /** The shaft's radius shrinks by this fraction at the top, on a convex curve from a third of its height. */
+    entasis: 0.14,
+    flutes: 24,
+    abacus: 0.74,
+    sinkDepth: 3.1,
   },
-  emerge: { full: 13, gone: 30, labelFrom: 0.97 },
-  float: { height: 0.32, bob: 0.06, period: 3 },
-  hover: { turnSeconds: 6 },
+  /**
+   * u = emergence progress, 0 at `gone` m, 1 at `full` m; the column rises on easeOutCubic(u) through a critically damped
+   * spring (halflives in s); the item lifts off once u ≥ `itemFrom` (column 91 % up) with a Back.Out overshoot.
+   */
+  emerge: { full: 13, gone: 30, itemFrom: 0.55, back: 1.70158, labelFromU: 0.98, springUp: 0.2, springDown: 0.14 },
+  float: { height: 0.32, bob: 0.06, period: 3, periodSpread: 0.6 },
+  hover: { turnSeconds: 6, easeIn: 0.5 },
+  /** The walk's camera follows the scroll through a critically damped spring capped at `maxSpeed` m/s. */
+  camera: { halflife: 0.2, halflifeReduced: 0.06, maxSpeed: 14, snapBeyond: 20 },
   flight: { ms: 700, lift: 1.2 },
-  scroll: { dropEnd: 0.12, walkEnd: 0.92, walkEndD: 42.5, lengthVh: 1200, dampLambda: 4 },
+  scroll: { dropEnd: 0.12, walkEnd: 0.92, walkEndD: 42.5, lengthVh: 1200 },
   /** The page is flat (90°, exactly on the mat) when the cross-fade starts at p 0.1. */
   drop: { maxAngleDeg: 90, fadeFrom: 0.1 },
   arrival: { darkness: 0.86, seconds: 1.2, triggerR: 6 },
