@@ -207,15 +207,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (access === 'denied') return <Login error={one(params.erreur)} />;
 
   const repo = getRepository();
-  try {
-    const [summary, inputs] = await Promise.all([repo.summary(), repo.recentInputs(50)]);
-    return <Dashboard summary={summary} inputs={inputs} purge={one(params.purge)} />;
-  } catch {
-    return (
-      <main id="contenu" className="admin">
-        <h1 className="admin__title">Administration</h1>
-        <p role="alert">La base de données ne répond pas. Réessayez dans un instant.</p>
-      </main>
-    );
-  }
+  const data = await Promise.all([repo.summary(), repo.recentInputs(50)]).catch(() => null);
+  if (data) return <Dashboard summary={data[0]} inputs={data[1]} purge={one(params.purge)} />;
+  return (
+    <main id="contenu" className="admin">
+      <h1 className="admin__title">Administration</h1>
+      <p role="alert">La base de données ne répond pas. Réessayez dans un instant.</p>
+    </main>
+  );
 }

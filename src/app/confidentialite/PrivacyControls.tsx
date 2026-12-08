@@ -32,6 +32,14 @@ export function PrivacyControls() {
   }
 
   const refused = snap.optedOut || snap.gpc;
+  let eraseMessage = '';
+  if (erase.state === 'busy') eraseMessage = 'Suppression en cours…';
+  else if (erase.state === 'error') eraseMessage = erase.message;
+  else if (erase.state === 'done' && erase.deleted === 0) eraseMessage = 'C’est fait : rien n’était conservé pour ce navigateur.';
+  else if (erase.state === 'done') {
+    const s = erase.deleted > 1 ? 's' : '';
+    eraseMessage = `C’est fait : ${erase.deleted} enregistrement${s} effacé${s}.`;
+  }
 
   const forget = async () => {
     if (!snap.visitorId) return;
@@ -86,12 +94,7 @@ export function PrivacyControls() {
           Supprimer mes données
         </button>
         <p className="privacy__state" role="status" aria-live="polite">
-          {erase.state === 'busy' && 'Suppression en cours…'}
-          {erase.state === 'done' &&
-            (erase.deleted > 0
-              ? `C’est fait : ${erase.deleted} enregistrement${erase.deleted > 1 ? 's' : ''} effacé${erase.deleted > 1 ? 's' : ''}.`
-              : 'C’est fait : rien n’était conservé pour ce navigateur.')}
-          {erase.state === 'error' && erase.message}
+          {eraseMessage}
         </p>
       </div>
       {snap.visitorId && (

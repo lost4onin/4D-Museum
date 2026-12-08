@@ -38,6 +38,38 @@ function pushCapped<T>(rows: T[], row: T): void {
   if (rows.length > MAX_ROWS) rows.splice(0, rows.length - MAX_ROWS);
 }
 
+/** Sets `field` to null on rows older than `before`; returns how many changed. */
+function clearOld<T extends Stamped, K extends keyof T>(rows: T[], field: K, before: number, onClear?: (row: T) => void): number {
+  let changed = 0;
+  for (const row of rows) {
+    if (row.createdAt < before && row[field] !== null && row[field] !== undefined) {
+      row[field] = null as T[K];
+      onClear?.(row);
+      changed++;
+    }
+  }
+  return changed;
+}
+
+/** Removes rows older than `before`; returns how many. */
+function dropOld<T extends Stamped>(rows: T[], before: number): number {
+  const kept = rows.filter((row) => row.createdAt >= before);
+  const dropped = rows.length - kept.length;
+  rows.splice(0, rows.length, ...kept);
+  return dropped;
+}
+
+function dropWhere<V>(map: Map<string, V>, test: (key: string, value: V) => boolean): number {
+  let dropped = 0;
+  for (const [key, value] of map) {
+    if (test(key, value)) {
+      map.delete(key);
+      dropped++;
+    }
+  }
+  return dropped;
+}
+
 export function tally(values: Iterable<string | null | undefined>, top = 50): Count[] {
   const counts = new Map<string, number>();
   for (const value of values) {
@@ -166,69 +198,22 @@ export function createMemoryRepository(clock: () => number = Date.now): Reposito
 
     async purge(now = clock()) {
       const cut = retentionCutoffs(now);
-      let texts = 0;
-      let ipHashes = 0;
-      for (const t of turns) {
-        if (t.createdAt < cut.text && t.answer !== null) {
-          t.answer = null;
-          texts++;
-        }
-        if (t.createdAt < cut.ip && t.ipHmac) {
-          t.ipHmac = null;
-          ipHashes++;
-        }
-      }
-      for (const r of runs) {
-        if (r.createdAt < cut.text && r.text !== null) {
-          r.text = null;
-          texts++;
-        }
-        if (r.createdAt < cut.ip && r.ipHmac) {
-          r.ipHmac = null;
-          ipHashes++;
-        }
-      }
-      for (const c of calls) {
-        if (c.createdAt < cut.ip && c.ipHmac) {
-          c.ipHmac = null;
-          ipHashes++;
-        }
-      }
-      for (const v of visitors.values()) {
-        if (v.lastSeen < cut.ip && v.ipHmac) {
-          v.ipHmac = null;
-          ipHashes++;
-        }
-      }
-      let rows = 0;
-      const keep = <T extends Stamped>(list: T[]) => {
-        const before = list.length;
-        const kept = list.filter((row) => row.createdAt >= cut.rows);
-        list.splice(0, list.length, ...kept);
-        rows += before - kept.length;
-      };
-      keep(events);
-      keep(turns);
-      keep(runs);
-      keep(calls);
-      for (const [key, counter] of counters) {
-        if (counter.expiresAt < now) {
-          counters.delete(key);
-          rows++;
-        }
-      }
-      for (const [key, entry] of shared) {
-        if (entry.expiresAt <= now) {
-          shared.delete(key);
-          rows++;
-        }
-      }
-      for (const key of budgets.keys()) {
-        if (key.slice(0, 10) < cut.budgetDay) {
-          budgets.delete(key);
-          rows++;
-        }
-      }
+      const texts = clearOld(turns, 'answer', cut.text) + clearOld(runs, 'text', cut.text);
+      const ipHashes =
+        clearOld(turns, 'ipHmac', cut.ip) +
+        clearOld(runs, 'ipHmac', cut.ip) +
+        clearOld(calls, 'ipHmac', cut.ip) +
+        clearOld([...visitors.values()].map((v) => ({ ...v, createdAt: v.lastSeen, ref: v })), 'ipHmac', cut.ip, (row) => {
+          row.ref.ipHmac = null;
+        });
+      const rows =
+        dropOld(events, cut.rows) +
+        dropOld(turns, cut.rows) +
+        dropOld(runs, cut.rows) +
+        dropOld(calls, cut.rows) +
+        dropWhere(counters, (_key, counter) => counter.expiresAt < now) +
+        dropWhere(shared, (_key, entry) => entry.expiresAt <= now) +
+        dropWhere(budgets, (key) => key.slice(0, 10) < cut.budgetDay);
       return { texts, ipHashes, rows };
     },
 

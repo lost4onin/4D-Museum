@@ -43,14 +43,11 @@ export function sha256(text: string): string {
 const PHONE_MIN_DIGITS = 9;
 
 const SCRUBBERS: [RegExp, (match: string, group?: string) => string][] = [
-  [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, () => '[e-mail]'],
-  [/\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g, () => '[IBAN]'],
+  [/[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,8}/g, () => '[e-mail]'],
+  // IBANs, written grouped by four (FR76 3000 6000 0112 …) or in one block.
+  [/\b[A-Z]{2}\d{2}(?: [A-Z0-9]{4}){2,7} [A-Z0-9]{1,4}\b/g, () => '[IBAN]'],
+  [/\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b/g, () => '[IBAN]'],
   [/(https?:\/\/[^\s?#]+)\?[^\s#]*/gi, (_match, base) => `${base}?[…]`],
-  // Runs of 9+ digits with separators are phone numbers; shorter ones (years, scores) stay.
-  [
-    /(?:\+\d{1,3}[\s.-]?)?(?:\(?\d{1,4}\)?[\s.-]?){3,5}\d{2,4}/g,
-    (match) => (match.replace(/\D/g, '').length >= PHONE_MIN_DIGITS ? '[téléphone]' : match),
-  ],
 ];
 
 /** Replaces e-mail addresses, IBANs, URL query strings and phone numbers, and cuts to `MAX_STORED_TEXT`. */
@@ -59,7 +56,35 @@ export function scrubText(text: string): string {
   for (const [pattern, replace] of SCRUBBERS) {
     out = out.replace(pattern, (match: string, group?: unknown) => replace(match, typeof group === 'string' ? group : undefined));
   }
-  return out.slice(0, MAX_STORED_TEXT);
+  return scrubPhones(out).slice(0, MAX_STORED_TEXT);
+}
+
+const PHONE_CHARS = /[\d\s().+-]/;
+
+/**
+ * Replaces phone numbers: runs of digits and separators holding 9 digits or more (shorter runs such as years or
+ * scores stay). A linear scan, so no regular expression can backtrack on hostile input.
+ */
+export function scrubPhones(text: string): string {
+  let out = '';
+  let i = 0;
+  while (i < text.length) {
+    if (!/[\d+(]/.test(text[i])) {
+      out += text[i++];
+      continue;
+    }
+    let j = i;
+    while (j < text.length && PHONE_CHARS.test(text[j])) j++;
+    // Give back trailing separators (a space before the next word belongs to the text).
+    let end = j;
+    while (end > i && !/[\d)]/.test(text[end - 1])) end--;
+    const run = text.slice(i, end);
+    const trailing = text.slice(end, j);
+    const digits = run.replace(/\D/g, '').length;
+    out += (digits >= PHONE_MIN_DIGITS ? '[téléphone]' : run) + trailing;
+    i = j;
+  }
+  return out;
 }
 
 /** Who a request comes from, as far as storage is concerned. */

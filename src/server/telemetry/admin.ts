@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 /**
  * The admin view's lock. Disabled (404) unless `ADMIN_TOKEN` is set. The token comes either in a
@@ -17,10 +17,11 @@ export function adminToken(env: Env = process.env): string | null {
 }
 
 /** Compares two strings in constant time (over their SHA-256 digests, so lengths don't leak). */
+const COMPARE_KEY = randomBytes(32);
+
 export function safeEqual(a: string, b: string): boolean {
-  const key = 'musee-2046/compare';
-  const da = createHmac('sha256', key).update(a).digest();
-  const db = createHmac('sha256', key).update(b).digest();
+  const da = createHmac('sha256', COMPARE_KEY).update(a).digest();
+  const db = createHmac('sha256', COMPARE_KEY).update(b).digest();
   return timingSafeEqual(da, db);
 }
 
