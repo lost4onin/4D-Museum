@@ -190,6 +190,10 @@ export function prismGlass(transmission: boolean): THREE.MeshPhysicalMaterial {
       dispersion: 0.6,
       attenuationColor: '#CFEFFA',
       attenuationDistance: 1.2,
+      // A faint inner light: the hero must read even against the dark of the arrival.
+      emissive: '#9ED8EE',
+      emissiveIntensity: 0.22,
+      iridescence: 0.6,
     });
   }
   return new THREE.MeshPhysicalMaterial({

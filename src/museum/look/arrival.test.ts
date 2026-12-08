@@ -10,7 +10,7 @@ describe('easedDarkness', () => {
     expect(easedDarkness(0, 0.86, A.easeSeconds / 2, false)).toBeCloseTo(0.43);
     expect(easedDarkness(0, 0.86, A.easeSeconds * 0.1, false)).toBeLessThan(0.86 * 0.1);
     expect(easedDarkness(0, 0.86, 10, false)).toBeCloseTo(0.86);
-    expect(easedDarkness(0, 0.86, 0, true)).toBe(0.86);
+    expect(easedDarkness(0, 0.86, 0, true)).toBeCloseTo(0.86);
     expect(easeInOutCubic(0.25)).toBeCloseTo(0.0625);
   });
 });

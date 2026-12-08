@@ -20,19 +20,20 @@ type Debug = { calls: number; triangles: number; programs: number; dpr: number; 
  */
 export function LookSetup() {
   const gl = useThree((s) => s.gl);
-  const scene = useThree((s) => s.scene);
+  const get = useThree((s) => s.get);
   const setDpr = useThree((s) => s.setDpr);
 
   useEffect(() => {
     if (typeof gl.capabilities === 'undefined') return;
     const env = bakeDuskEnvironment(gl);
+    const { scene } = get();
     scene.environment = env;
     scene.environmentIntensity = SCENE.render.envIntensity;
     return () => {
       scene.environment = null;
       env.dispose();
     };
-  }, [gl, scene]);
+  }, [gl, get]);
 
   useEffect(() => {
     if (process.env.NODE_ENV === 'production' || typeof window === 'undefined') return;
@@ -52,7 +53,7 @@ export function LookSetup() {
   const reduced = reducedMotion();
   useFrame((state) => {
     lookUniforms.uTime.value = reduced ? 0 : state.clock.elapsedTime;
-    scene.environmentIntensity = SCENE.render.envIntensity * litFactor(skyUniforms.uDim.value * 0.85);
+    state.scene.environmentIntensity = SCENE.render.envIntensity * litFactor(skyUniforms.uDim.value * 0.85);
   });
 
   return (

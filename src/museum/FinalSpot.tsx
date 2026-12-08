@@ -25,9 +25,9 @@ const SPOT_Y = COLUMN_TOP + 6;
 const ANGLE = 0.26;
 const BEAM_H = SPOT_Y - SCENE.floorY;
 const BEAM_R = Math.tan(ANGLE) * BEAM_H;
-const SPOT_PEAK = 110;
+const SPOT_PEAK = 60;
 /** Ice rim light from behind the column: its edges glow and the marble keeps its form against the dark. */
-const RIM_PEAK = 45;
+const RIM_PEAK = 30;
 /** A soft light just in front of the work, so the prism reads under a light from straight above. */
 const FILL_PEAK = 5;
 const LENS_MID = COLUMN_TOP + SCENE.float.height + ITEM_TOP.lens / 2;
@@ -53,20 +53,21 @@ function applyDarkness(dark: number, fog: THREE.Fog | null) {
 }
 
 const beamVertex = /* glsl */ `
-varying vec3 vNormalV; varying vec3 vViewV; varying float vH; varying vec3 vLocal;
+varying vec3 vNormalV; varying vec3 vViewV; varying float vH; varying vec3 vLocal; varying float vDist;
 void main() {
   vLocal = position;
   vH = position.y / ${BEAM_H.toFixed(3)} + 0.5;
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   vNormalV = normalize(normalMatrix * normal);
   vViewV = normalize(-mv.xyz);
+  vDist = -mv.z;
   gl_Position = projectionMatrix * mv;
 }`;
 
-/** A soft volumetric-looking cone: thin at its silhouette, denser in its core, fading toward the floor, with slow dust. */
+/** A soft volumetric-looking cone: thin at its silhouette, denser in its core, fading toward the floor and near the eye, with slow dust. */
 const beamFragment = /* glsl */ `
 uniform float uLevel; uniform float uTime; uniform vec3 uColor;
-varying vec3 vNormalV; varying vec3 vViewV; varying float vH; varying vec3 vLocal;
+varying vec3 vNormalV; varying vec3 vViewV; varying float vH; varying vec3 vLocal; varying float vDist;
 float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 float noise(vec3 p) {
   vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -78,7 +79,8 @@ void main() {
   float core = pow(facing, 1.5);
   float fall = mix(0.18, 1.0, smoothstep(0.0, 1.0, vH));
   float dust = 0.75 + 0.5 * noise(vLocal * 3.0 + vec3(0.0, -uTime * 0.05, 0.0));
-  float a = core * fall * dust * 0.075 * uLevel;
+  float near = smoothstep(2.0, 6.0, vDist);
+  float a = core * fall * dust * near * 0.075 * uLevel;
   gl_FragColor = vec4(uColor * a, 1.0);
 }`;
 
@@ -94,6 +96,7 @@ export function FinalSpot() {
   const rim = useRef<THREE.SpotLight>(null);
   const fill = useRef<THREE.PointLight>(null);
   const ring = useRef<THREE.Mesh>(null);
+  const beam = useRef<THREE.Mesh>(null);
   const plaqueOn = useRef(false);
   const [plaque, setPlaque] = useState(false);
   const reduced = useMemo(() => reducedMotion(), []);
@@ -140,8 +143,11 @@ export function FinalSpot() {
     if (spot.current) spot.current.intensity = SPOT_PEAK * c.spot;
     if (rim.current) rim.current.intensity = RIM_PEAK * c.spot;
     if (fill.current) fill.current.intensity = FILL_PEAK * c.spot;
-    m.beam.uniforms.uLevel.value = c.spot;
-    m.beam.uniforms.uTime.value = reduced ? 0 : t;
+    const beamUniforms = (beam.current?.material as THREE.ShaderMaterial | undefined)?.uniforms;
+    if (beamUniforms) {
+      beamUniforms.uLevel.value = c.spot;
+      beamUniforms.uTime.value = reduced ? 0 : t;
+    }
     if (ring.current) ring.current.visible = c.spot > 0.01;
     const show = c.spot > 0.5;
     if (show !== plaqueOn.current) {
@@ -154,16 +160,16 @@ export function FinalSpot() {
     <group>
       <primitive object={aim} position={[0, COLUMN_TOP, Z]} />
       <primitive object={rimAim} position={[0, SCENE.floorY + 1.4, Z]} />
-      <spotLight ref={spot} color="#FFF1DC" position={[0, SPOT_Y, Z]} target={aim} angle={ANGLE} penumbra={0.55} decay={1.5} intensity={0} />
-      <spotLight ref={rim} color="#CFEFFA" position={[0, COLUMN_TOP + 2.5, Z - 3.5]} target={rimAim} angle={0.45} penumbra={0.8} decay={1.5} intensity={0} />
+      <spotLight ref={spot} color="#FFF1DC" position={[0, SPOT_Y, Z]} target={aim} angle={ANGLE} penumbra={0.55} decay={1} intensity={0} />
+      <spotLight ref={rim} color="#CFEFFA" position={[0, COLUMN_TOP + 2.5, Z - 3.5]} target={rimAim} angle={0.45} penumbra={0.8} decay={1} intensity={0} />
       <pointLight ref={fill} color="#FFF4E6" position={[0, COLUMN_TOP + 0.8, Z + 2.5]} distance={6} decay={2} intensity={0} />
       {withBeam && (
-        <mesh name="spot-beam" material={m.beam} position={[0, (SPOT_Y + SCENE.floorY) / 2, Z]} renderOrder={20}>
+        <mesh ref={beam} name="spot-beam" material={m.beam} position={[0, (SPOT_Y + SCENE.floorY) / 2, Z]} renderOrder={20}>
           <coneGeometry args={[BEAM_R, BEAM_H, 48, 1, true]} />
         </mesh>
       )}
       <mesh ref={ring} name="spot-ring" material={m.ring} position={[0, SCENE.floorY + 0.012, Z]} rotation-x={-Math.PI / 2} visible={false}>
-        <torusGeometry args={[0.85, 0.012, 4, 64]} />
+        <torusGeometry args={[0.72, 0.008, 4, 64]} />
       </mesh>
       {plaque && <HintPlaque position={[1.2, LENS_MID, Z]} />}
     </group>

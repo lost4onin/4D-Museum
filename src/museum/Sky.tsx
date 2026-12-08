@@ -1,7 +1,7 @@
 'use client';
 
 import { useFrame } from '@react-three/fiber';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { SCENE } from '@/lib/scene/config';
 import { dimColor } from './look/dim';
@@ -43,7 +43,7 @@ void main() {
     float dx = (vUv.x - 0.5) * uRes.x / uRes.y;
     float w = ${SCENE.sun.width.toFixed(3)};
     float core = exp(-pow(dx / w, 2.0)) * exp(-px / ${SCENE.sun.heightPx.toFixed(1)});
-    float halo = 0.35 * exp(-pow(dx / (w * 2.6), 2.0)) * exp(-px / ${(SCENE.sun.heightPx * 3).toFixed(1)});
+    float halo = 0.18 * exp(-pow(dx / (w * 1.8), 2.0)) * exp(-px / ${(SCENE.sun.heightPx * 1.6).toFixed(1)});
     col += uSun * ${SCENE.sun.strength.toFixed(2)} * (core + halo) * smoothstep(0.0, 5.0, px);
   }
   col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
@@ -100,8 +100,11 @@ export function Sky() {
     [],
   );
 
+  const mesh = useRef<THREE.Mesh>(null);
+
   useFrame((state) => {
-    const u = material.uniforms;
+    if (!mesh.current) return;
+    const u = (mesh.current.material as THREE.ShaderMaterial).uniforms;
     const dark = skyUniforms.uDim.value;
     (u.uRes.value as THREE.Vector2).set(state.size.width, state.size.height);
     u.uHorizon.value = horizonOnScreen(state.camera);
@@ -114,7 +117,7 @@ export function Sky() {
   });
 
   return (
-    <mesh name="sky" material={material} frustumCulled={false} renderOrder={-1000}>
+    <mesh ref={mesh} name="sky" material={material} frustumCulled={false} renderOrder={-1000}>
       <planeGeometry args={[2, 2]} />
     </mesh>
   );
