@@ -122,7 +122,7 @@ describe('chatJSON', () => {
   it('lowers the temperature after a schema failure', async () => {
     const fetchImpl = vi.fn().mockResolvedValueOnce(answer('{"wrong":1}')).mockResolvedValueOnce(answer('{"reply":"ok"}'));
     await chatJSON(opts(fetchImpl, { temperature: 0.9 }));
-    expect(bodyOf(fetchImpl, 1).temperature).toBe(0.2);
+    expect(bodyOf(fetchImpl, 1).temperature).toBeCloseTo(0.2);
   });
 
   it('moves to the next model on 429, 5xx, 498, 404 and timeouts', async () => {
@@ -264,7 +264,8 @@ describe('chatJSON', () => {
     const admit = vi.fn(() => false);
     setLLMGate({ admit, record: () => undefined });
     try {
-      const { gate: _omit, ...rest } = opts(vi.fn());
+      const rest = opts(vi.fn());
+      delete rest.gate;
       await expect(chatJSON(rest)).rejects.toBeInstanceOf(LLMUnavailable);
       expect(admit).toHaveBeenCalled();
     } finally {

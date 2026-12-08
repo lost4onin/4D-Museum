@@ -47,7 +47,9 @@ describe('createLLMGate', () => {
   });
 
   it('installs once', () => {
-    installLLMGate();
-    installLLMGate();
+    expect(() => {
+      installLLMGate();
+      installLLMGate();
+    }).not.toThrow();
   });
 });

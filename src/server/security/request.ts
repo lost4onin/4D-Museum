@@ -65,7 +65,8 @@ export function crossOriginRejected(request: Request, env: Env = process.env): b
   return site === 'cross-site';
 }
 
-async function readCapped(request: Request, maxBytes: number): Promise<string | null> {
+/** Reads a body up to `maxBytes`; null when it is bigger. */
+export async function readCapped(request: Request, maxBytes: number): Promise<string | null> {
   if (!request.body) return '';
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];

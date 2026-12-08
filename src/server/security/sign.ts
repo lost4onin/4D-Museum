@@ -44,7 +44,8 @@ const mac = (key: Buffer, body: string) => createHmac('sha256', key).update(body
 export function sign(purpose: string, payload: unknown, { ttlS = 3600, now = Date.now(), key = signingKey() }: SignOptions = {}): string {
   const iat = Math.floor(now / 1000);
   const body = b64(JSON.stringify({ p: purpose, iat, exp: iat + ttlS, d: payload }));
-  return `${body}.${b64(mac(key, `${purpose}.${body}`))}`;
+  const signature = b64(mac(key, purpose + '.' + body));
+  return body + '.' + signature;
 }
 
 export function verify<T = unknown>(
@@ -56,7 +57,7 @@ export function verify<T = unknown>(
   const parts = token.split('.');
   if (parts.length !== 2 || !parts[0] || !parts[1]) return { ok: false, reason: 'malformed' };
   const [body, sig] = parts;
-  const expected = mac(key, `${purpose}.${body}`);
+  const expected = mac(key, purpose + '.' + body);
   const given = Buffer.from(sig, 'base64url');
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return { ok: false, reason: 'signature' };
   let parsed: { p?: unknown; iat?: unknown; exp?: unknown; d?: unknown };

@@ -223,15 +223,9 @@ interface AttemptPlan {
   timeoutMs: number;
 }
 
-async function attempt<T>(
-  o: ChatJSONOptions<T>,
-  key: string,
-  plan: AttemptPlan,
-  strict: ReturnType<typeof toStrictJSONSchema>,
-  onUsage: (u: GroqBody['usage']) => void,
-  onRetryAfter: (header: string | null) => void,
-): Promise<T> {
-  const doFetch = o.fetchImpl ?? fetch;
+type Strict = ReturnType<typeof toStrictJSONSchema>;
+
+function requestBody<T>(o: ChatJSONOptions<T>, plan: AttemptPlan, strict: Strict): Record<string, unknown> {
   const response_format =
     plan.mode === 'json_schema' && strict
       ? { type: 'json_schema', json_schema: { name: 'answer', strict: true, schema: strict.strict } }
@@ -244,49 +238,166 @@ async function attempt<T>(
     messages: [{ role: 'system', content: o.system }, ...o.messages],
   };
   if (plan.model.startsWith('openai/gpt-oss')) body.reasoning_effort = 'low';
+  return body;
+}
 
-  let res: Response;
+async function send(doFetch: typeof fetch, key: string, body: Record<string, unknown>, timeoutMs: number): Promise<Response> {
   try {
-    res = await doFetch(GROQ_URL, {
+    return await doFetch(GROQ_URL, {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(plan.timeoutMs),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (err) {
     const name = (err as Error)?.name;
     if (name === 'TimeoutError' || name === 'AbortError') throw new AttemptError('timeout', 'timed out', true);
     throw new AttemptError('network', `network: ${(err as Error)?.message ?? String(err)}`, false);
   }
+}
 
-  const status = res.status;
-  if (status === 429) {
-    onRetryAfter(res.headers.get('retry-after'));
-    throw new AttemptError('rate-limited', 'HTTP 429', true, false, status);
-  }
-  if (status === 401 || status === 403) throw new AttemptError('auth', `HTTP ${status}`, false, true, status);
-  if (status === 413) throw new AttemptError('too-large', 'HTTP 413', false, true, status);
-  if (status === 404) throw new AttemptError('bad-request', 'HTTP 404 (model)', true, false, status);
-  if (status >= 500 || status === 498) throw new AttemptError('server', `HTTP ${status}`, true, false, status);
+/** Maps the HTTP statuses that need no body to an attempt error. */
+function statusError(status: number): AttemptError | null {
+  if (status === 429) return new AttemptError('rate-limited', 'HTTP 429', true, false, status);
+  if (status === 401 || status === 403) return new AttemptError('auth', `HTTP ${status}`, false, true, status);
+  if (status === 413) return new AttemptError('too-large', 'HTTP 413', false, true, status);
+  if (status === 404) return new AttemptError('bad-request', 'HTTP 404 (model)', true, false, status);
+  if (status >= 500 || status === 498) return new AttemptError('server', `HTTP ${status}`, true, false, status);
+  return null;
+}
 
-  const parsedBody = await readBody(res);
+/** Maps a 4xx with a body: json_validate_failed is retried (cooler); another 400 under strict mode drops to JSON mode. */
+function clientError(status: number, body: GroqBody, mode: AttemptPlan['mode']): AttemptError {
+  const code = body.error?.code ?? '';
+  if (code === 'json_validate_failed') return new AttemptError('json', 'json_validate_failed', false, false, status);
   if (status === 400 || status === 422) {
-    const code = parsedBody.error?.code ?? '';
-    // json_validate_failed: the model produced invalid JSON. The most common transient failure: retry, cooler.
-    if (code === 'json_validate_failed') throw new AttemptError('json', 'json_validate_failed', false, false, status);
-    // Another 400 under strict mode is most likely the schema: the next attempt uses JSON mode.
-    throw new AttemptError('bad-request', `HTTP ${status} ${code}`.trim(), false, plan.mode !== 'json_schema', status);
+    return new AttemptError('bad-request', `HTTP ${status} ${code}`.trim(), false, mode !== 'json_schema', status);
   }
-  if (!res.ok) throw new AttemptError('bad-request', `HTTP ${status}`, false, true, status);
+  return new AttemptError('bad-request', `HTTP ${status}`, false, true, status);
+}
 
-  onUsage(parsedBody.usage);
-  const content = parsedBody.choices?.[0]?.message?.content;
+function parseAnswer<T>(o: ChatJSONOptions<T>, body: GroqBody, mode: AttemptPlan['mode'], strict: Strict): T {
+  const content = body.choices?.[0]?.message?.content;
   if (typeof content !== 'string' || !content.trim()) throw new AttemptError('bad-body', 'empty answer', false);
   let value = extractJSON(content);
-  if (plan.mode === 'json_schema' && strict) value = dropForcedNulls(value, strict.original);
+  if (mode === 'json_schema' && strict) value = dropForcedNulls(value, strict.original);
   const parsed = o.schema.safeParse(value);
   if (!parsed.success) throw new AttemptError('schema', `schema: ${parsed.error.message.slice(0, 200)}`, false);
   return parsed.data;
+}
+
+interface AttemptHooks {
+  onUsage(u: GroqBody['usage']): void;
+  onRetryAfter(header: string | null): void;
+}
+
+async function attempt<T>(o: ChatJSONOptions<T>, key: string, plan: AttemptPlan, strict: Strict, hooks: AttemptHooks): Promise<T> {
+  const res = await send(o.fetchImpl ?? fetch, key, requestBody(o, plan, strict), plan.timeoutMs);
+  if (res.status === 429) hooks.onRetryAfter(res.headers.get('retry-after'));
+  const early = statusError(res.status);
+  if (early) throw early;
+  const body = await readBody(res);
+  if (!res.ok) throw clientError(res.status, body, plan.mode);
+  hooks.onUsage(body.usage);
+  return parseAnswer(o, body, plan.mode, strict);
+}
+
+function addUsage(meta: LLMMeta, u: GroqBody['usage']): void {
+  if (!u) return;
+  const prev = meta.tokens ?? { prompt: 0, completion: 0, total: 0 };
+  meta.tokens = {
+    prompt: prev.prompt + (u.prompt_tokens ?? 0),
+    completion: prev.completion + (u.completion_tokens ?? 0),
+    total: prev.total + (u.total_tokens ?? 0),
+  };
+}
+
+/** One call's running state: what the next attempt looks like after each failure. */
+interface ChainState {
+  modelIndex: number;
+  temperature: number;
+  forceJsonMode: boolean;
+  last?: AttemptError;
+  retryAfters: number[];
+}
+
+function afterFailure(state: ChainState, e: AttemptError, mode: AttemptPlan['mode']): void {
+  state.last = e;
+  if (e.failure === 'bad-request' && mode === 'json_schema') state.forceJsonMode = true;
+  if (e.failure === 'json' || e.failure === 'schema') state.temperature = Math.min(state.temperature, 0.2);
+  if (e.next) state.modelIndex += 1;
+}
+
+interface CallContext<T> {
+  o: ChatJSONOptions<T>;
+  key: string;
+  chain: string[];
+  strict: Strict;
+  deadline: number;
+  now: () => number;
+  cooldowns: ModelCooldowns;
+  meta: LLMMeta;
+}
+
+type ChainOutcome<T> = { data: T; mode: AttemptPlan['mode']; model: string } | { failure: LLMFailure; message: string; cause?: unknown };
+
+/** One attempt on one model: the data, a final failure, or null to go on along the chain. */
+async function tryModel<T>(c: CallContext<T>, state: ChainState, left: number): Promise<ChainOutcome<T> | null> {
+  const model = c.chain[state.modelIndex];
+  const mode = c.strict && !state.forceJsonMode && STRICT_MODELS.has(model) ? 'json_schema' : 'json_object';
+  const plan: AttemptPlan = { model, mode, temperature: state.temperature, timeoutMs: Math.min(c.o.timeoutMs ?? DEFAULT_ATTEMPT_MS, left) };
+  const t0 = c.now();
+  try {
+    const data = await attempt(c.o, c.key, plan, c.strict, {
+      onUsage: (u) => addUsage(c.meta, u),
+      onRetryAfter: (header) => {
+        const s = retryAfterSeconds(header, c.now());
+        state.retryAfters.push(s);
+        c.cooldowns.pause(model, c.now() + s * 1000);
+      },
+    });
+    c.meta.attempts.push({ model, mode, ms: c.now() - t0, status: 200 });
+    return { data, mode, model };
+  } catch (err) {
+    const e = err instanceof AttemptError ? err : new AttemptError('internal', String((err as Error)?.message ?? err), false, true);
+    c.meta.attempts.push({ model, mode, ms: c.now() - t0, status: e.status, failure: e.failure });
+    if (e.fatal) return { failure: e.failure, message: `LLM ${e.failure}: ${e.message}`, cause: e };
+    afterFailure(state, e, mode);
+    return null;
+  }
+}
+
+async function runChain<T>(c: CallContext<T>): Promise<ChainOutcome<T>> {
+  const state: ChainState = { modelIndex: 0, temperature: c.o.temperature ?? 0.8, forceJsonMode: false, retryAfters: [] };
+  for (let i = 0; i < MAX_ATTEMPTS && state.modelIndex < c.chain.length; i++) {
+    const left = c.deadline - c.now();
+    if (left < MIN_ATTEMPT_MS) return { failure: state.last?.failure ?? 'deadline', message: 'deadline reached', cause: state.last };
+    const outcome = await tryModel(c, state, left);
+    if (outcome) return outcome;
+  }
+  if (state.last?.failure === 'rate-limited' && state.retryAfters.length) c.meta.retryAfterS = Math.min(...state.retryAfters);
+  return { failure: state.last?.failure ?? 'internal', message: `LLM failed after ${c.meta.attempts.length} attempts`, cause: state.last };
+}
+
+async function admitted(gate: LLMGate, task?: string): Promise<boolean> {
+  try {
+    return await gate.admit(task);
+  } catch {
+    return true; // a broken budget store must not take the AI down with it
+  }
+}
+
+function reportMeta(meta: LLMMeta, onMeta: ChatJSONOptions<unknown>['onMeta'], gate: LLMGate | null): void {
+  try {
+    onMeta?.(meta);
+  } catch {
+    /* telemetry must never break a call */
+  }
+  if (gate && meta.reason !== 'gated' && meta.reason !== 'no-key') {
+    Promise.resolve()
+      .then(() => gate.record(meta))
+      .catch(() => undefined);
+  }
 }
 
 /** Calls the model chain and returns the validated data with the call's metadata. Throws `LLMUnavailable` only. */
@@ -295,109 +406,38 @@ export async function chatJSONWithMeta<T>(o: ChatJSONOptions<T>): Promise<{ data
   const started = now();
   const meta: LLMMeta = { task: o.task, ok: false, model: null, mode: null, latencyMs: 0, attempts: [] };
   const gate = o.gate === undefined ? processGate : o.gate;
-
-  const finish = (reason: LLMFailure, message: string, cause?: unknown): never => {
+  const fail = (reason: LLMFailure, message: string, cause?: unknown): never => {
     meta.reason = reason;
     meta.latencyMs = now() - started;
-    report();
+    reportMeta(meta, o.onMeta as ChatJSONOptions<unknown>['onMeta'], gate);
     throw new LLMUnavailable(message, cause, meta);
   };
-  const report = () => {
-    try {
-      o.onMeta?.(meta);
-    } catch {
-      /* telemetry must never break a call */
-    }
-    if (gate && meta.reason !== 'gated' && meta.reason !== 'no-key') {
-      Promise.resolve()
-        .then(() => gate.record(meta))
-        .catch(() => undefined);
-    }
-  };
 
+  let outcome: ChainOutcome<T>;
   try {
     const env = o.env ?? process.env;
     const key = env.GROQ_API_KEY;
-    if (!key) return finish('no-key', 'GROQ_API_KEY is not set');
-    if (gate) {
-      let admitted = false;
-      try {
-        admitted = await gate.admit(o.task);
-      } catch {
-        admitted = true; // a broken budget store must not take the AI down with it
-      }
-      if (!admitted) return finish('gated', 'LLM paused or daily budget spent');
-    }
+    if (!key) return fail('no-key', 'GROQ_API_KEY is not set');
+    if (gate && !(await admitted(gate, o.task))) return fail('gated', 'LLM paused or daily budget spent');
 
     const cooldowns = o.cooldowns ?? sharedCooldowns;
-    const deadline = o.deadlineAt ?? started + (o.deadlineMs ?? DEFAULT_DEADLINE_MS);
-    const chain = (o.models?.length ? o.models : modelChain(env)).filter((m) => cooldowns.until(m) <= now());
+    const full = o.models?.length ? o.models : modelChain(env);
+    const chain = full.filter((m) => cooldowns.until(m) <= now());
     if (!chain.length) {
-      meta.retryAfterS = Math.max(1, Math.ceil((Math.min(...modelChain(env).map((m) => cooldowns.until(m))) - now()) / 1000));
-      return finish('rate-limited', 'every model is cooling down after a 429');
+      meta.retryAfterS = Math.max(1, Math.ceil((Math.min(...full.map((m) => cooldowns.until(m))) - now()) / 1000));
+      return fail('rate-limited', 'every model is cooling down after a 429');
     }
-
+    const deadline = o.deadlineAt ?? started + (o.deadlineMs ?? DEFAULT_DEADLINE_MS);
     const strict = o.structured === false ? null : toStrictJSONSchema(o.schema);
-    let modelIndex = 0;
-    let temperature = o.temperature ?? 0.8;
-    let forceJsonMode = false;
-    let last: AttemptError | undefined;
-    const retryAfters: number[] = [];
-
-    for (let i = 0; i < MAX_ATTEMPTS && modelIndex < chain.length; i++) {
-      const left = deadline - now();
-      if (left < MIN_ATTEMPT_MS) return finish(last?.failure ?? 'deadline', 'deadline reached', last);
-      const model = chain[modelIndex];
-      const mode = strict && !forceJsonMode && STRICT_MODELS.has(model) ? 'json_schema' : 'json_object';
-      const plan: AttemptPlan = { model, mode, temperature, timeoutMs: Math.min(o.timeoutMs ?? DEFAULT_ATTEMPT_MS, left) };
-      const t0 = now();
-      try {
-        const data = await attempt(
-          o,
-          key,
-          plan,
-          strict,
-          (u) => {
-            if (!u) return;
-            const prev = meta.tokens ?? { prompt: 0, completion: 0, total: 0 };
-            meta.tokens = {
-              prompt: prev.prompt + (u.prompt_tokens ?? 0),
-              completion: prev.completion + (u.completion_tokens ?? 0),
-              total: prev.total + (u.total_tokens ?? 0),
-            };
-          },
-          (header) => {
-            const s = retryAfterSeconds(header, now());
-            retryAfters.push(s);
-            cooldowns.pause(model, now() + s * 1000);
-          },
-        );
-        meta.attempts.push({ model, mode, ms: now() - t0, status: 200 });
-        meta.ok = true;
-        meta.model = model;
-        meta.mode = mode;
-        meta.latencyMs = now() - started;
-        report();
-        return { data, meta };
-      } catch (err) {
-        const e = err instanceof AttemptError ? err : new AttemptError('internal', String((err as Error)?.message ?? err), false, true);
-        meta.attempts.push({ model, mode, ms: now() - t0, status: e.status, failure: e.failure });
-        last = e;
-        if (e.fatal) return finish(e.failure, `LLM ${e.failure}: ${e.message}`, e);
-        if (e.failure === 'bad-request' && mode === 'json_schema') forceJsonMode = true;
-        if (e.failure === 'json' || e.failure === 'schema') temperature = Math.min(temperature, 0.2);
-        if (e.next) modelIndex += 1;
-      }
-    }
-    if (last?.failure === 'rate-limited' && retryAfters.length) meta.retryAfterS = Math.min(...retryAfters);
-    return finish(last?.failure ?? 'internal', `LLM failed after ${meta.attempts.length} attempts`, last);
+    outcome = await runChain({ o, key, chain, strict, deadline, now, cooldowns, meta });
   } catch (err) {
     if (err instanceof LLMUnavailable) throw err;
-    meta.reason = 'internal';
-    meta.latencyMs = now() - started;
-    report();
-    throw new LLMUnavailable('LLM call failed unexpectedly', err, meta);
+    return fail('internal', 'LLM call failed unexpectedly', err);
   }
+  if ('failure' in outcome) return fail(outcome.failure, outcome.message, outcome.cause);
+  Object.assign(meta, { ok: true, model: outcome.model, mode: outcome.mode, latencyMs: now() - started });
+  reportMeta(meta, o.onMeta as ChatJSONOptions<unknown>['onMeta'], gate);
+  return { data: outcome.data, meta };
 }
 
 /** Calls the model, validates the answer with zod, falls back along the model chain. Throws `LLMUnavailable` only. */

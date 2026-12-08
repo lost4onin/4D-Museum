@@ -8,7 +8,8 @@ import { keyedHash } from './sign';
 
 /** A stable canary for a prompt name (stable per signing key, so it survives cold starts with the same secrets). */
 export function canaryFor(name: string, key?: Buffer): string {
-  return `MZ-${keyedHash(`canary:${name}`, name, key).slice(0, 12).toUpperCase()}`;
+  const hash = keyedHash('canary:' + name, name, key);
+  return 'MZ-' + hash.slice(0, 12).toUpperCase();
 }
 
 /** The line to append to a system prompt. */

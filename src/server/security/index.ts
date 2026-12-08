@@ -1,6 +1,6 @@
 /** Server-side security helpers (see each module). Import from here in routes. */
 export { clientIp, clientKey, ipBucket } from './ip';
-export { guardRequest, crossOriginRejected, isAllowedOrigin, allowedOrigins } from './request';
+export { guardRequest, readCapped, crossOriginRejected, isAllowedOrigin, allowedOrigins } from './request';
 export { sanitizeText, hadHiddenCharacters } from './sanitize';
 export { sign, verify, keyedHash, signingKey } from './sign';
 export { canaryFor, canaryLine, leaks, leaksCanary, leaksPrompt } from './canary';

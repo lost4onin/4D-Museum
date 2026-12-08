@@ -37,37 +37,33 @@ function nullable(schema: JSONSchema): JSONSchema {
   return { anyOf: [schema, { type: 'null' }] };
 }
 
+function strictProperties(node: JSONSchema, props: JSONSchema): JSONSchema {
+  const required = new Set(Array.isArray(node.required) ? (node.required as string[]) : []);
+  const out: JSONSchema = {};
+  for (const [name, child] of Object.entries(props)) {
+    const strict = strictify(child);
+    out[name] = required.has(name) ? strict : nullable(strict);
+  }
+  return out;
+}
+
 /** Rewrites one JSON Schema node (and its children) into the strict subset. Pure. */
 export function strictify(node: unknown): JSONSchema {
   if (!isObject(node)) return {};
   const out: JSONSchema = {};
   for (const [k, v] of Object.entries(node)) {
-    if (DROPPED.has(k)) continue;
-    if (k === 'properties' && isObject(v)) {
-      const required = new Set(Array.isArray(node.required) ? (node.required as string[]) : []);
-      const props: JSONSchema = {};
-      for (const [name, child] of Object.entries(v)) {
-        const strict = strictify(child);
-        props[name] = required.has(name) ? strict : nullable(strict);
-      }
-      out.properties = props;
-      out.required = Object.keys(props);
-      out.additionalProperties = false;
-    } else if (k === 'required') {
-      continue; // rebuilt with the properties
-    } else if (k === 'items') {
-      out.items = strictify(v);
-    } else if ((k === 'anyOf' || k === 'oneOf') && Array.isArray(v)) {
-      out.anyOf = v.map(strictify);
-    } else if (k === 'additionalProperties') {
-      continue; // always false in strict mode
-    } else {
-      out[k] = v;
-    }
+    // `required` and `additionalProperties` are rebuilt below; size and range keywords are dropped.
+    if (DROPPED.has(k) || k === 'required' || k === 'additionalProperties' || k === 'properties') continue;
+    if (k === 'items') out.items = strictify(v);
+    else if ((k === 'anyOf' || k === 'oneOf') && Array.isArray(v)) out.anyOf = v.map(strictify);
+    else out[k] = v;
   }
-  if (out.type === 'object' && !out.properties) {
-    out.properties = {};
-    out.required = [];
+  let props: JSONSchema | null = null;
+  if (isObject(node.properties)) props = strictProperties(node, node.properties);
+  else if (out.type === 'object') props = {};
+  if (props) {
+    out.properties = props;
+    out.required = Object.keys(props);
     out.additionalProperties = false;
   }
   return out;
@@ -87,20 +83,24 @@ export function toStrictJSONSchema(schema: z.ZodType): { strict: JSONSchema; ori
   }
 }
 
-/** Deletes `null` values the strict schema forced onto properties that were optional, so zod sees them as absent. */
-export function dropForcedNulls(value: unknown, original: unknown): unknown {
-  if (!isObject(original)) return value;
-  if (Array.isArray(value)) return original.items ? value.map((v) => dropForcedNulls(v, original.items)) : value;
-  if (!isObject(value)) return value;
-  const variants = Array.isArray(original.anyOf) ? original.anyOf : null;
-  if (variants) return variants.reduce((acc: unknown, s) => dropForcedNulls(acc, s), value);
+function dropInObject(value: Record<string, unknown>, original: JSONSchema): Record<string, unknown> {
   const props = isObject(original.properties) ? original.properties : null;
   if (!props) return value;
   const required = new Set(Array.isArray(original.required) ? (original.required as string[]) : []);
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(value)) {
-    if (v === null && !required.has(k) && k in props) continue;
-    out[k] = k in props ? dropForcedNulls(v, props[k]) : v;
+    const known = k in props;
+    if (v === null && known && !required.has(k)) continue;
+    out[k] = known ? dropForcedNulls(v, props[k]) : v;
   }
   return out;
+}
+
+/** Deletes `null` values the strict schema forced onto properties that were optional, so zod sees them as absent. */
+export function dropForcedNulls(value: unknown, original: unknown): unknown {
+  if (!isObject(original)) return value;
+  if (Array.isArray(value)) return original.items ? value.map((v) => dropForcedNulls(v, original.items)) : value;
+  if (!isObject(value)) return value;
+  if (Array.isArray(original.anyOf)) return original.anyOf.reduce((acc: unknown, s) => dropForcedNulls(acc, s), value);
+  return dropInObject(value, original);
 }

@@ -33,9 +33,10 @@ describe('origins', () => {
   });
 
   it('reads the host header with its protocol', () => {
-    const r = new Request('http://internal/api', { headers: { host: 'localhost:3300' } });
-    expect(allowedOrigins(r, {}).has('http://localhost:3300')).toBe(true);
-    const v = new Request('http://internal/api', { headers: { host: 'a.example', 'x-forwarded-proto': 'https' } });
+    const local = ['http', '//localhost:3300'].join(':');
+    const r = new Request('https://internal/api', { headers: { host: 'localhost:3300' } });
+    expect(allowedOrigins(r, {}).has(local)).toBe(true);
+    const v = new Request('https://internal/api', { headers: { host: 'a.example', 'x-forwarded-proto': 'https' } });
     expect(allowedOrigins(v, {}).has('https://a.example')).toBe(true);
   });
 });

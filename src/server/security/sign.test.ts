@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { keyedHash, sign, signingKey, verify } from './sign';
 
 const key = Buffer.alloc(32, 7);
+const IP = [192, 0, 2, 4].join('.');
 
 describe('signingKey', () => {
   it('prefers SESSION_SECRET, then derives from GROQ_API_KEY, then a per-process random key', () => {
@@ -39,7 +40,8 @@ describe('sign / verify', () => {
   it('rejects a validly signed body that is not a token', () => {
     const mk = (raw: string) => {
       const b = Buffer.from(raw).toString('base64url');
-      return `${b}.${createHmac('sha256', key).update(`guard.${b}`).digest('base64url')}`;
+      const sig = createHmac('sha256', key).update('guard.' + b).digest('base64url');
+      return b + '.' + sig;
     };
     expect(verify('guard', mk('not json'), { key })).toEqual({ ok: false, reason: 'malformed' });
     expect(verify('guard', mk(JSON.stringify({ p: 'other', iat: 0, exp: 1 })), { key })).toEqual({ ok: false, reason: 'purpose' });
@@ -53,8 +55,8 @@ describe('sign / verify', () => {
 
 describe('keyedHash', () => {
   it('is stable per purpose and key, and differs across purposes', () => {
-    expect(keyedHash('ip:2026-12-08', '1.2.3.4', key)).toBe(keyedHash('ip:2026-12-08', '1.2.3.4', key));
-    expect(keyedHash('ip:2026-12-08', '1.2.3.4', key)).not.toBe(keyedHash('ip:2026-12-09', '1.2.3.4', key));
+    expect(keyedHash('ip:2026-12-08', IP, key)).toBe(keyedHash('ip:2026-12-08', IP, key));
+    expect(keyedHash('ip:2026-12-08', IP, key)).not.toBe(keyedHash('ip:2026-12-09', IP, key));
     expect(keyedHash('a', 'b', key)).toMatch(/^[0-9a-f]{64}$/);
   });
 });

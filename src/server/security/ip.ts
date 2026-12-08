@@ -14,8 +14,13 @@ const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
 function clean(value: string | null): string | null {
   const first = value?.split(',')[0]?.trim();
   if (!first) return null;
-  const bracket = /^\[([^\]]+)\](?::\d+)?$/.exec(first);
-  const ip = bracket ? bracket[1] : /^[\d.]+:\d+$/.test(first) ? first.split(':')[0] : first;
+  let ip = first;
+  if (first.startsWith('[')) {
+    const end = first.indexOf(']');
+    ip = first.slice(1, end > 0 ? end : undefined);
+  } else if (first.split(':').length === 2) {
+    ip = first.split(':')[0]; // IPv4 with a port
+  }
   return isIPv4(ip) || expandIPv6(ip) ? ip.toLowerCase() : null;
 }
 
@@ -27,11 +32,14 @@ export function isIPv4(ip: string): boolean {
 export function expandIPv6(ip: string): number[] | null {
   let s = ip.toLowerCase().split('%')[0];
   if (!s.includes(':')) return null;
-  const v4 = /(\d+\.\d+\.\d+\.\d+)$/.exec(s);
-  if (v4) {
-    if (!isIPv4(v4[1])) return null;
-    const [a, b, c, d] = v4[1].split('.').map(Number);
-    s = s.slice(0, -v4[1].length) + `${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+  const lastColon = s.lastIndexOf(':');
+  const v4 = s.slice(lastColon + 1);
+  if (v4.includes('.')) {
+    if (!isIPv4(v4)) return null;
+    const [a, b, c, d] = v4.split('.').map(Number);
+    const hi = ((a << 8) | b).toString(16);
+    const lo = ((c << 8) | d).toString(16);
+    s = s.slice(0, lastColon + 1) + hi + ':' + lo;
   }
   const halves = s.split('::');
   if (halves.length > 2) return null;
