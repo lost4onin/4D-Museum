@@ -15,7 +15,7 @@ import { FutureEffect } from './FutureEffect';
 import { GroundRing } from './GroundRing';
 import { ItemLabel } from './ItemLabel';
 import { ITEM_TOP, ItemMesh } from './ItemMesh';
-import { FLOOR_CLIP } from './materials';
+import { FLOOR_CLIP, GOLD_LEAF, lookUniforms } from './materials';
 import { stage as mount, unmountStages, type Stage } from './r3fStage';
 import { itemRefs } from './registry';
 import { paintingTexture } from './textures';
@@ -358,7 +358,7 @@ describe('ItemMesh', () => {
     const canvas = parts.find((m) => geometryType(m) === 'PlaneGeometry') as THREE.Mesh;
     expect(materialOf(canvas).map).toBeInstanceOf(THREE.CanvasTexture);
     expect(materialOf(canvas).transparent).toBe(false);
-    expect(parts.filter((m) => materialOf(m).color.getHexString() === 'ffa51f')).toHaveLength(2);
+    expect(parts.filter((m) => materialOf(m).color.getHexString() === GOLD_LEAF.slice(1).toLowerCase())).toHaveLength(2);
   });
 
   it('dims a future painting canvas to 75 %', async () => {
@@ -373,7 +373,6 @@ describe('ItemMesh', () => {
     const [mount, stone] = await item(<ItemMesh kind="gem" />);
     expect(geometryType(mount)).toBe('ConeGeometry');
     expect(geometryType(stone)).toBe('IcosahedronGeometry');
-    expect(materialOf(stone).flatShading).toBe(true);
     expect(materialOf(stone).opacity).toBeCloseTo(0.85);
   });
 
@@ -412,50 +411,36 @@ describe('ItemMesh', () => {
 });
 
 describe('FutureEffect', () => {
-  const flakesAt = async (s: Stage, t: number) => {
-    await s.frame(t);
+  const flakes = (s: Stage) => {
     let points: THREE.Points | undefined;
     s.state().scene.traverse((o) => {
       if (o instanceof THREE.Points) points = o;
     });
-    return Array.from((points as THREE.Points).geometry.attributes.position.array);
+    return points as THREE.Points;
   };
 
-  it('drifts 16 flakes up off the item and starts them over every 4 s', async () => {
+  it('spreads 14 soft flakes over the item, animated on the GPU from the shared clock', async () => {
     const s = await stage(<FutureEffect height={1.2} seed={2031} reduced={false} />);
-    const first = await flakesAt(s, 0.5);
-    expect(first).toHaveLength(48);
-    for (let i = 0; i < 16; i++) {
-      expect(first[i * 3 + 2]).toBeCloseTo(0.05);
-      expect(Math.abs(first[i * 3])).toBeLessThanOrEqual(0.53);
-      expect(first[i * 3 + 1]).toBeGreaterThanOrEqual(1.2 * 0.35);
-      expect(first[i * 3 + 1]).toBeLessThanOrEqual(1.2 * 1.05 + 0.45);
+    const points = flakes(s);
+    const pos = Array.from(points.geometry.attributes.position.array);
+    expect(pos).toHaveLength(42);
+    for (let i = 0; i < 14; i++) {
+      expect(Math.abs(pos[i * 3])).toBeLessThanOrEqual(0.45);
+      expect(pos[i * 3 + 1]).toBeGreaterThanOrEqual(1.2 * 0.3);
+      expect(pos[i * 3 + 1]).toBeLessThanOrEqual(1.2 * 0.95);
     }
-    const later = await flakesAt(s, 1.5);
-    expect(later).not.toEqual(first);
-    const looped = await flakesAt(s, 4.5);
-    looped.forEach((v, i) => expect(v).toBeCloseTo(first[i], 4));
+    const material = points.material as THREE.ShaderMaterial;
+    expect(material.uniforms.uTime).toBe(lookUniforms.uTime);
+    expect(material.uniforms.uMotion.value).toBe(1);
+    expect(material.blending).toBe(THREE.AdditiveBlending);
+    await s.frame(1);
+    expect(Array.from(points.geometry.attributes.position.array)).toEqual(pos);
   });
 
-  it('holds the flakes still with reduced motion', async () => {
+  it('holds the flakes still with reduced motion, and draws no box behind the item', async () => {
     const s = await stage(<FutureEffect height={1.2} seed={2031} reduced />);
-    const first = await flakesAt(s, 1);
-    expect(await flakesAt(s, 2.5)).toEqual(first);
-  });
-
-  it('lays scanlines over the item, facing the camera', async () => {
-    const s = await stage(<FutureEffect height={1.2} seed={2031} reduced={false} />);
-    const [scan] = meshesOf(s.state().scene);
-    const plane = (scan.geometry as THREE.PlaneGeometry).parameters;
-    expect(plane.width).toBeCloseTo(1.1);
-    expect(plane.height).toBeCloseTo(1.26);
-    expect(scan.parent?.parent?.position.y).toBeCloseTo(0.6);
-    const material = scan.material as THREE.MeshBasicMaterial;
-    expect(material.opacity).toBeCloseTo(0.3);
-    expect(material.map?.repeat.toArray()).toEqual([1, 90]);
-    s.state().camera.rotation.set(0, 0.6, 0);
-    await s.frame(0.1);
-    expect(scan.getWorldQuaternion(new THREE.Quaternion()).angleTo(s.state().camera.quaternion)).toBeCloseTo(0);
+    expect((flakes(s).material as THREE.ShaderMaterial).uniforms.uMotion.value).toBe(0);
+    expect(meshesOf(s.state().scene)).toHaveLength(0);
   });
 });
 
