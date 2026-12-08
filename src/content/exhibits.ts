@@ -1,43 +1,24 @@
 import { MUSEUM_MILESTONES } from '@/models';
+import { cartelOf } from './cartels';
 import type { Exhibit } from './types';
 
-/**
- * The collection: the 16 milestones of `src/models/index.js`, with their texts and procedural 3D models.
- */
-type Seed = Pick<Exhibit, 'id' | 'year' | 'kind' | 'title' | 'summary'> & Partial<Exhibit>;
-
-const seed = (e: Seed): Exhibit => ({
-  where: '',
-  who: '',
-  story: '',
-  whyItMatters: '',
-  ...e,
-  future: e.year > 2026,
-});
+/** The team's own challenge, Prisme: the coda at the end of the road, alone under the spotlight; its cartel opens the detector. */
+const FINAL: Partial<Exhibit> = { challenge: true, final: true };
 
 /**
- * Prisme-26, the team's own challenge, is the last work: alone under the spotlight at the end of the road, and its
- * cartel opens the truth detector.
+ * The collection, in the order of `src/models/index.js` (the layout sorts it by year): each milestone's year and
+ * procedural 3D model, with its full cartel from `cartels.ts`.
  */
-const FINAL: Partial<Exhibit> = {
-  challenge: true,
-  final: true,
-  where: 'Au bout de l’allée, sous le projecteur',
-  whyItMatters:
-    'Savoir douter, vérifier et remonter à la source est devenu une compétence de base. La dernière œuvre du musée ne se regarde pas : elle s’utilise.',
-};
-
-/** The collection, in the order of `index.js`; the layout sorts it by year. */
 export const EXHIBITS: Exhibit[] = MUSEUM_MILESTONES.map((m) => {
-  const challenge = m.isInteractiveChallenge === true;
-  return seed({
+  const cartel = cartelOf(m.id);
+  if (!cartel) throw new Error(`Cartel manquant pour ${m.id}`);
+  return {
     id: m.id,
     year: m.year,
     kind: 'model',
     model: m.id,
-    title: m.title,
-    summary: m.description,
-    story: m.description,
-    ...(challenge ? FINAL : {}),
-  });
+    ...cartel,
+    future: m.year > 2026,
+    ...(m.isInteractiveChallenge === true ? FINAL : {}),
+  };
 });
