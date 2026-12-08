@@ -37,3 +37,10 @@ Next.js (App Router), React Three Fiber, drei, zod, mcp-handler, Vitest with LCO
 - **Fonts:** Highcrest is the display font, but its file isn't in the repo yet, so Grenze Gotisch is the fallback. Use it for titles only: never all caps, never under 22 px. Use Inter for everything else.
 - **Git:** follow the design doc. Use short `feat/…` branches, Conventional Commits, rebase rather than merge main, and keep `main` green for SonarCloud. Never force-push to main.
 - **Ask first:** ask Akrem before anything that needs an account, a secret (GROQ_API_KEY, SONAR_TOKEN), Vercel or GitHub settings, or deleting files.
+
+## v2 (branch `v2`)
+
+- The v2 design is `docs/superpowers/specs/2026-12-08-musee-2046-v2-design.md`; it overrides the rules above where they differ.
+- `src/modules/truth-lens/` is no longer locked: the A2TS night session is over.
+- Tokens live in `src/styles/tokens.css`; global CSS is split by area in `src/styles/`, imported in order from `src/app/globals.css`.
+- Never credit an AI as author or co-author anywhere (commits, PRs, docs, the site).
