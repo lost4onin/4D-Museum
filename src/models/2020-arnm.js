@@ -1,133 +1,53 @@
 /**
- * 2020 — Vaccins à ARNm
+ * 2020 — Les vaccins à ARN messager
  *
- * Une gélule médicale inclinée à 30°, posée sur un petit socle : moitié basse
- * opaque bleu médical, moitié haute translucide (opacity 0.45), avec une bague
- * blanche à la jonction. Dans la partie translucide : un brin d'ARN doré ondulé
- * (TubeGeometry sinusoïdal) et un petit bouclier hexagonal (l'immunité).
+ * Un flacon de verre de glace à capsule d'or, et dans le verre un ruban d'ARN en or. À côté, la nanoparticule
+ * lipidique qui porte le message jusqu'à la cellule : une perle de porcelaine.
  *
- * Contrat : createModel() → THREE.Group, statique, ~1,05 × 1,46 × 0,92 unités,
- * centré en X/Z, base à Y = 0, avant orienté vers +Z (la gélule penche vers
- * +X dans le plan XY, son contenu est tourné vers +Z).
- *
- * Budget triangles (calculé à partir des paramètres des géométries) :
- *   2 demi-gélules (lathe 7 points × 12 segments)   288
- *   disque de fermeture (cercle 12 segments)          12
- *   bague de jonction (tore 4 × 18)                  144
- *   brin d'ARN (tube 40 × 5)                         400
- *   bouclier + emblème (2 prismes hexagonaux)         48
- *   socle (cylindre 16 segments)                      64
- *   TOTAL                                            956  (< 1 500)
+ * Contrat : createModel() → THREE.Group, ~1,4 × 1,7 × 0,8, base à Y = 0, avant vers +Z, < 1 500 triangles.
  */
 import * as THREE from 'three';
+import { KIT, done, put } from './item-kit.js';
 
-// --- Palette : créée une seule fois, partagée par toutes les pièces et toutes les instances
-const MAT = {
-  socle: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6, flatShading: true }),
-  shellBlue: new THREE.MeshStandardMaterial({ color: 0x2b7bd6, roughness: 0.3, metalness: 0.1 }),
-  innerBlue: new THREE.MeshStandardMaterial({ color: 0x1e4f8f, roughness: 0.5 }),
-  shellGlass: new THREE.MeshStandardMaterial({
-    color: 0xdbeafe, roughness: 0.1, metalness: 0,
-    transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide,
-  }),
-  seam: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.3, flatShading: true }),
-  rna: new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.5, metalness: 0.6, roughness: 0.3 }),
-  shield: new THREE.MeshStandardMaterial({ color: 0x14b8a6, emissive: 0x0f766e, emissiveIntensity: 0.3, roughness: 0.4, flatShading: true }),
-  emblem: new THREE.MeshStandardMaterial({ color: 0xf0fdfa, emissive: 0xccfbf1, emissiveIntensity: 0.4, roughness: 0.4, flatShading: true }),
-};
+const VIAL_R = 0.34;
+const VIAL_H = 1.1;
+const X = -0.2;
 
-// --- Dimensions
-const SOCLE_H = 0.08;
-const R = 0.3;         // rayon de la gélule
-const HALF_L = 0.45;   // demi-longueur de la partie cylindrique
-const TILT = Math.PI / 6; // 30°
-const ARC_STEPS = 5;   // segments de chaque dôme
-const LATHE_SEGMENTS = 12;
-
-function mesh(geometry, material, castShadow = true) {
-  const m = new THREE.Mesh(geometry, material);
-  m.castShadow = castShadow;
-  m.receiveShadow = true;
-  return m;
-}
-
-/** Profil d'une demi-gélule (rayon, hauteur), ordonné de bas en haut pour des faces vers l'extérieur. */
-function halfCapsuleProfile(upper) {
-  const pts = [];
-  if (upper) {
-    pts.push(new THREE.Vector2(R, 0));
-    for (let i = 0; i <= ARC_STEPS; i++) {
-      const a = (i / ARC_STEPS) * (Math.PI / 2);
-      pts.push(new THREE.Vector2(R * Math.cos(a), HALF_L + R * Math.sin(a)));
-    }
-  } else {
-    for (let i = 0; i <= ARC_STEPS; i++) {
-      const a = -Math.PI / 2 + (i / ARC_STEPS) * (Math.PI / 2);
-      pts.push(new THREE.Vector2(R * Math.cos(a), -HALF_L + R * Math.sin(a)));
-    }
-    pts.push(new THREE.Vector2(R, 0));
-  }
-  return pts;
-}
-
-/** Brin d'ARN : sinusoïde le long de l'axe de la gélule, dans la moitié haute. */
-class RnaCurve extends THREE.Curve {
+class Ribbon extends THREE.Curve {
   getPoint(t, target = new THREE.Vector3()) {
-    const w = t * Math.PI * 2 * 2.5; // 2,5 ondulations
-    return target.set(0.1 * Math.sin(w), 0.06 + 0.56 * t, -0.06 + 0.03 * Math.cos(w));
+    const a = t * Math.PI * 2 * 2.5;
+    return target.set(Math.cos(a) * 0.15, 0.18 + t * (VIAL_H - 0.36), Math.sin(a) * 0.15);
   }
 }
 
 export function createModel() {
   const group = new THREE.Group();
+  const vial = new THREE.Group();
+  vial.position.x = X;
+  group.add(vial);
 
-  // --- Socle (base exactement à y = 0)
-  const socle = mesh(new THREE.CylinderGeometry(0.4, 0.46, SOCLE_H, 16), MAT.socle);
-  socle.position.y = SOCLE_H / 2;
-  group.add(socle);
+  // Le flacon : un verre à épaule arrondie
+  const profile = [
+    [0.001, 0], [VIAL_R - 0.04, 0], [VIAL_R, 0.04], [VIAL_R, VIAL_H - 0.18], [VIAL_R - 0.08, VIAL_H - 0.06],
+    [0.15, VIAL_H], [0.15, VIAL_H + 0.08],
+  ].map(([x, y]) => new THREE.Vector2(x, y));
+  put(vial, new THREE.LatheGeometry(profile, 24), KIT.ice);
 
-  // --- Gélule : repère local avec l'axe en Y et le centre à l'origine, puis inclinée de 30°
-  const capsule = new THREE.Group();
-  capsule.rotation.z = -TILT; // le haut penche vers +X
-  // Le point le plus bas (dôme inférieur) touche le socle ; −0,005 compense la facette du dôme
-  capsule.position.y = SOCLE_H + HALF_L * Math.cos(TILT) + R - 0.005;
-  group.add(capsule);
+  // Capsule d'or et sa sertissure
+  put(vial, new THREE.CylinderGeometry(0.19, 0.19, 0.16, 20), KIT.gold, { p: [0, VIAL_H + 0.14, 0] });
+  put(vial, new THREE.CylinderGeometry(0.17, 0.17, 0.05, 20), KIT.gold, { p: [0, VIAL_H + 0.245, 0] });
 
-  // Moitié basse opaque + disque qui la ferme (on ne voit pas son intérieur à travers le verre)
-  capsule.add(mesh(new THREE.LatheGeometry(halfCapsuleProfile(false), LATHE_SEGMENTS), MAT.shellBlue));
-  const lid = mesh(new THREE.CircleGeometry(R * 0.995, LATHE_SEGMENTS), MAT.innerBlue, false);
-  lid.rotation.x = -Math.PI / 2;
-  lid.position.y = 0.001;
-  capsule.add(lid);
+  // Le message : un ruban d'or qui s'enroule dans le verre
+  put(vial, new THREE.TubeGeometry(new Ribbon(), 40, 0.028, 4), KIT.gold);
 
-  // Bague blanche à la jonction
-  const seam = mesh(new THREE.TorusGeometry(R + 0.004, 0.018, 4, 18), MAT.seam);
-  seam.rotation.x = Math.PI / 2;
-  capsule.add(seam);
-
-  // Contenu, dessiné avant la coque translucide
-  capsule.add(mesh(new THREE.TubeGeometry(new RnaCurve(), 40, 0.018, 5, false), MAT.rna));
-
-  const shield = mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.03, 6), MAT.shield);
-  shield.rotation.x = Math.PI / 2; // face hexagonale tournée vers +Z
-  shield.position.set(0, 0.3, 0.1);
-  capsule.add(shield);
-
-  const emblem = mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.012, 6), MAT.emblem, false);
-  emblem.rotation.x = Math.PI / 2;
-  emblem.position.set(0, 0.3, 0.121);
-  capsule.add(emblem);
-
-  // Moitié haute translucide (ne projette pas d'ombre)
-  capsule.add(mesh(new THREE.LatheGeometry(halfCapsuleProfile(true), LATHE_SEGMENTS), MAT.shellGlass, false));
-
-  // --- Statique : on fige les matrices locales de toutes les pièces
-  group.traverse((o) => {
-    if (o !== group) {
-      o.updateMatrix();
-      o.matrixAutoUpdate = false;
-    }
+  // L'étiquette de porcelaine
+  put(vial, new THREE.CylinderGeometry(VIAL_R + 0.006, VIAL_R + 0.006, 0.3, 24, 1, true), KIT.porcelain, {
+    p: [0, 0.42, 0],
   });
 
-  return group;
+  // La nanoparticule lipidique, et sa coque de lipides en or
+  put(group, new THREE.IcosahedronGeometry(0.2, 2), KIT.porcelain, { p: [0.55, 1.05, 0.1] });
+  put(group, new THREE.TorusGeometry(0.24, 0.012, 3, 28), KIT.gold, { p: [0.55, 1.05, 0.1], r: [0.6, 0.3, 0] });
+
+  return done(group);
 }

@@ -3,6 +3,9 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import type { ExhibitKind } from '@/content/types';
+import { PRISM_BEAMS } from '@/models/2026-prisme-ia.js';
+import { beamGeometry, beamMaterial } from './look/beams';
+import { qualityStore } from './look/quality';
 import { FLOOR_CLIP, glowing, gold, ice, marble } from './materials';
 import { buildModel, disposeModel, hasModel, MODEL_TOP } from './modelItem';
 import { paintingTexture } from './textures';
@@ -163,9 +166,59 @@ function Lens() {
   );
 }
 
+export const PRISM_ID = '2026-prisme-ia';
+
+/**
+ * The final work's glass: real transmission with dispersion on desktop (three renders the scene behind it once more,
+ * affordable at the arrival), an iridescent clear glass on the mobile tier.
+ */
+export function prismGlass(transmission: boolean): THREE.MeshPhysicalMaterial {
+  const common = {
+    color: '#F4FBFF',
+    roughness: 0.02,
+    metalness: 0,
+    ior: 1.52,
+    specularIntensity: 1,
+    envMapIntensity: 1.6,
+    clippingPlanes: FLOOR_CLIP,
+  };
+  if (transmission) {
+    return new THREE.MeshPhysicalMaterial({
+      ...common,
+      transmission: 1,
+      thickness: 0.35,
+      dispersion: 0.6,
+      attenuationColor: '#CFEFFA',
+      attenuationDistance: 1.2,
+    });
+  }
+  return new THREE.MeshPhysicalMaterial({
+    ...common,
+    transparent: true,
+    opacity: 0.55,
+    iridescence: 1,
+    iridescenceIOR: 1.6,
+    depthWrite: false,
+  });
+}
+
+/** Prisme: the glass body gets its own material, and the white beam it splits into white, ice and gold is drawn as soft light. */
+function dressPrism(item: THREE.Group) {
+  const body = item.getObjectByName('part:ice') as THREE.Mesh | undefined;
+  if (body) body.material = prismGlass(qualityStore.get().transmission);
+  const beams = new THREE.Mesh(beamGeometry(PRISM_BEAMS), beamMaterial());
+  beams.name = 'prism-beams';
+  beams.renderOrder = 3;
+  item.add(beams);
+}
+
 /** One of the 16 procedural milestone models, scaled to the museum and cut at the floor. */
 function Model({ id, opacity }: { id: string; opacity: number }) {
-  const object = useMemo(() => buildModel(id, opacity), [id, opacity]);
+  const object = useMemo(() => {
+    const item = buildModel(id, opacity);
+    if (id === PRISM_ID) dressPrism(item);
+    return item;
+  }, [id, opacity]);
   useEffect(() => () => disposeModel(object), [object]);
   return <primitive object={object} />;
 }

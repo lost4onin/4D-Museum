@@ -41,18 +41,19 @@ describe('buildModel', () => {
     for (const m of materials(item)) expect(m.clippingPlanes).toBe(FLOOR_CLIP);
   });
 
-  it('clones the materials, so the factory ones stay untouched', () => {
-    const id = MUSEUM_MILESTONES[0].id;
-    const original = materials(MUSEUM_MILESTONES[0].createModel());
-    const copies = materials(buildModel(id));
-    for (const c of copies) expect(original).not.toContain(c);
+  it('merges the parts by role onto the shared materials, the same for every item', () => {
+    const [a, b] = MUSEUM_MILESTONES.map((m) => materials(buildModel(m.id)));
+    for (const m of a) expect(m.userData.shared).toBe(true);
+    const gold = (list: THREE.Material[]) => list.find((m) => m.userData.role === 'gold');
+    expect(gold(a)).toBeDefined();
+    expect(gold(a)).toBe(gold(b));
   });
 
-  it('fades the future items', () => {
+  it('turns the future items into ice memories, opaque and crisp', () => {
     const future = MUSEUM_MILESTONES.find((m) => m.year > 2026)!;
     for (const m of materials(buildModel(future.id, 0.8))) {
-      expect(m.transparent).toBe(true);
-      expect(m.opacity).toBeLessThanOrEqual(0.8);
+      if (m.userData.role === 'glow') continue;
+      expect(m.userData.memory).toBe(true);
     }
   });
 
@@ -62,13 +63,17 @@ describe('buildModel', () => {
 });
 
 describe('disposeModel', () => {
-  it('frees geometries and materials', () => {
+  it('frees the geometries and keeps the shared materials', () => {
     const item = buildModel(MUSEUM_MILESTONES[0].id);
     const mesh = meshes(item)[0];
     const geometry = vi.spyOn(mesh.geometry, 'dispose');
     const material = vi.spyOn(materials(item)[0], 'dispose');
+    const own = new THREE.MeshBasicMaterial();
+    const ownDispose = vi.spyOn(own, 'dispose');
+    item.add(new THREE.Mesh(new THREE.BufferGeometry(), own));
     disposeModel(item);
     expect(geometry).toHaveBeenCalled();
-    expect(material).toHaveBeenCalled();
+    expect(material).not.toHaveBeenCalled();
+    expect(ownDispose).toHaveBeenCalled();
   });
 });

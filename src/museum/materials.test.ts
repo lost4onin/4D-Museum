@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { SCENE } from '@/lib/scene/config';
-import { FLOOR_CLIP, glowing, gold, ice, marble } from './materials';
+import { asMemory, FLOOR_CLIP, glowing, GOLD_LEAF, gold, ice, itemMaterial, lookUniforms, marble, MEMORY_FRAGMENT } from './materials';
 
 describe('FLOOR_CLIP', () => {
   it('keeps what is above the quartz and cuts what is below it', () => {
@@ -31,10 +31,11 @@ describe('marble', () => {
 });
 
 describe('gold', () => {
-  it('glows warm in the scene gold', () => {
+  it('is real metal gold leaf, coloured by what it reflects, with no paint-like glow', () => {
     const m = gold();
-    expect(m.color.getHexString()).toBe(SCENE.gold.slice(1).toLowerCase());
-    expect(m.emissive.getHexString()).toBe('6b3f00');
+    expect(m.color.getHexString()).toBe(GOLD_LEAF.slice(1).toLowerCase());
+    expect(m.metalness).toBe(1);
+    expect(m.emissive.getHex()).toBe(0);
     expect(m.transparent).toBe(false);
     expect(gold(0.5).transparent).toBe(true);
     expect(m.clippingPlanes).toBe(FLOOR_CLIP);
@@ -42,12 +43,39 @@ describe('gold', () => {
 });
 
 describe('ice', () => {
-  it('is faceted translucent ice at 85 % by default', () => {
+  it('is clear glass that catches the environment, translucent at 45 % by default', () => {
     const m = ice();
-    expect(m.flatShading).toBe(true);
+    expect(m).toBeInstanceOf(THREE.MeshPhysicalMaterial);
     expect(m.transparent).toBe(true);
-    expect(m.opacity).toBeCloseTo(0.85);
+    expect(m.opacity).toBeCloseTo(0.45);
+    expect(m.depthWrite).toBe(false);
     expect(ice(0.5).opacity).toBeCloseTo(0.5);
+  });
+});
+
+describe('itemMaterial', () => {
+  it('shares one material per role, and one memory variant for the future works', () => {
+    expect(itemMaterial('gold')).toBe(itemMaterial('gold'));
+    expect(itemMaterial('gold', true)).not.toBe(itemMaterial('gold'));
+    expect(itemMaterial('porcelain', true).userData.memory).toBe(true);
+    expect(itemMaterial('glow', true).userData.memory).toBeUndefined();
+    for (const role of ['porcelain', 'gold', 'ice', 'lacquer', 'glow'] as const) {
+      expect(itemMaterial(role).clippingPlanes).toBe(FLOOR_CLIP);
+    }
+  });
+
+  it('patches the memory look into the lit shader, clipped to the item', () => {
+    const m = asMemory(new THREE.MeshStandardMaterial());
+    const shader = {
+      uniforms: {} as Record<string, unknown>,
+      vertexShader: THREE.ShaderLib.standard.vertexShader,
+      fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+    };
+    m.onBeforeCompile(shader as never, {} as never);
+    expect(shader.uniforms.uTime).toBe(lookUniforms.uTime);
+    expect(shader.vertexShader).toContain('vMemY = position.y');
+    expect(shader.fragmentShader).toContain(MEMORY_FRAGMENT);
+    expect(m.customProgramCacheKey()).toBe('memory');
   });
 });
 

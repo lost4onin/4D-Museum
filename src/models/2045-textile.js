@@ -1,156 +1,49 @@
 /**
- * 2045 — Textile thermo-cinétique (Concours Lépine du Siècle)
+ * 2045 — Le textile qui produit l'énergie
  *
- * Un mannequin minimaliste sans tête (pied, tige, buste) porte une veste
- * futuriste sans manches, low-poly, gris ardoise. Sur le torse et les épaules,
- * 6 fins filaments dorés lumineux aux tracés géométriques (segments droits et
- * coudes) épousent la surface de la veste et convergent vers un petit module
- * batterie hexagonal sur la poitrine.
+ * Un buste de porcelaine porte un gilet de laque marine parcouru de filaments d'or : l'habit qui récolte la chaleur
+ * et le mouvement pour en faire de l'électricité. Un mât d'or le tient.
  *
- * Contrat : createModel() → THREE.Group, statique, ~1,0 × 1,54 × 0,68 unités,
- * centré en X/Z, base à Y = 0, avant orienté vers +Z (la batterie est sur la face avant).
- *
- * Budget triangles (calculé à partir des paramètres des géométries) :
- *   pied (cylindre 12 seg.) + tige (cylindre 6 seg.)       72
- *   buste (lathe 10 points × 10 segments)                 180
- *   veste (lathe 7 points × 10 segments)                  120
- *   6 filaments (tubes 16 × 4)                            768
- *   batterie + emblème (2 prismes hexagonaux)              48
- *   TOTAL                                               1 188  (< 1 500)
+ * Contrat : createModel() → THREE.Group, ~1,0 × 2,1 × 0,6, base à Y = 0, avant vers +Z, < 1 500 triangles.
  */
 import * as THREE from 'three';
+import { KIT, done, put } from './item-kit.js';
 
-// --- Palette : créée une seule fois, partagée par toutes les pièces et toutes les instances
-const MAT = {
-  stand: new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.4, roughness: 0.5, flatShading: true }),
-  mannequin: new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.7, flatShading: true }),
-  vest: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6, metalness: 0.1, flatShading: true }),
-  filament: new THREE.MeshStandardMaterial({ color: 0xfcd34d, emissive: 0xfbbf24, emissiveIntensity: 1.2, metalness: 0.6, roughness: 0.3 }),
-  battery: new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.6, roughness: 0.35, flatShading: true }),
-};
+const torso = [
+  [0.001, 0.72], [0.24, 0.74], [0.3, 0.86], [0.28, 1.05], [0.31, 1.3], [0.36, 1.52], [0.3, 1.66], [0.12, 1.72],
+  [0.07, 1.78],
+].map(([x, y]) => new THREE.Vector2(x, y));
 
-// --- Dimensions
-const STAND_H = 0.05;
-const TORSO_Y = 0.58;   // bas du buste (la tige s'y enfonce)
-const TORSO_SCALE = 1.2;
-const SX = 1.2;         // élargissement des épaules
-const SZ = 0.6;         // aplatissement avant/arrière
-const LATHE_SEGMENTS = 10;
-
-// Profils (rayon, hauteur) dans le repère du buste, avant mise à l'échelle
-const TORSO_PROFILE = [
-  [0, 0], [0.24, 0], [0.21, 0.15], [0.26, 0.35], [0.3, 0.5],
-  [0.33, 0.6], [0.26, 0.66], [0.12, 0.7], [0.08, 0.78], [0, 0.8],
-];
-// Veste : 2 cm au-dessus du buste, ouverte à la taille et au col
-const VEST_PROFILE = [
-  [0.26, 0.02], [0.23, 0.15], [0.28, 0.35], [0.32, 0.5], [0.35, 0.6], [0.28, 0.67], [0.16, 0.71],
-];
-
-const BATTERY_Y = 0.42;
-const BATTERY_R = 0.07;
-
-// Filaments : points de passage (angle autour du buste, hauteur), 0 = face avant, signe = côté
-const FILAMENT_PATHS = [
-  [[0.85, 0.6], [0.45, 0.6], [0.12, 0.47]],  // épaule → coin haut de la batterie
-  [[0.3, 0.68], [0.08, 0.56], [0.03, 0.49]], // col → pointe haute
-  [[1.15, 0.18], [0.6, 0.18], [0.2, 0.42]],  // flanc → côté
-];
-
-function mesh(geometry, material, castShadow = true) {
-  const m = new THREE.Mesh(geometry, material);
-  m.castShadow = castShadow;
-  m.receiveShadow = true;
-  return m;
-}
-
-function latheFromProfile(profile) {
-  return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), LATHE_SEGMENTS)
-    .scale(SX, 1, SZ);
-}
-
-/** Rayon de la veste à la hauteur y (interpolation linéaire, comme le lathe). */
-function vestRadius(y) {
-  const p = VEST_PROFILE;
-  if (y <= p[0][1]) return p[0][0];
-  for (let i = 1; i < p.length; i++) {
-    if (y <= p[i][1]) {
-      const k = (y - p[i - 1][1]) / (p[i][1] - p[i - 1][1]);
-      return p[i - 1][0] + k * (p[i][0] - p[i - 1][0]);
-    }
-  }
-  return p[p.length - 1][0];
-}
-
-/** Point posé sur la veste (légèrement au-dessus), même paramétrage que LatheGeometry. */
-function onVest(theta, y) {
-  const r = vestRadius(y) + 0.006;
-  return new THREE.Vector3(r * Math.sin(theta) * SX, y, r * Math.cos(theta) * SZ);
-}
-
-/** Filament : segments droits entre les points de passage, échantillonnés pour suivre la surface. */
-function createFilamentGeometry(path, side) {
-  const pts = [];
-  for (let i = 0; i < path.length - 1; i++) {
-    const [t0, y0] = path[i];
-    const [t1, y1] = path[i + 1];
-    for (let s = 0; s < 4; s++) {
-      const k = s / 4;
-      pts.push(onVest(side * (t0 + (t1 - t0) * k), y0 + (y1 - y0) * k));
-    }
-  }
-  const [tEnd, yEnd] = path[path.length - 1];
-  pts.push(onVest(side * tEnd, yEnd));
-  // tension 0 : passages quasi rectilignes entre points → tracé « géométrique »
-  const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0);
-  return new THREE.TubeGeometry(curve, 16, 0.007, 4, false);
-}
+const vest = [
+  [0.27, 0.82], [0.31, 0.86], [0.3, 1.05], [0.33, 1.3], [0.38, 1.52], [0.33, 1.64], [0.2, 1.68],
+].map(([x, y]) => new THREE.Vector2(x, y));
 
 export function createModel() {
   const group = new THREE.Group();
 
-  // --- Pied + tige (base exactement à y = 0)
-  const stand = mesh(new THREE.CylinderGeometry(0.3, 0.34, STAND_H, 12), MAT.stand);
-  stand.position.y = STAND_H / 2;
-  group.add(stand);
+  // Mât et pied d'or
+  put(group, new THREE.CylinderGeometry(0.025, 0.025, 0.72, 8, 1, true), KIT.gold, { p: [0, 0.36, 0] });
+  put(group, new THREE.CylinderGeometry(0.2, 0.24, 0.03, 20), KIT.gold, { p: [0, 0.015, 0] });
 
-  const poleH = TORSO_Y + 0.02 - STAND_H;
-  const pole = mesh(new THREE.CylinderGeometry(0.025, 0.025, poleH, 6), MAT.stand);
-  pole.position.y = STAND_H + poleH / 2;
-  group.add(pole);
+  // Le buste, aplati d'avant en arrière
+  put(group, new THREE.LatheGeometry(torso, 20), KIT.porcelain, { s: [1, 1, 0.68] });
+  put(group, new THREE.SphereGeometry(0.12, 12, 8), KIT.porcelain, { p: [0, 1.93, 0], s: [0.9, 1.2, 0.9] });
 
-  // --- Buste, veste et filaments dans un même repère, agrandi uniformément
-  const torso = new THREE.Group();
-  torso.position.y = TORSO_Y;
-  torso.scale.setScalar(TORSO_SCALE);
-  group.add(torso);
-
-  torso.add(mesh(latheFromProfile(TORSO_PROFILE), MAT.mannequin));
-  torso.add(mesh(latheFromProfile(VEST_PROFILE), MAT.vest));
-
-  for (const path of FILAMENT_PATHS) {
-    for (const side of [-1, 1]) {
-      torso.add(mesh(createFilamentGeometry(path, side), MAT.filament, false));
-    }
+  // Le gilet, ouvert sur le devant
+  put(group, new THREE.LatheGeometry(vest, 22, Math.PI * 0.62, Math.PI * 1.76), KIT.lacquer, { s: [1.03, 1, 0.72] });
+  // Filaments d'or : trois cerceaux suivant le gilet, et deux montants
+  for (const [y, r] of [[0.95, 0.31], [1.2, 0.33], [1.45, 0.385]]) {
+    put(group, new THREE.TorusGeometry(r, 0.008, 3, 24, Math.PI * 1.76), KIT.gold, {
+      p: [0, y, 0],
+      r: [Math.PI / 2, 0, Math.PI * 0.62 - Math.PI / 2],
+      s: [1.04, 0.73, 1],
+    });
+  }
+  for (const a of [Math.PI * 0.75, Math.PI * 2.25]) {
+    const x = Math.sin(a) * 0.33 * 1.04;
+    const z = Math.cos(a) * 0.33 * 0.73;
+    put(group, new THREE.BoxGeometry(0.012, 0.72, 0.012), KIT.gold, { p: [x, 1.24, z] });
   }
 
-  // --- Module batterie hexagonal sur la poitrine (pointe en haut) + emblème lumineux
-  const chestZ = vestRadius(BATTERY_Y) * SZ;
-  const battery = mesh(new THREE.CylinderGeometry(BATTERY_R, BATTERY_R, 0.03, 6).rotateX(Math.PI / 2), MAT.battery);
-  battery.position.set(0, BATTERY_Y, chestZ + 0.012);
-  torso.add(battery);
-
-  const emblem = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.012, 6).rotateX(Math.PI / 2), MAT.filament, false);
-  emblem.position.set(0, BATTERY_Y, chestZ + 0.012 + 0.015 + 0.006);
-  torso.add(emblem);
-
-  // --- Statique : on fige les matrices locales de toutes les pièces
-  group.traverse((o) => {
-    if (o !== group) {
-      o.updateMatrix();
-      o.matrixAutoUpdate = false;
-    }
-  });
-
-  return group;
+  return done(group);
 }
