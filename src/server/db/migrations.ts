@@ -110,6 +110,18 @@ export const MIGRATIONS: Migration[] = [
       'create index if not exists mcp_call_created_idx on mcp_call (created_at)',
     ],
   },
+  {
+    id: 2,
+    name: 'shared counters for the security limits',
+    statements: [
+      `create table if not exists counter (
+        key text primary key,
+        value bigint not null,
+        expires_at bigint not null
+      )`,
+      'create index if not exists counter_expires_idx on counter (expires_at)',
+    ],
+  },
 ];
 
 export const MIGRATIONS_TABLE = `create table if not exists schema_migration (

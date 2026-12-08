@@ -1,0 +1,379 @@
+/* Privacy notice (/confidentialite) and the admin view (/admin): quartz page, navy ink. */
+
+.privacy__section {
+  max-width: 46rem;
+  margin: 0 auto 2.5rem;
+  line-height: 1.6;
+}
+
+.privacy__section--choices {
+  padding: 1.5rem;
+  border: 1px solid rgba(11, 20, 51, 0.18);
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+
+.privacy__title {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 500;
+  margin: 0 0 0.75rem;
+}
+
+.privacy__list {
+  margin: 0 0 1rem;
+}
+
+.privacy__item {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid rgba(11, 20, 51, 0.12);
+}
+
+.privacy__item dt {
+  font-weight: 700;
+}
+
+.privacy__item dd {
+  margin: 0.25rem 0 0;
+  color: var(--ink-muted);
+}
+
+.privacy__bullets {
+  padding-left: 1.25rem;
+}
+
+.privacy__bullets li + li {
+  margin-top: 0.5rem;
+}
+
+.privacy__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.privacy__caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 0.5rem;
+}
+
+.privacy__table th,
+.privacy__table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.6rem 0.5rem;
+  border-bottom: 1px solid rgba(11, 20, 51, 0.12);
+}
+
+.privacy__table thead th {
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.privacy__table tbody th {
+  font-weight: 600;
+}
+
+.privacy__controls {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.privacy__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.privacy__toggle,
+.privacy__danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border-radius: var(--radius-xs);
+  font: 600 0.95rem var(--font-body);
+  cursor: pointer;
+}
+
+.privacy__toggle {
+  border: 2px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+}
+
+.privacy__switch {
+  position: relative;
+  width: 2.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  background: rgba(11, 20, 51, 0.25);
+  transition: background 0.2s;
+}
+
+.privacy__switch::after {
+  content: '';
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+
+.privacy__toggle[aria-pressed='true'] .privacy__switch {
+  background: var(--ink);
+}
+
+.privacy__toggle[aria-pressed='true'] .privacy__switch::after {
+  transform: translateX(1rem);
+}
+
+.privacy__danger {
+  border: 2px solid var(--royal);
+  background: var(--royal);
+  color: var(--color-paper);
+}
+
+.privacy__danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.privacy__toggle:focus-visible,
+.privacy__danger:focus-visible,
+.admin__button:focus-visible,
+.admin input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.privacy__state {
+  margin: 0;
+  font-weight: 600;
+}
+
+.privacy__note {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+.privacy__id,
+.admin__mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85em;
+  word-break: break-all;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .privacy__switch,
+  .privacy__switch::after {
+    transition: none;
+  }
+}
+
+/* ---------- Admin ---------- */
+
+.admin {
+  min-height: 100vh;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+  background: var(--color-quartz);
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+.admin--login {
+  max-width: 24rem;
+}
+
+.admin__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.admin__title {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 500;
+  margin: 0;
+}
+
+.admin__h2 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0 0 0.75rem;
+}
+
+.admin__muted {
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+.admin__login {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+}
+
+.admin__login input {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-xs);
+  font: inherit;
+}
+
+.admin__button {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-xs);
+  background: var(--ink);
+  color: var(--color-paper);
+  font: 600 0.95rem var(--font-body);
+  cursor: pointer;
+}
+
+.admin__button--quiet {
+  background: transparent;
+  color: var(--ink);
+}
+
+.admin__error {
+  color: var(--royal);
+  font-weight: 700;
+}
+
+.admin__figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+}
+
+.admin__figure,
+.admin__card {
+  padding: 1rem;
+  border: 1px solid rgba(11, 20, 51, 0.16);
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+
+.admin__figure dt {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.admin__figure dd {
+  margin: 0.25rem 0 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.admin__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.admin__card + .admin__card {
+  margin-top: 0.75rem;
+}
+
+.admin__bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.admin__bar {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1.2fr) 2fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.admin__bar-label {
+  overflow-wrap: anywhere;
+}
+
+.admin__bar-track {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: rgba(11, 20, 51, 0.1);
+  overflow: hidden;
+}
+
+.admin__bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+
+.admin__bar-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin__inputs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin__input {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid rgba(11, 20, 51, 0.12);
+}
+
+.admin__input-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0 0 0.3rem;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.admin__input-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.admin__exports {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.admin__exports li {
+  display: flex;
+  gap: 1rem;
+}
+
+.admin__exports li span {
+  min-width: 13rem;
+}
+
+.admin a {
+  color: var(--ink);
+  font-weight: 600;
+}

@@ -1,4 +1,5 @@
-import { createHash, createHmac, hkdfSync, randomBytes } from 'node:crypto';
+import { createHash } from 'node:crypto';
+import { clientIp, ipBucket, keyedHash, signingKey } from '@/server/security';
 import { utcDay } from '@/server/db/types';
 
 /**
@@ -22,51 +23,17 @@ export function isVisitorId(value: unknown): value is string {
 
 type Env = Record<string, string | undefined>;
 
-let processKey: Buffer | null = null;
-
 /**
- * The base key for IP HMACs: derived by HKDF from `SESSION_SECRET`, else from `GROQ_API_KEY`
- * (one secret, separate purposes), else random per process (development).
+ * HMAC-SHA256 of the IP's network part (IPv4, or the IPv6 /64) under a key that changes each UTC day,
+ * cut to 32 hex characters. The key comes from the security helpers (`SESSION_SECRET`, else HKDF of
+ * `GROQ_API_KEY`, else random per process), with the day in the purpose, so yesterday's hashes can't be
+ * linked to today's. Null when the IP is unknown.
  */
-export function ipBaseKey(env: Env = process.env): Buffer {
-  const secret = env.SESSION_SECRET || env.GROQ_API_KEY;
-  if (secret) return Buffer.from(hkdfSync('sha256', secret, 'musee-2046', 'ip-hmac/v1', 32));
-  processKey ??= randomBytes(32);
-  return processKey;
-}
-
-/** Keeps the network part only: the whole IPv4 address, the /64 prefix of an IPv6 one. */
-export function truncateIp(ip: string): string | null {
-  const value = ip.trim().replace(/^\[|\]$/g, '').replace(/%.*$/, '');
-  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(value);
-  if (mapped) return mapped[1];
-  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(value)) return value;
-  if (!value.includes(':') || !/^[0-9a-f:]+$/i.test(value)) return null;
-  const [head, tail = ''] = value.split('::');
-  const left = head ? head.split(':') : [];
-  const right = value.includes('::') && tail ? tail.split(':') : [];
-  const fill = value.includes('::') ? Array(Math.max(0, 8 - left.length - right.length)).fill('0') : [];
-  const groups = [...left, ...fill, ...right];
-  if (groups.length !== 8) return null;
-  return groups
-    .slice(0, 4)
-    .map((g) => Number.parseInt(g || '0', 16).toString(16))
-    .join(':');
-}
-
-/** HMAC-SHA256 of the truncated IP under a key that rotates each UTC day; 32 hex characters. */
 export function ipHmac(ip: string | null | undefined, now: number = Date.now(), env: Env = process.env): string | null {
-  const network = ip ? truncateIp(ip) : null;
-  if (!network) return null;
-  const dayKey = createHmac('sha256', ipBaseKey(env)).update(`day:${utcDay(now)}`).digest();
-  return createHmac('sha256', dayKey).update(network).digest('hex').slice(0, 32);
-}
-
-/** The caller's IP as Vercel reports it (`x-real-ip`, then the first `x-forwarded-for` hop). */
-export function clientIp(headers: Headers): string | null {
-  const real = headers.get('x-real-ip')?.trim();
-  if (real) return real;
-  return headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null;
+  if (!ip || ip === 'unknown') return null;
+  const network = ipBucket(ip);
+  if (network === 'unknown') return null;
+  return keyedHash(`ip-hmac/v1/${utcDay(now)}`, network, signingKey(env)).slice(0, 32);
 }
 
 export function sha256(text: string): string {
@@ -104,7 +71,7 @@ export interface RequestPrivacy {
   ipHmac: string | null;
 }
 
-export function readPrivacy(request: Pick<Request, 'headers'>, now: number = Date.now()): RequestPrivacy {
+export function readPrivacy(request: Request, now: number = Date.now(), env: Env = process.env): RequestPrivacy {
   const { headers } = request;
   const gpc = headers.get('sec-gpc')?.trim() === '1';
   const visitor = headers.get(VISITOR_HEADER)?.trim();
@@ -112,7 +79,7 @@ export function readPrivacy(request: Pick<Request, 'headers'>, now: number = Dat
     visitorId: isVisitorId(visitor) ? visitor.toLowerCase() : null,
     optedOut: gpc || headers.get(OPT_OUT_HEADER)?.trim() === '1',
     gpc,
-    ipHmac: ipHmac(clientIp(headers), now),
+    ipHmac: ipHmac(clientIp(request, env), now, env),
   };
 }
 

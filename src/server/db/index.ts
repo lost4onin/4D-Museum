@@ -1,3 +1,4 @@
+import { installSharedCounters } from './counters';
 import { createMemoryRepository } from './memory';
 import { createPostgresClient, createPostgresRepository, databaseUrl } from './postgres';
 import { createSqliteRepository, DEFAULT_SQLITE_PATH } from './sqlite';
@@ -5,6 +6,7 @@ import type { Repository, RepositoryKind } from './types';
 
 export * from './types';
 export { createMemoryRepository } from './memory';
+export { counterStoreFor, installSharedCounters } from './counters';
 
 /**
  * `getRepository()` picks the storage once per instance:
@@ -87,6 +89,30 @@ export function makeResilient(inner: Repository, logger: Logger = console, fallb
         return fallback.spend(key, amount, limit, now);
       }
     },
+    async counterIncr(key, by, ttlMs, now) {
+      try {
+        return await inner.counterIncr(key, by, ttlMs, now);
+      } catch (error) {
+        warn('counterIncr', error);
+        return fallback.counterIncr(key, by, ttlMs, now);
+      }
+    },
+    async counterGet(key, now) {
+      try {
+        return await inner.counterGet(key, now);
+      } catch (error) {
+        warn('counterGet', error);
+        return fallback.counterGet(key, now);
+      }
+    },
+    async counterMax(key, value, ttlMs, now) {
+      try {
+        return await inner.counterMax(key, value, ttlMs, now);
+      } catch (error) {
+        warn('counterMax', error);
+        return fallback.counterMax(key, value, ttlMs, now);
+      }
+    },
     async close() {
       try {
         await inner.close();
@@ -121,7 +147,10 @@ export function createRepository(env: Env = process.env, logger: Logger = consol
 const slot = globalThis as typeof globalThis & { __museeRepository?: Repository };
 
 export function getRepository(): Repository {
-  slot.__museeRepository ??= createRepository();
+  if (!slot.__museeRepository) {
+    slot.__museeRepository = createRepository();
+    installSharedCounters(slot.__museeRepository);
+  }
   return slot.__museeRepository;
 }
 

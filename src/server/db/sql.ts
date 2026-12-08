@@ -266,6 +266,7 @@ export function createSqlRepository(driver: SqlDriver, clock: () => number = Dat
       }
       rows += await run('delete from visitor where last_seen < $1', [cut.rows]);
       rows += await run('delete from rate_counter where expires_at < $1', [now]);
+      rows += await run('delete from counter where expires_at < $1', [now]);
       rows += await run('delete from daily_budget where day < $1', [cut.budgetDay]);
       return { texts, ipHashes, rows };
     },
@@ -303,6 +304,37 @@ export function createSqlRepository(driver: SqlDriver, clock: () => number = Dat
       );
       const used = num(rows[0]?.used);
       return { ok: used <= limit, used, limit };
+    },
+
+    async counterIncr(key, by, ttlMs, now) {
+      const rows = await all(
+        `insert into counter (key, value, expires_at) values ($1, $2, $3)
+         on conflict (key) do update set
+           value = case when counter.expires_at <= $4 then excluded.value else counter.value + excluded.value end,
+           expires_at = case when counter.expires_at <= $4 then excluded.expires_at else counter.expires_at end
+         returning value`,
+        [key, by, now + ttlMs, now],
+      );
+      return num(rows[0]?.value);
+    },
+
+    async counterGet(key, now) {
+      const rows = await all('select value from counter where key = $1 and expires_at > $2', [key, now]);
+      return num(rows[0]?.value);
+    },
+
+    async counterMax(key, value, ttlMs, now) {
+      const rows = await all(
+        `insert into counter (key, value, expires_at) values ($1, $2, $3)
+         on conflict (key) do update set
+           value = case when counter.expires_at <= $4 or counter.value < excluded.value
+             then excluded.value else counter.value end,
+           expires_at = case when counter.expires_at <= $4 or counter.value < excluded.value
+             then excluded.expires_at else counter.expires_at end
+         returning value`,
+        [key, value, now + ttlMs, now],
+      );
+      return num(rows[0]?.value);
     },
 
     close: () => driver.close(),

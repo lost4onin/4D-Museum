@@ -173,6 +173,11 @@ export interface Repository {
   /** Daily (UTC) budget: adds `amount` to today's total for `key`; `ok` is false past `limit`. */
   spend(key: string, amount: number, limit: number, now?: number): Promise<BudgetResult>;
 
+  /** Expiring counters (the security helpers' `CounterStore`, see `counters.ts`). */
+  counterIncr(key: string, by: number, ttlMs: number, now: number): Promise<number>;
+  counterGet(key: string, now: number): Promise<number>;
+  counterMax(key: string, value: number, ttlMs: number, now: number): Promise<number>;
+
   close(): Promise<void>;
 }
 

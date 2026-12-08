@@ -59,6 +59,15 @@ export function createMemoryRepository(clock: () => number = Date.now): Reposito
   const unlocks: StoredUnlock[] = [];
   const counters = new Map<string, { start: number; count: number; expiresAt: number }>();
   const budgets = new Map<string, number>();
+  const shared = new Map<string, { value: number; expiresAt: number }>();
+  const liveCounter = (key: string, now: number) => {
+    const entry = shared.get(key);
+    if (entry && entry.expiresAt <= now) {
+      shared.delete(key);
+      return undefined;
+    }
+    return entry;
+  };
   let nextId = 1;
 
   const exporters: Record<ExportTable, () => Record<string, unknown>[]> = {
@@ -208,6 +217,12 @@ export function createMemoryRepository(clock: () => number = Date.now): Reposito
           rows++;
         }
       }
+      for (const [key, entry] of shared) {
+        if (entry.expiresAt <= now) {
+          shared.delete(key);
+          rows++;
+        }
+      }
       for (const key of budgets.keys()) {
         if (key.slice(0, 10) < cut.budgetDay) {
           budgets.delete(key);
@@ -245,6 +260,27 @@ export function createMemoryRepository(clock: () => number = Date.now): Reposito
       const used = (budgets.get(id) ?? 0) + amount;
       budgets.set(id, used);
       return { ok: used <= limit, used, limit };
+    },
+
+    async counterIncr(key, by, ttlMs, now) {
+      const entry = liveCounter(key, now);
+      if (entry) {
+        entry.value += by;
+        return entry.value;
+      }
+      shared.set(key, { value: by, expiresAt: now + ttlMs });
+      return by;
+    },
+
+    async counterGet(key, now) {
+      return liveCounter(key, now)?.value ?? 0;
+    },
+
+    async counterMax(key, value, ttlMs, now) {
+      const entry = liveCounter(key, now);
+      if (entry && entry.value >= value) return entry.value;
+      shared.set(key, { value, expiresAt: now + ttlMs });
+      return value;
     },
 
     async close() {},
