@@ -60,6 +60,12 @@ function stepTurn(obj: THREE.Object3D, hovering: boolean, spin: Spin, dt: number
   if (Math.abs(obj.rotation.y - target) < 1e-3) obj.rotation.y = 0;
 }
 
+/** Sets the opacity of an object's own material (meshes and sprites of this stand each have one). */
+function setOpacity(obj: THREE.Object3D | null | undefined, opacity: number) {
+  const material = (obj as THREE.Mesh | null | undefined)?.material as THREE.Material | undefined;
+  if (material) material.opacity = opacity;
+}
+
 export function clearHover(id: string) {
   if (hoverStore.get() !== id) return;
   hoverStore.set(null);
@@ -103,6 +109,10 @@ export function ExhibitStand({ placed, index = 0 }: Readonly<{ placed: PlacedExh
   const item = useRef<THREE.Group>(null);
   const ring = useRef<THREE.Group>(null);
   const contact = useRef<THREE.Mesh>(null);
+  const shadow = useRef<THREE.Mesh>(null);
+  const glow = useRef<THREE.Mesh>(null);
+  const sparks = useRef<THREE.Group>(null);
+  const shine = useRef<THREE.Sprite>(null);
   const spin = useRef<Spin>({ held: 0 });
   const rise = useRef<Rise>({ x: 0, v: 0, ready: false, lastR: Number.NaN });
   const hovered = useStore(hoverStore) === exhibit.id;
@@ -203,7 +213,7 @@ export function ExhibitStand({ placed, index = 0 }: Readonly<{ placed: PlacedExh
     }
     columnSlots.set(exhibit.id, { x, y: k > 0.001 ? baseY : -1000, z });
     if (ring.current) driveRing(ring.current, k, emergeU(r), reduced);
-    if (contact.current) (contact.current.material as THREE.MeshBasicMaterial).opacity = 0.5 * Math.max(0, (k - 0.9) / 0.1);
+    setOpacity(contact.current, 0.5 * Math.max(0, (k - 0.9) / 0.1));
 
     const bob = bobOffset(state.clock.elapsedTime + phase, reduced, period) * bobWeight(v);
     const lift = reduced ? SCENE.float.height : itemLift(v);
@@ -212,10 +222,10 @@ export function ExhibitStand({ placed, index = 0 }: Readonly<{ placed: PlacedExh
       item.current.position.y = H + lift + bob;
       stepTurn(item.current, hoverStore.get() === exhibit.id && !reduced, spin.current, dt);
     }
-    m.shadow.opacity = 0.28 * fade * (1 - bob / 0.12);
-    m.glow.opacity = 0.55 * fade;
-    m.spark.opacity = 0.8 * fade;
-    m.glint.opacity = reduced ? 0 : 0.95 * glint(v);
+    setOpacity(shadow.current, 0.28 * fade * (1 - bob / 0.12));
+    setOpacity(glow.current, 0.55 * fade);
+    sparks.current?.children.forEach((spark) => setOpacity(spark, 0.8 * fade));
+    setOpacity(shine.current, reduced ? 0 : 0.95 * glint(v));
 
     labelAnchors.set(exhibit.id, {
       exhibit,
@@ -238,24 +248,26 @@ export function ExhibitStand({ placed, index = 0 }: Readonly<{ placed: PlacedExh
         <mesh name="column-hit" material={m.hit} position={[0, H / 2, 0]} onPointerOver={onOver} onPointerOut={onOut} onClick={onClick}>
           <cylinderGeometry args={[0.46, 0.46, H, 12]} />
         </mesh>
-        <mesh material={m.shadow} position={[0, H + 0.003, 0]} rotation-x={-Math.PI / 2}>
+        <mesh ref={shadow} material={m.shadow} position={[0, H + 0.003, 0]} rotation-x={-Math.PI / 2}>
           <circleGeometry args={[0.32, 32]} />
         </mesh>
-        <sprite material={m.glint} position={[0, H + 0.04, 0.05]} scale={[1.1, 0.7, 1]} />
+        <sprite ref={shine} material={m.glint} position={[0, H + 0.04, 0.05]} scale={[1.1, 0.7, 1]} />
         <group ref={item} position={[0, H + SCENE.float.height, 0]} visible={!away} onPointerOver={onOver} onPointerOut={onOut} onClick={onClick}>
           <ItemMesh kind={exhibit.kind} canvas={exhibit.canvas} model={exhibit.model} opacity={exhibit.future ? 0.8 : 1} />
           {exhibit.future && <FutureEffect height={top} seed={exhibit.year} reduced={reduced} />}
           <mesh name="item-hit" material={m.hit} position={[0, top / 2, 0]}>
             <cylinderGeometry args={[0.62, 0.62, top + 0.3, 12]} />
           </mesh>
-          <mesh material={m.glow} position={[0, -0.06, 0]} rotation-x={-Math.PI / 2}>
+          <mesh ref={glow} material={m.glow} position={[0, -0.06, 0]} rotation-x={-Math.PI / 2}>
             <planeGeometry args={[0.9, 0.9]} />
           </mesh>
-          {SPARKS.map(([sx, sy]) => (
-            <mesh key={sx} material={m.spark} position={[sx, sy, 0.1]}>
-              <sphereGeometry args={[0.018, 8, 8]} />
-            </mesh>
-          ))}
+          <group ref={sparks}>
+            {SPARKS.map(([sx, sy]) => (
+              <mesh key={sx} material={m.spark} position={[sx, sy, 0.1]}>
+                <sphereGeometry args={[0.018, 8, 8]} />
+              </mesh>
+            ))}
+          </group>
         </group>
         {hovered && <HoverOrbit y={H + SCENE.float.height + top / 2} reduced={reduced} />}
         {away && (

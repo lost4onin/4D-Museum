@@ -31,7 +31,7 @@ function LabelOverlay() {
   const ids = useSyncExternalStore(labelSetStore.subscribe, labelSetStore.get, labelSetStore.get);
   const hovered = useStore(hoverStore);
   const flight = useStore(flightStore);
-  const coarse = useMemo(coarsePointer, []);
+  const coarse = useMemo(() => coarsePointer(), []);
   if (flight.status !== 'idle') return null;
   return (
     <>

@@ -23,7 +23,7 @@ export function HoverOrbit({ y, reduced = false }: Readonly<{ y: number; reduced
     t.current = Math.min(FADE_S, t.current + Math.min(delta, 0.1));
     const k = t.current / FADE_S;
     const e = 1 - Math.pow(1 - k, 3);
-    material.opacity = 0.9 * e;
+    (mesh.current.material as THREE.MeshBasicMaterial).opacity = 0.9 * e;
     mesh.current.scale.setScalar(0.85 + 0.15 * e);
   });
   return (

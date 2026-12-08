@@ -4,7 +4,6 @@ import { forwardRef, useMemo } from 'react';
 import * as THREE from 'three';
 import { SCENE } from '@/lib/scene/config';
 import { rimPulse, smoothstep } from '@/lib/scene/emerge';
-import { GOLD_LEAF } from './materials';
 import { glowTexture } from './textures';
 
 /** The opening is wide enough for the square plinth's corners (half-diagonal 0.61 m). */
@@ -18,7 +17,7 @@ export const GroundRing = forwardRef<THREE.Group>(function GroundRing(_, ref) {
   const m = useMemo(
     () => ({
       rim: new THREE.MeshStandardMaterial({
-        color: GOLD_LEAF,
+        color: SCENE.gold,
         emissive: '#8A5200',
         emissiveIntensity: 0.5,
         metalness: 0.8,

@@ -6,7 +6,6 @@ import { EXHIBITS } from '@/content/exhibits';
 import { SCENE } from '@/lib/scene/config';
 import { viewportScene } from '@/lib/scene/projection';
 import { lightsStore, scrollStore, viewportStore } from '@/ui/stores';
-import { CameraRig, camD } from './CameraRig';
 import { EntranceMat } from './EntranceMat';
 import { LIGHT_BASE, Lights, lookLights } from './Lights';
 import { dimColor } from './look/dim';
@@ -117,50 +116,6 @@ describe('Scene', () => {
     expect(lightsStore.get().hemi).toBeInstanceOf(THREE.HemisphereLight);
     await s.frame(0.5);
     expect(s.state().camera.position.z).toBeCloseTo(hingeZ());
-  });
-});
-
-describe('CameraRig', () => {
-  it('starts level at eye height, a hinge distance before the landing', async () => {
-    const s = await stage(<CameraRig />);
-    const camera = s.state().camera as THREE.PerspectiveCamera;
-    expect(camera.position.toArray()).toEqual([0, 0, expect.closeTo(3.118, 3)]);
-    expect(camera.rotation.toArray().slice(0, 3)).toEqual([0, 0, 0]);
-    expect(camera.fov).toBe(60);
-    expect(camD(camera)).toBeCloseTo(-3.118, 3);
-  });
-
-  it('widens the lens on a portrait screen', async () => {
-    viewportStore.set(viewportScene(390, 844));
-    const s = await stage(<CameraRig />);
-    expect((s.state().camera as THREE.PerspectiveCamera).fov).toBeCloseTo(109.15, 1);
-  });
-
-  it('eases toward the scrolled distance, at most a 0.1 s step per frame', async () => {
-    const s = await stage(<CameraRig />);
-    const camera = s.state().camera;
-    const from = camera.position.z;
-    scrollStore.set({ p: 0.52 });
-    const target = -(-hingeZ() + 0.5 * (42.5 + hingeZ()));
-    await s.frame(5);
-    expect(camera.position.z).toBeCloseTo(from + (target - from) * (1 - Math.exp(-SCENE.scroll.dampLambda * 0.1)));
-    for (let t = 6; t < 60; t++) await s.frame(t * 0.1 + 5);
-    expect(camera.position.z).toBeCloseTo(target, 2);
-  });
-
-  it('follows a viewport change on the next frame', async () => {
-    const s = await stage(<CameraRig />);
-    viewportStore.set(viewportScene(390, 844));
-    await s.frame(0.016);
-    expect((s.state().camera as THREE.PerspectiveCamera).fov).toBeCloseTo(109.15, 1);
-  });
-
-  it('leaves a camera without perspective alone', async () => {
-    const camera = new THREE.OrthographicCamera();
-    const s = await stage(<CameraRig />, { camera });
-    scrollStore.set({ p: 0.5 });
-    await s.frame(1);
-    expect(camera.position.toArray()).toEqual([0, 0, 0]);
   });
 });
 

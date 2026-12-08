@@ -89,6 +89,24 @@ function inside(b: Box, area: SafeArea) {
   );
 }
 
+/** The free spot for a w × h label nearest to where it wants to be, or null when none fits. */
+function freeSpot(want: { left: number; top: number }, w: number, h: number, placed: readonly Box[], area: SafeArea, gap: number) {
+  const tops = [want.top, ...placed.flatMap((p) => [p.top + p.h + gap, p.top - h - gap])];
+  const lefts = [want.left, ...placed.flatMap((p) => [p.left + p.w + gap, p.left - w - gap])];
+  let best: Box | null = null;
+  let bestCost = Infinity;
+  for (const top of tops) {
+    for (const left of lefts) {
+      const b = { left, top, w, h };
+      const cost = Math.abs(left - want.left) + 1.5 * Math.abs(top - want.top);
+      if (cost >= bestCost || !inside(b, area) || placed.some((p) => overlaps(b, p, gap / 2))) continue;
+      best = b;
+      bestCost = cost;
+    }
+  }
+  return best;
+}
+
 /** Places the selected labels: above their anchor if possible, else the nearest free spot; drops what can't fit. */
 export function layoutLabels(candidates: readonly LabelCandidate[], area: SafeArea, opts: LabelOptions): PlacedLabel[] {
   const placed: PlacedLabel[] = [];
@@ -100,32 +118,16 @@ export function layoutLabels(candidates: readonly LabelCandidate[], area: SafeAr
       left: clamp(c.x - w / 2, area.margin, area.width - area.margin - w),
       top: clamp(c.y - opts.gap - h, area.top, area.height - area.bottom - h),
     };
-    const tops = new Set([want.top]);
-    const lefts = new Set([want.left]);
-    for (const p of placed) {
-      tops.add(p.top + p.h + opts.gap);
-      tops.add(p.top - h - opts.gap);
-      lefts.add(p.left + p.w + opts.gap);
-      lefts.add(p.left - w - opts.gap);
-    }
-    let best: Box | null = null;
-    let bestCost = Infinity;
-    for (const top of tops) {
-      for (const left of lefts) {
-        const b = { left, top, w, h };
-        if (!inside(b, area) || placed.some((p) => overlaps(b, p, opts.gap / 2))) continue;
-        const cost = Math.abs(left - want.left) + 1.5 * Math.abs(top - want.top);
-        if (cost < bestCost) {
-          best = b;
-          bestCost = cost;
-        }
-      }
-    }
+    const best = freeSpot(want, w, h, placed, area, opts.gap);
     if (!best) continue;
     const bottom = best.top + best.h;
-    const stemX = clamp(c.x - best.left, 10, best.w - 10);
     const reaches = c.x >= best.left && c.x <= best.left + best.w;
-    placed.push({ id: c.id, ...best, stemX, stem: reaches && c.y > bottom ? Math.min(c.y - bottom, 120) : 0 });
+    placed.push({
+      id: c.id,
+      ...best,
+      stemX: clamp(c.x - best.left, 10, best.w - 10),
+      stem: reaches && c.y > bottom ? Math.min(c.y - bottom, 120) : 0,
+    });
   }
   return placed;
 }

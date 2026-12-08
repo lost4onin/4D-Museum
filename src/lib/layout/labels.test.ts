@@ -127,7 +127,10 @@ describe('layoutLabels', () => {
 
   it('holds for a crowded random scene', () => {
     let seed = 7;
-    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const rnd = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
     const crowd = Array.from({ length: 14 }, (_, i) =>
       c(`r${i}`, rnd() * 1440, 100 + rnd() * 600, rnd() * 20, ([-1, 0, 1] as const)[i % 3], 120 + rnd() * 200, 28 + rnd() * 20),
     );

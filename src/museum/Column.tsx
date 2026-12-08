@@ -18,8 +18,8 @@ export function columnMaterials() {
 
 /** One Ionic column in white marble, 2.2 m to the top of its abacus; its base sits at y = 0. */
 export function Column() {
-  const g = useMemo(columnGeometry, []);
-  const m = useMemo(columnMaterials, []);
+  const g = useMemo(() => columnGeometry(), []);
+  const m = useMemo(() => columnMaterials(), []);
   return (
     <group>
       <mesh geometry={g.marble} material={m.marble} />
@@ -38,8 +38,8 @@ const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 export function Colonnade() {
   const marble = useRef<THREE.InstancedMesh>(null);
   const goldMesh = useRef<THREE.InstancedMesh>(null);
-  const g = useMemo(columnGeometry, []);
-  const m = useMemo(columnMaterials, []);
+  const g = useMemo(() => columnGeometry(), []);
+  const m = useMemo(() => columnMaterials(), []);
   const tmp = useMemo(() => new THREE.Matrix4(), []);
 
   useLayoutEffect(() => {

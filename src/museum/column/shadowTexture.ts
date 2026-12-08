@@ -10,8 +10,8 @@ export function contactShadowTexture(): THREE.CanvasTexture {
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const img = ctx.createImageData(size, size);
+  const img = ctx?.createImageData(size, size);
+  if (ctx && img?.data) {
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         // Rounded-square distance (superellipse), 0 at the centre, 1 at the texture's edge.
