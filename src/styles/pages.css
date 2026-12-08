@@ -1,0 +1,73 @@
+/* 404 and error pages */
+.error-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+  background: var(--color-bg);
+  color: var(--text);
+}
+
+.error-page img {
+  width: min(280px, 70vw);
+  height: auto;
+}
+
+.error-page__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.25rem, 6vw, 3.5rem);
+  line-height: 1.05;
+}
+
+.error-page__text {
+  margin: 0;
+  max-width: 520px;
+  font-size: 1.1rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.error-page__actions {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding-top: 8px;
+}
+
+.error-page .btn-primary {
+  text-decoration: none;
+}
+
+/* The flight layer only draws: R3F's container sets pointer-events back to auto, which swallowed every click. */
+.flight-layer,
+.flight-layer * {
+  pointer-events: none !important;
+}
+
+/* Splash while the 3D loads, and the offline state without WebGL */
+.museum-splash {
+  position: fixed;
+  inset: 0;
+  background: var(--color-bg) url('/brandak/splash.webp') center / cover no-repeat;
+}
+
+.no-webgl img {
+  width: 200px;
+  height: 200px;
+}
+
+.visite__rocket,
+.museum-map__rocket {
+  width: 28px;
+  height: 28px;
+  align-self: center;
+}

@@ -1,0 +1,34 @@
+/* Brandak illustrations in place */
+.museum-map__header .museum-map__title {
+  flex: 1;
+}
+
+.museum-map__art {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+}
+
+.visite__hero {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.visite__art {
+  width: 220px;
+  height: 220px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .visite__art {
+    display: none;
+  }
+}
+
+.det-empty img {
+  width: 160px;
+  height: 160px;
+}

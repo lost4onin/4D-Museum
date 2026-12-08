@@ -1,0 +1,183 @@
+/* Visitor pass (Brandak "Je participe à…" card, repurposed) */
+.pass {
+  margin: 0;
+  width: 280px;
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+  color: var(--ink);
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--accent), 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.pass__band {
+  background: var(--ink);
+  color: var(--color-paper);
+  border-bottom: 3px solid var(--accent);
+  padding: 12px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pass__band-title,
+.pass__event {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.pass__logo {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-md);
+  border: 1px dashed rgba(237, 230, 216, 0.6);
+  font-family: var(--font-mono);
+  font-size: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pass__body {
+  padding: 22px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.pass__event {
+  color: var(--ink-muted);
+}
+
+.pass__body .lozenge {
+  margin: 12px 0;
+  box-shadow: 0 0 0 3px var(--color-paper), 0 0 0 4px var(--ink);
+}
+
+.pass__verdict {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1.05;
+}
+
+.pass__detail {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+/* Perforated tear line with side notches. */
+.pass__tear {
+  position: relative;
+  height: 18px;
+  margin: 0 16px;
+  border-top: 2px dashed rgba(11, 20, 51, 0.3);
+  top: 8px;
+}
+
+.pass__foot {
+  padding: 8px 20px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.pass__number-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pass__number {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pass__date {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+/* Corner pass, 264 × 76: a button that reopens the guard. */
+.hud__pass {
+  position: absolute;
+  right: 32px;
+  bottom: 28px;
+  pointer-events: auto;
+}
+
+.mini-pass {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  width: 264px;
+  min-height: 76px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-paper);
+  color: var(--ink);
+  display: flex;
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.mini-pass:hover {
+  box-shadow: 0 0 0 3px var(--accent), 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.mini-pass__strip {
+  width: 64px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  border-right: 2px dashed rgba(11, 20, 51, 0.35);
+}
+
+.mini-pass__strip--human {
+  background: var(--v-human);
+}
+.mini-pass__strip--machine {
+  background: var(--v-machine);
+}
+.mini-pass__strip--unknown {
+  background: var(--v-unknown);
+}
+.mini-pass__strip--none {
+  background: var(--v-none);
+}
+
+.mini-pass__body {
+  flex: 1;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mini-pass__kicker {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
+}
+
+.mini-pass__verdict {
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+}
+
+.mini-pass__action {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
