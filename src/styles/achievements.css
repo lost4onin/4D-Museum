@@ -1,0 +1,88 @@
+/* Achievements: toast under the HUD brand row, tier lozenges, the panel. Royal navy glass with a gold hairline. */
+.ach-tier { flex-shrink: 0; overflow: visible; }
+.ach-tier__shape { fill: rgba(11, 20, 51, 0.9); stroke: var(--tier, var(--accent)); stroke-width: 1.6; }
+.ach-tier__glyph { fill: var(--tier, var(--accent)); stroke: var(--tier, var(--accent)); }
+.ach-tier--bronze { --tier: #E0A06A; }
+.ach-tier--silver { --tier: #D5DEEE; }
+.ach-tier--gold { --tier: #FFC56E; }
+.ach-tier--secret { --tier: #9ED8EE; }
+.ach-tier--platinum { --tier: #F4F2EE; }
+.ach-tier--locked { opacity: 0.55; }
+.ach-tier--locked .ach-tier__shape { fill: transparent; stroke-dasharray: 3 2.4; }
+
+/* HUD / header trophy */
+.ach-count { font: 700 12px var(--font-body); color: var(--accent); min-width: 1ch; }
+.visite__nav .ach-trophy { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0.7rem 0.9rem; border-radius: var(--radius-sm); display: inline-flex; align-items: center; gap: 0.4rem; }
+.visite__nav .ach-trophy:hover { background: rgba(11, 20, 51, 0.06); }
+.visite__nav .ach-trophy .ach-count { color: var(--ink); }
+.ach-trophy:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Toast */
+.ach-toasts { position: fixed; z-index: 70; top: 88px; left: 32px; width: min(360px, calc(100vw - 24px)); pointer-events: none; }
+.ach-toast {
+  pointer-events: auto; width: 100%; text-align: left; cursor: pointer; display: flex; gap: 14px; align-items: center;
+  padding: 14px 16px; color: var(--text); font: 14px/1.4 var(--font-body);
+  background: var(--surface-glass-strong); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border-glass); border-top: 1px solid var(--accent); border-radius: var(--radius-sm);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 8px 10px 0 rgba(3, 6, 20, 0.28);
+  animation: ach-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.ach-toast--out { animation: ach-out 0.32s ease-in both; }
+.ach-toast:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.ach-toast__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ach-toast__eyebrow { font: 700 11px var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--light-warm); }
+.ach-toast__name { font-family: var(--font-display); font-size: 22px; line-height: 1.1; color: var(--text); }
+.ach-toast__desc { color: var(--text-muted); font-size: 13px; }
+@keyframes ach-in { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@keyframes ach-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-16px); } }
+
+/* Panel */
+.ach-overlay { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.ach-overlay__backdrop { position: absolute; inset: 0; border: 0; padding: 0; background: rgba(11, 20, 51, 0.55); cursor: default; }
+.ach-panel {
+  position: relative; width: min(640px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column;
+  color: var(--text); font: 14px/1.45 var(--font-body);
+  background: var(--surface-glass-strong); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border-glass); border-top: 1px solid var(--accent); border-radius: var(--radius-sm); box-shadow: var(--glass-shadow);
+}
+.ach-panel__header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 24px 28px 14px; }
+.ach-panel__title { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 40px; line-height: 1; }
+.ach-panel__count { margin: 6px 0 0; font: 700 14px var(--font-body); letter-spacing: 0.08em; color: var(--light-warm); }
+.ach-panel__close {
+  width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  color: var(--text); background: rgba(9, 16, 42, 0.5); border: 1px solid var(--border-glass); border-radius: var(--radius-sm);
+}
+.ach-panel__close:hover { background: rgba(9, 16, 42, 0.8); }
+.ach-panel__close:focus-visible, .ach-overlay__backdrop:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.ach-panel__scroll { overflow-y: auto; scrollbar-width: none; padding: 0 28px 24px; display: flex; flex-direction: column; gap: 18px; }
+.ach-panel__scroll::-webkit-scrollbar { display: none; }
+.ach-panel__section { margin: 0 0 8px; font: 700 12px var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-2); }
+.ach-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ach-list--platinum .ach-row { border-color: rgba(244, 242, 238, 0.55); background: rgba(244, 242, 238, 0.07); }
+.ach-row { display: flex; gap: 14px; padding: 12px 14px; border: 1px solid rgba(158, 216, 238, 0.16); border-radius: var(--radius-sm); background: rgba(9, 16, 42, 0.35); }
+.ach-row--earned { border-color: var(--border-glass); background: rgba(255, 165, 31, 0.06); }
+.ach-row__body { min-width: 0; flex: 1; }
+.ach-row__name { margin: 0; font-family: var(--font-display); font-size: 22px; line-height: 1.15; }
+.ach-row:not(.ach-row--earned) .ach-row__name { color: var(--text-muted); }
+.ach-row__desc { margin: 4px 0 0; color: var(--text-muted); }
+.ach-row--earned .ach-row__desc { color: var(--text); }
+.ach-row__meta { margin: 6px 0 0; display: flex; gap: 6px; font: 600 12px var(--font-body); color: var(--text-muted); }
+.ach-bar { position: relative; margin-top: 8px; height: 18px; border-radius: 2px; background: rgba(158, 216, 238, 0.16); overflow: hidden; }
+.ach-bar__fill { position: absolute; inset: 0 auto 0 0; background: rgba(255, 165, 31, 0.55); }
+.ach-bar__text { position: relative; display: block; text-align: center; font: 700 12px/18px var(--font-body); color: var(--text); }
+
+@media (max-width: 640px) {
+  .ach-toasts { left: 12px; top: 76px; }
+  .ach-overlay { padding: 0; align-items: flex-end; }
+  .ach-panel { max-height: 92vh; border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+  .ach-panel__header { padding: 18px 18px 10px; }
+  .ach-panel__scroll { padding: 0 18px 18px; }
+  .ach-panel__title { font-size: 32px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ach-toast { animation: ach-fade-in 0.2s linear both; }
+  .ach-toast--out { animation: ach-fade-out 0.2s linear both; }
+  @keyframes ach-fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes ach-fade-out { from { opacity: 1; } to { opacity: 0; } }
+}
