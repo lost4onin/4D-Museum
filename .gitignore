@@ -46,3 +46,6 @@ next-env.d.ts
 # Claude Code: local settings and agent worktrees stay out of git; shared agents in .claude/agents are committed
 /.claude/settings.local.json
 /.claude/worktrees/
+
+# local SQLite database (v2)
+/.data/
