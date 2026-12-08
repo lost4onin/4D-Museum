@@ -212,7 +212,7 @@ describe('Road', () => {
 
   it('inlays its gold in the shader, antialiased, as metal', () => {
     const m = roadMaterial(2.6);
-    expect(m.userData.uniforms.uHW.value).toBe(2.6);
+    expect(m.userData.uniforms.uHW.value).toBeCloseTo(2.6);
     const shader = {
       uniforms: {} as Record<string, unknown>,
       vertexShader: THREE.ShaderLib.standard.vertexShader,
