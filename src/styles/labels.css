@@ -55,7 +55,7 @@
   left: 0;
   top: 0;
   width: max-content;
-  max-width: 300px;
+  max-width: 360px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -83,11 +83,10 @@
 }
 
 .item-label__plaque {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
-  flex-wrap: wrap;
   column-gap: 8px;
-  row-gap: 2px;
   padding: 6px 11px 7px;
   border-radius: var(--radius-xs);
   background: rgba(9, 16, 42, 0.86);

@@ -24,7 +24,7 @@ export const IONIC = {
   echinus: { from: 1.858, to: 1.94, out: 0.07 },
   eggs: 16,
   canalis: { from: 1.95, to: 2.08, halfX: 0.3, halfZ: 0.29 },
-  volute: { x: 0.32, y: 1.955, r0: 0.115, rEye: 0.02, turns: 2.5, band: 0.8, depth: 0.012 },
+  volute: { x: 0.32, y: 1.955, r0: 0.115, rEye: 0.02, turns: 2.5, band: 0.76, depth: 0.018 },
   pulvinus: { halfZ: 0.3, rEnd: 0.115, rWaist: 0.088 },
   abacusFrom: 2.08,
   /** Fraction of each flute period left flat between flutes (the fillet). */

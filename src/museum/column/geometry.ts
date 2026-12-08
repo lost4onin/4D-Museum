@@ -176,7 +176,11 @@ function pulvini() {
     const g = lathe(pulvinusProfile(14), 40);
     g.rotateX(Math.PI / 2);
     g.translate(side * x, y, 0);
-    return withAO(g, (_x, py) => 0.9 + 0.1 * Math.min(1, Math.max(0, (py - 1.86) / 0.2)));
+    // The faces between the spiral's turns are the channel: shaded, so the raised ribbon reads against them.
+    const halfZ = IONIC.pulvinus.halfZ;
+    return withAO(g, (_x, py, pz) =>
+      Math.abs(pz) > halfZ - 1e-3 ? 0.62 : 0.9 + 0.1 * Math.min(1, Math.max(0, (py - 1.86) / 0.2)),
+    );
   });
 }
 
