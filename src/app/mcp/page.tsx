@@ -118,7 +118,7 @@ export default function McpPage() {
             ))}
           </ul>
           <p className="visite__note">
-            Les passages cités par analyze_text viennent du texte analysé : ils reviennent étiquetés comme données non fiables. Bientôt : passer le contrôle du Gardien depuis votre IA.
+            Les passages cités par analyze_text viennent du texte analysé : ils reviennent étiquetés comme données non fiables.
           </p>
         </section>
 

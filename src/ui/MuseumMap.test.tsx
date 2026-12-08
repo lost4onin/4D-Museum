@@ -22,7 +22,7 @@ describe('MuseumMap', () => {
 
   it('marks souvenirs du futur in words', () => {
     renderMap();
-    const item = screen.getByRole('button', { name: /2029 Les premiers corridors de voitures volantes \(eVTOL\) FUTUR/ });
+    const item = screen.getByRole('button', { name: /2029 Les premiers taxis aériens électriques FUTUR/ });
     expect(item).toBeInTheDocument();
   });
 
@@ -37,7 +37,7 @@ describe('MuseumMap', () => {
 
   it('walks to the exhibit picked', async () => {
     const { onPick, user } = renderMap();
-    await user.click(screen.getByRole('button', { name: /2015 L'Accord de Paris et les 17 ODD/ }));
+    await user.click(screen.getByRole('button', { name: /2015 L’accord de Paris sur le climat/ }));
     expect(onPick).toHaveBeenCalledWith('2015-odd-climat');
   });
 

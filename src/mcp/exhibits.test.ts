@@ -10,7 +10,7 @@ describe('list_exhibits', () => {
     expect(count).toBe(EXHIBITS.length);
     const years = exhibits.map((e: { year: number }) => e.year);
     expect(years).toEqual([...years].sort((a, b) => a - b));
-    expect(exhibits[0]).toMatchObject({ id: '2007-smartphone', kind: 'Illustration 3D', period: 'LES DÉBUTS' });
+    expect(exhibits[0]).toMatchObject({ id: '2007-smartphone', kind: 'Modèle 3D', period: 'LES DÉBUTS' });
     expect(exhibits[0].url).toBe('/visite/2007-smartphone');
   });
 
@@ -35,16 +35,17 @@ describe('list_exhibits', () => {
 describe('get_exhibit', () => {
   it('returns the full cartel', () => {
     const e = json(getExhibit({ id: '2026-prisme-ia' }));
-    expect(e).toMatchObject({ year: 2026, future: false, where: 'Au bout de l’allée, sous le projecteur', provisional: false });
+    expect(e).toMatchObject({ year: 2026, future: false, title: 'Prisme, le détecteur de vérité', provisional: false });
+    expect(e.who).toMatch(/lablabi lab/);
     expect(e.whyItMatters).toMatch(/^Savoir douter/);
-    expect(e.sources).toEqual([]);
+    expect(e.sources).toEqual(['https://www.nuitdelinfo.com/']);
   });
 
-  it('marks imagined exhibits and leaves out what a milestone lacks', () => {
+  it('marks imagined exhibits, with a story distinct from the summary', () => {
     const e = json(getExhibit({ id: '2042-bio-impression' }));
     expect(e.provisional).toBe(false);
-    expect(e.story).toBe(e.summary);
-    expect(e.where).toBeNull();
+    expect(e.story).not.toBe(e.summary);
+    expect(e.where).toBeTruthy();
     expect(e.note).toMatch(/imagined/);
     expect(json(getExhibit({ id: '2015-odd-climat' })).note).toBeUndefined();
   });

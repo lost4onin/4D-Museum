@@ -211,7 +211,7 @@ export const CARTELS = {
     domain: 'Énergie',
     summary: 'L’énergie des étoiles alimente pour la première fois un réseau électrique.',
     story:
-      'En 2039, une centrale à fusion fournit pour la première fois de l’électricité au réseau de façon continue. Dans son tokamak, des aimants supraconducteurs confinent un plasma de deutérium et de tritium chauffé à plus de 100 millions de degrés. La même année, le réacteur expérimental ITER, à Saint-Paul-lez-Durance, en Provence, entame ses expériences au deutérium-tritium, comme le prévoit son calendrier de 2024. Le chemin avait été ouvert le 5 décembre 2022 au laboratoire Lawrence Livermore, en Californie : pour la première fois, une réaction de fusion avait libéré plus d’énergie que les lasers n’en avaient apporté au combustible.',
+      'En 2039, une centrale à fusion fournit pour la première fois de l’électricité au réseau de façon continue. Dans son tokamak, des aimants supraconducteurs confinent un plasma de deutérium et de tritium chauffé à plus de 100 millions de degrés. Ce souvenir du futur suit un calendrier réel : en 2024, le réacteur expérimental ITER, à Saint-Paul-lez-Durance, en Provence, a fixé à 2039 le début de ses expériences au deutérium-tritium. Le chemin avait été ouvert le 5 décembre 2022 au laboratoire Lawrence Livermore, en Californie : pour la première fois, une réaction de fusion avait libéré plus d’énergie que les lasers n’en avaient apporté au combustible.',
     where: 'Un premier site industriel, pendant qu’ITER expérimente à Saint-Paul-lez-Durance',
     who: 'Les équipes d’ITER et les entreprises de la fusion',
     whyItMatters:

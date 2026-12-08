@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { BRANDAK } from '@/content/brandak';
 import { EXHIBITS } from '@/content/exhibits';
-import { byPeriod, KIND_LABEL } from '@/lib/layout/periods';
+import { KIND_LABEL, withCoda } from '@/lib/layout/periods';
+import type { Exhibit } from '@/content/types';
 import { DiamondDivider, Icon } from '@/ui/icons';
 import { Illustration } from '@/ui/Illustration';
 import { VisiteHeader } from '@/ui/visite/VisiteHeader';
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default function VisitePage() {
-  const periods = byPeriod(EXHIBITS);
+  const { periods, coda } = withCoda(EXHIBITS);
   return (
     <div className="visite">
       <VisiteHeader />
@@ -61,8 +62,6 @@ export default function VisitePage() {
           </Link>
         </div>
 
-        <p className="visite__note">Contenus provisoires : les textes définitifs des œuvres arrivent pendant la nuit.</p>
-
         {periods.map(({ period, exhibits }, i) => (
           <section key={period.from} aria-labelledby={`sec${i}`} className="visite__period">
             <div className="visite__period-head">
@@ -74,27 +73,48 @@ export default function VisitePage() {
             </div>
             <ul className="visite__grid">
               {exhibits.map((e) => (
-                <li key={e.id}>
-                  <article className="visite__item">
-                    <div className="visite__item-top">
-                      <span className="visite__year">{e.year}</span>
-                      <span className="visite__kind">{KIND_LABEL[e.kind]}</span>
-                    </div>
-                    <h3 className="visite__item-title">{e.title}</h3>
-                    <p className="visite__summary">{e.summary}</p>
-                    <div className="visite__item-foot">
-                      {e.future && e.kind !== 'lens' && <span className="visite__future">SOUVENIR DU FUTUR</span>}
-                      <Link href={`/visite/${e.id}`}>
-                        Lire le cartel<span className="sr-only"> : {e.title}</span>
-                      </Link>
-                    </div>
-                  </article>
-                </li>
+                <ExhibitCard key={e.id} exhibit={e} />
               ))}
+            </ul>
+          </section>
+        ))}
+
+        {coda.map((e) => (
+          <section key={e.id} aria-labelledby="sec-coda" className="visite__period">
+            <div className="visite__period-head">
+              <h2 id="sec-coda" className="visite__period-title">
+                {e.yearLabel ?? e.year}
+              </h2>
+              <span className="visite__period-name">{(e.coda ?? '').toUpperCase()}</span>
+            </div>
+            <ul className="visite__grid">
+              <ExhibitCard exhibit={e} />
             </ul>
           </section>
         ))}
       </main>
     </div>
+  );
+}
+
+/** One work in the list: year, field, title, teaser and the link to its cartel. */
+function ExhibitCard({ exhibit: e }: { exhibit: Exhibit }) {
+  return (
+    <li>
+      <article className="visite__item">
+        <div className="visite__item-top">
+          <span className="visite__year">{e.yearLabel ?? e.year}</span>
+          <span className="visite__kind">{e.domain ?? KIND_LABEL[e.kind]}</span>
+        </div>
+        <h3 className="visite__item-title">{e.title}</h3>
+        <p className="visite__summary">{e.summary}</p>
+        <div className="visite__item-foot">
+          {e.future && e.kind !== 'lens' && <span className="visite__future">SOUVENIR DU FUTUR</span>}
+          <Link href={`/visite/${e.id}`}>
+            Lire le cartel<span className="sr-only"> : {e.title}</span>
+          </Link>
+        </div>
+      </article>
+    </li>
   );
 }

@@ -119,7 +119,7 @@ describe('ExhibitPanel', () => {
   });
 
   it('leaves out the place and the people when a milestone has none', () => {
-    renderPanel(exhibitById('2007-smartphone'));
+    renderPanel({ ...exhibitById('2007-smartphone'), where: '', who: '' });
     expect(screen.getAllByRole('term').map((t) => t.textContent)).toEqual(['Année']);
     expect(screen.queryByText('Contenu provisoire')).not.toBeInTheDocument();
   });
