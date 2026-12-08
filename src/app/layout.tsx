@@ -4,6 +4,7 @@ import { Grenze_Gotisch, Inter } from 'next/font/google';
 import '../styles/tokens.css';
 import './globals.css';
 import { SITE_URL } from '@/lib/site';
+import { AchievementsRoot } from '@/ui/achievements/AchievementsRoot';
 
 const grenze = Grenze_Gotisch({
   variable: '--font-grenze',
@@ -32,7 +33,10 @@ const fontVars = {
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="fr" className={`${grenze.variable} ${inter.variable}`} style={fontVars}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <AchievementsRoot />
+      </body>
     </html>
   );
 }

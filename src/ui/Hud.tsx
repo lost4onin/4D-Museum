@@ -8,6 +8,7 @@ import { BrandLogo } from './BrandLogo';
 import { Icon } from './icons';
 import { scrollStore } from './stores';
 import Link from 'next/link';
+import { TrophyButton } from './achievements/TrophyButton';
 
 /**
  * The hall's heads-up display: the team at top left, the accessible visit and the museum map at top right, and the
@@ -50,6 +51,7 @@ export function Hud({ onOpenMap, pass }: Readonly<{ onOpenMap: () => void; pass?
           <Icon name="map" size={18} />
           <span className="hud__btn-label">Plan du musée</span>
         </button>
+        <TrophyButton />
       </nav>
       <div
         className="hud__timeline"
