@@ -57,7 +57,7 @@ export function EntranceMat() {
     <mesh rotation-x={-Math.PI / 2} position={[0, SCENE.floorY + 0.003, -(SCENE.mat.from + MAT_LEN / 2)]}>
       <planeGeometry args={[width, MAT_LEN]} />
       {/* Like the road: 3 mm is not enough to beat the floor's depth everywhere (phones view it steeply). */}
-      <meshBasicMaterial ref={material} map={texture} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+      <meshBasicMaterial ref={material} map={texture} toneMapped={false} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
     </mesh>
   );
 }

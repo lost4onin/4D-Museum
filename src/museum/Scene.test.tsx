@@ -8,20 +8,22 @@ import { viewportScene } from '@/lib/scene/projection';
 import { lightsStore, scrollStore, viewportStore } from '@/ui/stores';
 import { CameraRig, camD } from './CameraRig';
 import { EntranceMat } from './EntranceMat';
-import { Lights } from './Lights';
+import { LIGHT_BASE, Lights, lookLights } from './Lights';
+import { dimColor } from './look/dim';
 import { paintLanding } from './paintLanding';
 import { QuartzFloor } from './QuartzFloor';
 import { itemRefs } from './registry';
-import { Road } from './Road';
+import { Road, ROAD_FAR, ROAD_INLAY, roadMaterial } from './Road';
 import { stage, unmountStages, type Stage } from './r3fStage';
 import Scene from './Scene';
-import { Sky, skyUniforms } from './Sky';
+import { horizonOnScreen, Sky, skyUniforms } from './Sky';
 
 // R3F's ES build, as the app bundles it: its CommonJS build would load a second copy of three.js.
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js' as string));
 vi.mock('@react-three/drei', async () => ({
   Html: (await import('@react-three/drei/web/Html.js')).Html,
   Billboard: (await import('@react-three/drei/core/Billboard.js')).Billboard,
+  PerformanceMonitor: () => null,
 }));
 vi.mock('./paintLanding', () => ({ paintLanding: vi.fn(() => Promise.resolve()) }));
 
@@ -84,13 +86,17 @@ const hingeZ = () => viewportStore.get().hinge;
 describe('Scene', () => {
   const canvasOf = (children?: ReactNode) => Scene({ children }) as ReactElement<Record<string, unknown> & { children: ReactNode }>;
 
-  it('opens a flat canvas with the eye-level camera of the mockups', () => {
+  it('opens a tone-mapped canvas with the eye-level camera of the mockups, its depth ending inside the fog', () => {
     const el = canvasOf();
     expect(el.type).toBe(Canvas);
-    expect(el.props.flat).toBe(true);
-    expect(el.props.dpr).toEqual([1, 1.5]);
-    expect(el.props.camera).toEqual({ fov: 60, near: 0.1, far: 300, position: [0, 0, 3.12] });
-    expect(el.props.gl).toEqual({ antialias: true });
+    expect(el.props.flat).toBeUndefined();
+    expect(el.props.dpr).toEqual([1, 2]);
+    expect(el.props.camera).toEqual({ fov: 60, near: 0.3, far: 120, position: [0, 0, 3.12] });
+    expect(el.props.gl).toMatchObject({
+      antialias: true,
+      toneMapping: THREE.NeutralToneMapping,
+      outputColorSpace: THREE.SRGBColorSpace,
+    });
   });
 
   it('turns on clipping so columns are cut at the floor', () => {
@@ -104,7 +110,7 @@ describe('Scene', () => {
     const { scene } = s.state();
     expect(scene.fog).toBeInstanceOf(THREE.Fog);
     const fog = scene.fog as THREE.Fog;
-    expect(fog.color.getHexString()).toBe('cfe6ef');
+    expect(fog.color.getHexString()).toBe(SCENE.fog.color.slice(1).toLowerCase());
     expect([fog.near, fog.far]).toEqual([15, 42]);
     expect(scene.getObjectByName('extra')).toBeDefined();
     expect(itemRefs.size).toBe(EXHIBITS.length);
@@ -162,13 +168,14 @@ describe('Lights', () => {
   it('publishes the dusk lights for the arrival dimming, and withdraws them when unmounted', async () => {
     const s = await stage(<Lights />);
     const { hemi, dir } = lightsStore.get();
-    expect(hemi?.color.getHexString()).toBe('ffffff');
-    expect(hemi?.groundColor.getHexString()).toBe('dce9ee');
-    expect(hemi?.intensity).toBeCloseTo(2.6);
-    expect(dir?.position.toArray()).toEqual([4, 10, 12]);
-    expect(dir?.intensity).toBeCloseTo(0.9);
+    expect(hemi?.intensity).toBeCloseTo(LIGHT_BASE.hemi);
+    expect(dir?.intensity).toBeCloseTo(LIGHT_BASE.dir);
+    expect(dir?.position.z).toBeLessThan(0);
+    expect(dir?.color.getHexString()).toBe('ffe6c4');
+    expect(lookLights.fill?.intensity).toBeCloseTo(LIGHT_BASE.fill);
     await s.unmount();
     expect(lightsStore.get()).toEqual({ hemi: null, dir: null });
+    expect(lookLights.fill).toBeNull();
   });
 });
 
@@ -181,124 +188,98 @@ describe('QuartzFloor', () => {
     expect(floor.position.toArray()).toEqual([0, SCENE.floorY, -260]);
     expect(floor.rotation.x).toBeCloseTo(-Math.PI / 2);
     const material = floor.material as THREE.MeshStandardMaterial;
-    expect(material.roughness).toBeCloseTo(0.45);
+    expect(material.roughness).toBeCloseTo(0.42);
+    expect(material.dithering).toBe(true);
     expect(material.map?.repeat.toArray()).toEqual([100, 100]);
     expect(material.map?.wrapS).toBe(THREE.RepeatWrapping);
   });
 });
 
 describe('Sky', () => {
-  const parts = (s: Stage) => {
-    const [sky, haze] = meshes(s);
-    return { sky, haze, skyMaterial: sky.material as THREE.ShaderMaterial, hazeMaterial: haze.material as THREE.ShaderMaterial };
+  const skyOf = (s: Stage) => {
+    const [sky] = meshes(s);
+    return { sky, material: sky.material as THREE.ShaderMaterial };
   };
 
-  it('draws the dusk sky first, over the whole screen, with stars in its upper 70 %', async () => {
-    const { sky, skyMaterial } = parts(await stage(<Sky />));
+  it('draws the dusk sky, the haze and the sun glow first, in one full-screen pass', async () => {
+    const s = await stage(<Sky />);
+    const { sky, material } = skyOf(s);
+    expect(meshes(s)).toHaveLength(1);
     expect(sky.frustumCulled).toBe(false);
     expect(sky.renderOrder).toBe(-1000);
-    expect(skyMaterial.depthTest).toBe(false);
-    const stops = ['c0', 'c1', 'c2', 'c3'].map((k) => (skyMaterial.uniforms[k].value as THREE.Color).getHexString());
+    expect(material.depthTest).toBe(false);
+    const stops = ['c0', 'c1', 'c2', 'c3'].map((k) => (material.uniforms[k].value as THREE.Color).getHexString());
     expect(stops).toEqual(SCENE.sky.stops.map(([, c]) => c.slice(1).toLowerCase()));
-    expect((skyMaterial.uniforms.uBelow.value as THREE.Color).getHexString()).toBe('cfe6ef');
-    expect(skyMaterial.fragmentShader).toContain('t < 0.70');
+    expect(material.fragmentShader).toContain('t < 0.70');
   });
 
-  it('dims the sky and the haze together', async () => {
-    const { skyMaterial, hazeMaterial } = parts(await stage(<Sky />));
-    expect(skyMaterial.uniforms.uDim).toBe(skyUniforms.uDim);
-    expect(hazeMaterial.uniforms.uDim).toBe(skyUniforms.uDim);
-    expect((hazeMaterial.uniforms.uIce.value as THREE.Color).getHexString()).toBe('9ed8ee');
-    expect((hazeMaterial.uniforms.uWhite.value as THREE.Color).getHexString()).toBe('eaf4f8');
-  });
-
-  it('keeps the haze band 60 m ahead of the camera, 200 px tall and as wide as the screen', async () => {
+  it('meets the fog at the horizon: below it, and at the foot of the haze, the sky is the fog colour', async () => {
     const s = await stage(<Sky />, { width: 800, height: 600 });
-    s.state().camera.position.z = 10;
     await s.frame(0.016);
-    const { haze, skyMaterial } = parts(s);
-    const pxToWorld = 60 / 779.4229;
-    expect(haze.position.x).toBe(0);
-    expect(haze.position.y).toBeCloseTo(10 * pxToWorld, 4);
-    expect(haze.position.z).toBeCloseTo(-50);
-    expect(haze.scale.x).toBeCloseTo(1440 * pxToWorld * 1.05, 3);
-    expect(haze.scale.y).toBeCloseTo(200 * pxToWorld, 3);
-    expect((skyMaterial.uniforms.uRes.value as THREE.Vector2).toArray()).toEqual([800, 600]);
+    const { material } = skyOf(s);
+    expect((material.uniforms.uBelow.value as THREE.Color).getHexString()).toBe(SCENE.fog.color.slice(1).toLowerCase());
+    expect(material.fragmentShader).toContain('mix(uBelow, uWhite');
+    expect(material.uniforms.uHorizon.value).toBeCloseTo(0.5);
+    expect((material.uniforms.uRes.value as THREE.Vector2).toArray()).toEqual([800, 600]);
+  });
+
+  it('dims every colour of the sky through the shared darkening rule', async () => {
+    const s = await stage(<Sky />);
+    skyUniforms.uDim.value = 0.86;
+    await s.frame(0.016);
+    const { material } = skyOf(s);
+    const below = material.uniforms.uBelow.value as THREE.Color;
+    expect(below.getHex()).toBe(dimColor(new THREE.Color(), new THREE.Color(SCENE.fog.color), 0.86).getHex());
+    skyUniforms.uDim.value = 0;
+  });
+
+  it('finds the horizon on screen for a camera looking down the road', () => {
+    const camera = new THREE.PerspectiveCamera(60, 1.6, 0.3, 120);
+    expect(horizonOnScreen(camera)).toBeCloseTo(0.5);
+    camera.setViewOffset(1000, 1000, 0, 100, 1000, 1000);
+    expect(horizonOnScreen(camera)).toBeGreaterThan(0.5);
   });
 });
 
 describe('Road', () => {
-  const road = async () => {
+  it('lays one crimson strip from the end of the mat to the far plane, a little wider than the borders', async () => {
     const s = await stage(<Road />);
-    const [surface, sheen, lines, bars, dashes, gems] = meshes(s);
-    return { s, surface, sheen, lines, bars, dashes, gems };
-  };
-
-  it('lays the crimson road between its gold borders, from the end of the mat to 300 m', async () => {
-    const { surface, lines } = await road();
+    expect(meshes(s)).toHaveLength(1);
+    const [road] = meshes(s);
     const hw = viewportStore.get().roadHW;
-    const box = bounds(surface);
-    expect(box.min.x).toBeCloseTo(-hw);
-    expect(box.max.x).toBeCloseTo(hw);
+    const box = bounds(road);
+    expect(box.max.x).toBeGreaterThan(hw + SCENE.road.outerLine);
+    expect(box.max.x).toBeLessThan(hw + 0.2);
     expect(box.max.z).toBeCloseTo(-SCENE.road.start);
-    expect(box.min.z).toBeCloseTo(-300);
+    expect(box.min.z).toBeCloseTo(-ROAD_FAR);
     expect(box.max.y).toBeCloseTo(SCENE.floorY + 0.004);
-    const border = bounds(lines);
-    expect(border.min.x).toBeCloseTo(-hw - SCENE.road.outerLine);
-    expect(border.max.x).toBeCloseTo(hw + SCENE.road.outerLine);
   });
 
-  it('darkens the crimson toward the horizon', async () => {
-    const { surface } = await road();
-    const pos = surface.geometry.attributes.position;
-    const colors = surface.geometry.attributes.color;
-    const colorAt = (z: number) => {
-      const i = Array.from({ length: pos.count }, (_, k) => k).find((k) => Math.abs(pos.getZ(k) - z) < 1e-3) ?? -1;
-      return new THREE.Color(colors.getX(i), colors.getY(i), colors.getZ(i)).getHexString();
+  it('inlays its gold in the shader, antialiased, as metal', () => {
+    const m = roadMaterial(2.6);
+    expect(m.userData.uniforms.uHW.value).toBe(2.6);
+    const shader = {
+      uniforms: {} as Record<string, unknown>,
+      vertexShader: THREE.ShaderLib.standard.vertexShader,
+      fragmentShader: THREE.ShaderLib.standard.fragmentShader,
     };
-    expect(colorAt(-SCENE.road.start)).toBe(SCENE.road.near.slice(1).toLowerCase());
-    expect(colorAt(-300)).toBe(SCENE.road.far.slice(1).toLowerCase());
+    m.onBeforeCompile(shader as never, {} as never);
+    expect(shader.uniforms.uGold).toBeDefined();
+    expect(shader.vertexShader).toContain('vRoad = vec2(position.x, -position.z)');
+    expect(shader.fragmentShader).toContain('fwidth');
+    expect(shader.fragmentShader).toContain('metalnessFactor = mix(metalnessFactor, 1.0, roadGold)');
+    expect(shader.fragmentShader).toContain('roadGoldMask(vRoad.x, vRoad.y)');
+    expect(ROAD_INLAY).toContain(`mod(d + ${(SCENE.road.diamondEvery / 2).toFixed(4)}`);
   });
 
-  it('inlays crossbars every 3 m and diamonds every 6 m up to 150 m', async () => {
-    const { bars, gems, dashes } = await road();
-    const hw = viewportStore.get().roadHW;
-    expect(bars.geometry.attributes.position.count / 4).toBe(48);
-    const barBox = bounds(bars);
-    expect([barBox.min.x, barBox.max.x]).toEqual([expect.closeTo(-hw), expect.closeTo(hw)]);
-    expect(barBox.max.z).toBeCloseTo(-5.98);
-    expect(barBox.min.z).toBeCloseTo(-147.02);
-    const gemBox = bounds(gems);
-    expect(gemBox.max.z).toBeCloseTo(-5.45);
-    expect(gemBox.min.z).toBeCloseTo(-144.55);
-    expect(gemBox.max.x).toBeCloseTo(0.38);
-    const dashBox = bounds(dashes);
-    expect(dashBox.max.x).toBeCloseTo(SCENE.road.guideX + 0.015);
-    expect(dashBox.max.z).toBeCloseTo(-SCENE.road.start);
-    expect(dashBox.min.z).toBeCloseTo(-150, 0);
-  });
-
-  it('lets the faint inlays show the road through without hiding what stands behind', async () => {
-    const { surface, sheen, lines, bars, dashes, gems } = await road();
-    const mat = (m: THREE.Mesh) => m.material as THREE.MeshStandardMaterial;
-    expect(mat(surface).vertexColors).toBe(true);
-    expect(mat(sheen).map).toBeInstanceOf(THREE.CanvasTexture);
-    expect(mat(sheen).depthWrite).toBe(false);
-    expect(mat(lines).transparent).toBe(false);
-    expect(mat(lines).depthWrite).toBe(true);
-    expect(mat(gems)).toBe(mat(lines));
-    expect([mat(bars).opacity, mat(bars).transparent, mat(bars).depthWrite]).toEqual([0.5, true, false]);
-    expect(mat(dashes).opacity).toBeCloseTo(0.55);
-    expect(mat(lines).polygonOffsetFactor).toBe(-2);
-  });
-
-  it('rebuilds the road for a new screen width and frees the old geometry', async () => {
-    const { s, surface } = await road();
-    const dispose = vi.spyOn(surface.geometry, 'dispose');
+  it('rebuilds the road for a new screen width and frees the old one', async () => {
+    const s = await stage(<Road />);
+    const [road] = meshes(s);
+    const dispose = vi.spyOn(road.geometry, 'dispose');
     await act(async () => viewportStore.set(viewportScene(390, 844)));
     const [rebuilt] = meshes(s);
     expect(dispose).toHaveBeenCalled();
-    expect(bounds(rebuilt).max.x).toBeCloseTo(SCENE.road.hwMin);
+    expect((rebuilt.material as THREE.MeshStandardMaterial).userData.uniforms.uHW.value).toBeCloseTo(SCENE.road.hwMin);
   });
 });
 

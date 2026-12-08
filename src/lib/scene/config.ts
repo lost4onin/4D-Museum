@@ -33,7 +33,19 @@ export const SCENE = {
     starsUpper: 0.7,
   },
   haze: ['#9ED8EE', '#EAF4F8'],
-  fog: { color: '#CFE6EF', near: 15, far: 42 },
+  /** The fog is the colour of the haze at the horizon, so the floor dissolves into the sky with no band. */
+  fog: { color: '#DCECF2', near: 15, far: 42 },
+  /** Warm glow of the setting light at the vanishing point, the end of the road. */
+  sun: { color: '#FFE3B8', width: 0.34, heightPx: 70, strength: 0.75 },
+  /** Render pipeline: neutral tone mapping, a generated dusk environment, depth range ending inside the fog. */
+  render: {
+    exposure: 1,
+    near: 0.3,
+    far: 120,
+    envIntensity: 0.75,
+    dprDesktop: 2,
+    dprMobile: 1.5,
+  },
   gold: '#FFA51F',
   exhibits: {
     baseYear: 2006,
@@ -70,7 +82,16 @@ export const SCENE = {
   scroll: { dropEnd: 0.12, walkEnd: 0.92, walkEndD: 42.5, lengthVh: 1200 },
   /** The page is flat (90°, exactly on the mat) when the cross-fade starts at p 0.1. */
   drop: { maxAngleDeg: 90, fadeFrom: 0.1 },
-  arrival: { darkness: 0.86, seconds: 1.2, triggerR: 6 },
+  arrival: {
+    darkness: 0.86,
+    seconds: 1.2,
+    triggerR: 6,
+    /** Theatre cue: the museum dims over `easeSeconds` (ease-in-out), then the spot opens `spotDelay` later over `spotRamp`. */
+    easeSeconds: 1.8,
+    spotDelay: 0.25,
+    spotRamp: 0.6,
+    spotOff: 0.35,
+  },
 } as const;
 
 export type SceneConfig = typeof SCENE;
