@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { definitionOf, TIER_LABEL } from '@/lib/achievements/definitions';
 import { on } from '@/lib/events';
+import { useActiveDialog } from '../flow/dialogs';
 import { openAchievements } from './achievementsStore';
 import { TierIcon } from './TierIcon';
 
@@ -22,6 +23,8 @@ interface Shown {
  */
 export function ToastHost() {
   const [shown, setShown] = useState<Shown>({ queue: [], current: null, leaving: false });
+  // A dialog (the cartel, the map...) has the floor: the toast waits, its timer paused, and comes back after.
+  const paused = useActiveDialog() !== null;
 
   useEffect(() => on('achievement.unlocked', ({ id }) => setShown((s) => ({ ...s, queue: [...s.queue, id] }))), []);
 
@@ -33,13 +36,13 @@ export function ToastHost() {
 
   // Leave after a while, then clear.
   useEffect(() => {
-    if (shown.current === null) return;
+    if (shown.current === null || paused) return;
     const timer = window.setTimeout(
       () => setShown((s) => (s.leaving ? { ...s, current: null, leaving: false } : { ...s, leaving: true })),
       shown.leaving ? TOAST_EXIT_MS : TOAST_MS,
     );
     return () => window.clearTimeout(timer);
-  }, [shown.current, shown.leaving]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shown.current, shown.leaving, paused]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = useCallback(() => {
     setShown((s) => ({ ...s, current: null, leaving: false }));
@@ -48,7 +51,7 @@ export function ToastHost() {
 
   const def = shown.current ? definitionOf(shown.current) : undefined;
   return (
-    <div className="ach-toasts" role="status" aria-live="polite" data-testid="ach-toasts">
+    <div className="ach-toasts" data-paused={paused || undefined} role="status" aria-live="polite" data-testid="ach-toasts">
       {def && (
         <button
           type="button"
