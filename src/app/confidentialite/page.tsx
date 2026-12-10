@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { fixedPageMetadata } from '@/lib/seo/pages';
 import { BRAND } from '@/content/brand';
 import { DiamondDivider } from '@/ui/icons';
 import { SiteFooter } from '@/ui/chrome/SiteFooter';

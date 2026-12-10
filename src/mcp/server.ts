@@ -1,4 +1,4 @@
-import { type McpServer, ResourceTemplate } from '@modelcontextprotocol/server';
+import { type CallToolResult, type McpServer, ResourceTemplate } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { EXHIBITS } from '@/content/exhibits';
 import { orderedWorks, workDetail, workEntry } from '@/lib/seo/catalogue';
@@ -20,20 +20,25 @@ interface Client {
 }
 
 /** Wraps a tool so each call is recorded (names and sizes of arguments only, never the text) without ever failing the call. */
-function recorded<A, R extends { isError?: boolean }>(server: McpServer, tool: string, run: (args: A, ctx: CallContext) => R | Promise<R>) {
+function recorded<A, R extends CallToolResult>(server: McpServer, tool: string, run: (args: A, privacy: RequestPrivacy | null) => R | Promise<R>) {
   return async (args: A, ctx?: CallContext): Promise<R> => {
     const started = Date.now();
+    const request = ctx?.http?.req;
+    let privacy: RequestPrivacy | null = null;
+    try {
+      privacy = request ? readPrivacy(request) : null;
+    } catch {
+      privacy = null;
+    }
     let ok = false;
     try {
-      const result = await run(args, ctx ?? {});
+      const result = await run(args, privacy);
       ok = !result.isError;
       return result;
     } finally {
       try {
-        const request = ctx?.http?.req;
-        const privacy: Pick<RequestPrivacy, 'ipHmac'> = request ? readPrivacy(request) : { ipHmac: null };
         const client: Client = server.server?.getClientVersion?.() ?? {};
-        recordMcpCall(privacy, {
+        recordMcpCall(privacy ?? { ipHmac: null }, {
           tool,
           args: (args ?? {}) as Record<string, unknown>,
           clientName: client.name ?? request?.headers.get('user-agent')?.slice(0, 80) ?? null,
@@ -89,7 +94,7 @@ export function registerMuseumTools(server: McpServer) {
       inputSchema: analyzeTextInput,
       annotations: { title: 'Détecteur de vérité', readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
-    recorded(server, 'analyze_text', (args) => analyzeTextTool(args)),
+    recorded(server, 'analyze_text', (args, privacy) => analyzeTextTool(args, privacy ?? undefined)),
   );
 }
 
@@ -151,7 +156,7 @@ export function registerMuseumPrompts(server: McpServer) {
 const json = (uri: string, value: unknown) => ({ contents: [{ uri, mimeType: 'application/json', text: JSON.stringify(value, null, 2) }] });
 
 /** The same catalogue as resources: `musee://oeuvres` and `musee://oeuvres/{id}`. */
-export function registerMuseumResources(server: McpServer, ResourceTemplateClass: new (uri: string, callbacks: { list: undefined | (() => unknown) }) => never) {
+export function registerMuseumResources(server: McpServer) {
   server.registerResource(
     'catalogue',
     'musee://oeuvres',
