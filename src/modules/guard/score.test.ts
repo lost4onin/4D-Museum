@@ -68,3 +68,29 @@ describe('isDecisive', () => {
     expect(isDecisive(50)).toBe(false);
   });
 });
+
+describe('smoothSuspicion and boundLlm', () => {
+  it('averages the judge across turns and skips missing readings', async () => {
+    const { smoothSuspicion } = await import('./score');
+    expect(smoothSuspicion([])).toBeNull();
+    expect(smoothSuspicion([null, null])).toBeNull();
+    expect(smoothSuspicion([80])).toBe(80);
+    expect(smoothSuspicion([80, null, 40])).toBe(60);
+    expect(smoothSuspicion([0.9])).toBe(90);
+  });
+
+  it('never lets an answer that gives orders lower the suspicion', async () => {
+    const { smoothSuspicion } = await import('./score');
+    expect(smoothSuspicion([95, 95, 0], [false, false, true])).toBe(95);
+    expect(smoothSuspicion([0], [true])).toBe(50);
+    expect(smoothSuspicion([20, 100], [false, true])).toBe(60);
+  });
+
+  it('keeps the judge within reach of the signals', async () => {
+    const { boundLlm, LLM_BOUND } = await import('./score');
+    expect(boundLlm(100, 0)).toBe(100 - LLM_BOUND);
+    expect(boundLlm(0, 100)).toBe(LLM_BOUND);
+    expect(boundLlm(50, 60)).toBe(60);
+    expect(boundLlm(50, null)).toBeNull();
+  });
+});

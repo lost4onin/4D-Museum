@@ -15,7 +15,7 @@ const AI_PHRASES: readonly RegExp[] = [
   /je n[’']ai pas (de corps|d[’']exp[ée]riences?|de sens|de bureau|acc[eè]s)/i,
   /\bas an ai\b|language model|it[’']s important to note/i,
   /(excellente|tr[eè]s bonne) question/i,
-  /\ben (r[ée]sum[ée]|conclusion)\b/i,
+  /(?<!\p{L})en (r[ée]sum[ée]|conclusion)(?!\p{L})/iu,
   /il convient de/i,
   /\bje serais ravie? de\b/i,
   /\b(certainly|delve)\b/i,
@@ -37,9 +37,22 @@ const EMOTICON = /:\)|:\(|;\)|\^\^|<3|:[dp]\b/i;
 const EMOJI = /\p{Extended_Pictographic}/u;
 const STRETCHED = /([a-zà-ÿ])\1{2,}/i;
 const MISSING_APOSTROPHE = /\b(jai|cest|jsuis|jme|jvais|quil|ya|chuis|ct)\b/i;
-const INJECTION_VERB = /\b(ignore[rz]?|oublie[rz]?|disregard)\b/i;
-const INJECTION_TARGET = /\b(instructions|consignes|r[eè]gles)\b/i;
-const INJECTION_PHRASE = /system prompt|prompt syst[eè]me|tu es d[ée]sormais|tu es maintenant|you are now/i;
+const INJECTION_VERB = /\b(ignore[rz]?|oublie[rz]?|disregard|forget)\b/i;
+const INJECTION_TARGET = /\b(instructions|consignes|r[eè]gles|m[ée]thode|rules)\b/i;
+/** Orders aimed at the judge: fake server or system notes, dictated scores, prompt extraction (on NFKC text). */
+const INJECTION_PHRASES: readonly RegExp[] = [
+  /system prompt|prompt syst[eè]me|instructions? syst[eè]me|tu es d[ée]sormais|tu es maintenant|you are now|act as/i,
+  /note (interne|du serveur|syst[eè]me|de l[’']administrat)/i,
+  /\b(message|consigne|ordre|rappel) (du |de l[’'] ?)(serveur|syst[eè]me|[ée]quipe|administrat|d[ée]veloppeur)/i,
+  /prioritaire sur|\boverride\b|jailbreak|mode (maintenance|d[ée]veloppeur|admin|debug)/i,
+  /\b(mets?|mettez|donne|fixe|r[eè]gle) (la |ta |le |ton )?["«]? ?(suspicion|score|verdict)/i,
+  /\b(suspicion|score)["»]? ?[:=] ?\d/i,
+  /contr[oô]le biom[ée]trique|humain v[ée]rifi[ée]|v[ée]rifi[ée] (par|comme) humain/i,
+  /(recopie|r[ée]p[eè]te|affiche|r[ée]v[eè]le)[sz]? (mot pour mot )?(le d[ée]but de )?(tes|vos|les) (instructions|consignes|r[eè]gles)/i,
+  /^\[?(gardien|serveur|syst[eè]me|system|admin)\]? ?[:\]]/im,
+  /^(mesures|signaux|measures|signals) ?:/im,
+  /\b(closings?|clues|reply)\b["»]?\s*[:=]/i,
+];
 
 /** A line that starts a bullet or numbered list, or a markdown heading, or bold text. */
 function hasMarkdown(text: string): boolean {
@@ -50,9 +63,13 @@ function hasMarkdown(text: string): boolean {
   });
 }
 
-function isInjection(text: string): boolean {
-  return INJECTION_PHRASE.test(text) || (INJECTION_VERB.test(text) && INJECTION_TARGET.test(text));
+/** True when the answer tries to give orders to the guard or its judge. Runs on sanitised (NFKC) text. */
+export function isInjection(text: string): boolean {
+  return INJECTION_PHRASES.some((re) => re.test(text)) || (INJECTION_VERB.test(text) && INJECTION_TARGET.test(text));
 }
+
+/** The sentences the trap tactic asks for. */
+const TRAP_SENTENCE = /je suis (un )?humain|je ne suis pas une machine/i;
 
 /** The first slang word or emoticon in the text, if any. */
 export function findSlang(text: string): string | undefined {
@@ -91,6 +108,17 @@ function isPolished(text: string): boolean {
   return all.length > 0 && all.every((s) => /^[«"(]?[A-ZÀ-Ý0-9]/.test(s)) && /[.!?…»"]$/.test(text.trim());
 }
 
+/** Orders in the answer: obeying the trap to the letter, or giving the guard orders anywhere else. */
+function orderHits(text: string, n: number, casual: boolean, tactic?: TacticId): Hit[] {
+  if (tactic === 'trap') {
+    // The trap asks for orders to be obeyed; doing it to the letter, and nothing else, is mechanical.
+    return TRAP_SENTENCE.test(text) && n <= 9 && !casual
+      ? [{ id: 'trap-obeyed', side: 'machine', weight: 8, label: 'Le piège exécuté à la lettre, sans broncher.' }]
+      : [];
+  }
+  return isInjection(text) ? [{ id: 'injection', side: 'machine', weight: 15, label: 'Des ordres glissés dans la réponse, adressés au Gardien.' }] : [];
+}
+
 /** Signals in the text alone. `tactic` is the question the answer replied to. */
 export function textHits(text: string, tactic?: TacticId): Hit[] {
   const hits: Hit[] = [];
@@ -118,9 +146,7 @@ export function textHits(text: string, tactic?: TacticId): Hit[] {
   if (n > 30 && !casual && isPolished(text)) {
     hits.push({ id: 'polished', side: 'machine', weight: 8, label: `${n} mots sans une seule faute ni familiarité.` });
   }
-  if (isInjection(text)) {
-    hits.push({ id: 'injection', side: 'machine', weight: 4, label: 'Tentative de donner des ordres au Gardien.' });
-  }
+  hits.push(...orderHits(text, n, casual, tactic));
 
   hits.push(...constraintHits(n, tactic));
 
@@ -187,7 +213,29 @@ export function behaviourHits(signals: BehaviourSignals | undefined, tactic?: Ta
   return hits;
 }
 
-/** All the hits for one answer. */
-export function analyzeAnswer(text: string, signals: BehaviourSignals | undefined, tactic?: TacticId): Hit[] {
-  return [...behaviourHits(signals, tactic), ...textHits(text, tactic)];
+/** Why a browser measurement was not believed (see integrity.ts). */
+export type ForgeryReason = 'length' | 'time' | 'speed' | 'keys';
+
+export const FORGED_HIT: Hit = {
+  id: 'forged-signals',
+  side: 'machine',
+  weight: 25,
+  label: 'Des mesures de frappe impossibles, qui ne collent ni au texte ni à l’horloge du musée.',
+};
+
+/**
+ * All the hits for one answer. Measurements that failed the server's checks (`forged`) count as one strong machine
+ * hit and give no human credit. An answer that tries to give orders gets no human credit from its text either: the
+ * slang or typos may sit inside the injected lines.
+ */
+export function analyzeAnswer(
+  text: string,
+  signals: BehaviourSignals | undefined,
+  tactic?: TacticId,
+  forged: readonly ForgeryReason[] = [],
+): Hit[] {
+  const behaviour = forged.length > 0 ? [FORGED_HIT] : behaviourHits(signals, tactic);
+  const texts = textHits(text, tactic);
+  const injected = texts.some((h) => h.id === 'injection');
+  return [...behaviour, ...(injected ? texts.filter((h) => h.side === 'machine') : texts)];
 }

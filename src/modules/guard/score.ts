@@ -48,3 +48,33 @@ export function combineScores(signal: number, llm: number | null): number {
 export function isDecisive(score: number): boolean {
   return Math.abs(score - 50) >= DECISIVE_GAP;
 }
+
+/** How far the judge may pull the score away from the measured signals, in points. */
+export const LLM_BOUND = 45;
+/** Weight of the newest judge reading in the running average (the rest is the earlier turns). */
+export const SMOOTHING = 0.5;
+
+/**
+ * The judge's suspicion across turns as an exponential moving average, so one noisy (or manipulated) reading can't
+ * swing the verdict. `null` readings (judge unavailable) are skipped. When an answer tried to give orders
+ * (`injected[i]`), that turn's reading may raise the suspicion but never lower it. Null when the judge never answered.
+ */
+export function smoothSuspicion(readings: readonly (number | null)[], injected: readonly boolean[] = []): number | null {
+  let avg: number | null = null;
+  readings.forEach((r, i) => {
+    if (r === null) return;
+    // An answer that gives orders is never evidence of a human, whatever the judge was talked into.
+    const value = injected[i] ? Math.max(50, normaliseSuspicion(r)) : normaliseSuspicion(r);
+    if (avg === null) avg = value;
+    else {
+      const next: number = SMOOTHING * value + (1 - SMOOTHING) * avg;
+      avg = injected[i] ? Math.max(avg, next) : next;
+    }
+  });
+  return avg === null ? null : Math.round(avg);
+}
+
+/** The judge's say, kept within LLM_BOUND points of the signals. */
+export function boundLlm(signal: number, llm: number | null): number | null {
+  return llm === null ? null : Math.round(clamp(llm, signal - LLM_BOUND, signal + LLM_BOUND));
+}
