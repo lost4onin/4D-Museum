@@ -1,13 +1,24 @@
 'use client';
 
+import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { matCanvasScale } from '@/lib/landing/paint';
 import { SCENE } from '@/lib/scene/config';
 import { useStore, viewportStore } from '@/ui/stores';
+import { camD } from './CameraRig';
 import { paintLanding } from './paintLanding';
 
 const MAT_LEN = SCENE.mat.to - SCENE.mat.from;
+
+/** The camera distance (m) over which the page fades out once the walk starts: gone before it reaches the HUD. */
+export const MAT_FADE_M = 0.9;
+
+/** The page's opacity for the camera's distance along the road: whole until the drop ends, then a quick fade. */
+export function matOpacity(d: number): number {
+  const t = Math.min(1, Math.max(0, d / MAT_FADE_M));
+  return 1 - t * t * (3 - 2 * t);
+}
 
 /** The landing page lying flat at the start of the road (d 0 → 3.6), exactly where the DOM page lands. */
 export function EntranceMat() {
@@ -34,6 +45,13 @@ export function EntranceMat() {
   }, [aspect]);
 
   const material = useRef<THREE.MeshBasicMaterial>(null);
+  const mesh = useRef<THREE.Mesh>(null);
+
+  useFrame(({ camera }) => {
+    const o = matOpacity(camD(camera));
+    if (material.current) material.current.opacity = o;
+    if (mesh.current) mesh.current.visible = o > 0.002;
+  });
 
   useEffect(() => {
     const map = material.current?.map;
@@ -54,10 +72,10 @@ export function EntranceMat() {
   }, [texture]);
 
   return (
-    <mesh rotation-x={-Math.PI / 2} position={[0, SCENE.floorY + 0.003, -(SCENE.mat.from + MAT_LEN / 2)]}>
+    <mesh ref={mesh} rotation-x={-Math.PI / 2} position={[0, SCENE.floorY + 0.003, -(SCENE.mat.from + MAT_LEN / 2)]}>
       <planeGeometry args={[width, MAT_LEN]} />
       {/* Like the road: 3 mm is not enough to beat the floor's depth everywhere (phones view it steeply). */}
-      <meshBasicMaterial ref={material} map={texture} toneMapped={false} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+      <meshBasicMaterial ref={material} map={texture} toneMapped={false} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
     </mesh>
   );
 }

@@ -6,7 +6,7 @@ import { EXHIBITS } from '@/content/exhibits';
 import { SCENE } from '@/lib/scene/config';
 import { viewportScene } from '@/lib/scene/projection';
 import { lightsStore, scrollStore, viewportStore } from '@/ui/stores';
-import { EntranceMat } from './EntranceMat';
+import { EntranceMat, MAT_FADE_M, matOpacity } from './EntranceMat';
 import { LIGHT_BASE, Lights, lookLights } from './Lights';
 import { dimColor } from './look/dim';
 import { paintLanding } from './paintLanding';
@@ -258,6 +258,20 @@ describe('EntranceMat', () => {
     expect(mesh.position.toArray()).toEqual([0, expect.closeTo(SCENE.floorY + 0.003), -1.8]);
     expect(mesh.rotation.x).toBeCloseTo(-Math.PI / 2);
     expect([material.polygonOffset, material.polygonOffsetFactor, material.polygonOffsetUnits]).toEqual([true, -2, -2]);
+  });
+
+  it('fades out over the first metres of the walk, so it never meets the timeline', async () => {
+    expect(matOpacity(-2)).toBe(1);
+    expect(matOpacity(0)).toBe(1);
+    expect(matOpacity(MAT_FADE_M / 2)).toBeCloseTo(0.5);
+    expect(matOpacity(MAT_FADE_M)).toBe(0);
+    const s = await stage(<EntranceMat />);
+    s.state().camera.position.z = -3;
+    await s.frame(0.1);
+    expect(mat(s).mesh.visible).toBe(false);
+    s.state().camera.position.z = 3;
+    await s.frame(0.1);
+    expect(mat(s).mesh.visible).toBe(true);
   });
 
   it('draws on a canvas twice the page size, filled with quartz until the page is painted', async () => {
