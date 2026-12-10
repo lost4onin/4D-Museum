@@ -209,7 +209,6 @@
   min-height: 44px;
   min-width: 44px;
   justify-content: center;
-  margin-left: auto;
   padding: 0 10px;
   color: inherit;
   background: transparent;
@@ -244,6 +243,10 @@
 @media (max-width: 860px) {
   .site-header__bar {
     padding: 10px 16px;
+  }
+
+  .site-header__trophy {
+    margin-left: auto;
   }
 
   .site-header__toggle {

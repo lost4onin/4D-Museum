@@ -47,7 +47,6 @@ export function SiteHeader({ tone = 'light' }: Readonly<{ tone?: 'light' | 'dark
               <span className="site-header__sub">Musée 2046</span>
             </span>
           </Link>
-          <TrophyButton className="site-header__trophy" />
           <button
             ref={toggle}
             type="button"
@@ -74,6 +73,7 @@ export function SiteHeader({ tone = 'light' }: Readonly<{ tone?: 'light' | 'dark
               ))}
             </ul>
           </nav>
+          <TrophyButton className="site-header__trophy" />
         </div>
       </header>
     </>

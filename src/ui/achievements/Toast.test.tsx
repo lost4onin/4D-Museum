@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emit } from '@/lib/events';
+import { closeDialog, openDialog } from '../flow/dialogs';
 import { achievementsStore, panelStore } from './achievementsStore';
 import { AchievementsPanel } from './Panel';
 import { TOAST_EXIT_MS, TOAST_MS, ToastHost } from './Toast';
@@ -29,6 +30,20 @@ describe('ToastHost', () => {
     act(() => void vi.advanceTimersByTime(TOAST_MS + 10));
     act(() => void vi.advanceTimersByTime(TOAST_EXIT_MS + 10));
     expect(screen.getByText('Parler aux machines')).toBeInTheDocument();
+  });
+
+  it('waits, timer paused, while a dialog is open, then runs its course', () => {
+    render(<ToastHost />);
+    act(() => openDialog('cartel'));
+    act(() => emit({ type: 'achievement.unlocked', id: 'plan' }));
+    expect(screen.getByTestId('ach-toasts')).toHaveAttribute('data-paused', 'true');
+    act(() => void vi.advanceTimersByTime(TOAST_MS * 2));
+    expect(screen.getByText('Le plan, enfin')).toBeInTheDocument();
+    act(() => closeDialog('cartel'));
+    expect(screen.getByTestId('ach-toasts')).not.toHaveAttribute('data-paused');
+    act(() => void vi.advanceTimersByTime(TOAST_MS + 10));
+    act(() => void vi.advanceTimersByTime(TOAST_EXIT_MS + 10));
+    expect(screen.queryByText('Le plan, enfin')).not.toBeInTheDocument();
   });
 
   it('opens the panel when clicked', async () => {
