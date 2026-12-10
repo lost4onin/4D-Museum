@@ -1,7 +1,23 @@
-/** The site's public origin: the Vercel production domain, or the local dev server. */
-export const SITE_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
-  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  : 'http://localhost:3000';
+/** Where the museum lives in production (Vercel). */
+export const PRODUCTION_URL = 'https://4-d-museum.vercel.app';
+
+/**
+ * The site's public origin: `NEXT_PUBLIC_SITE_URL` when set, the Vercel production domain on Vercel, the local dev
+ * server in development, and the production URL otherwise (a build outside Vercel still writes absolute URLs).
+ */
+export function resolveSiteUrl(env: Record<string, string | undefined> = process.env): string {
+  const explicit = env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (explicit) return explicit.replace(/\/+$/, '');
+  if (env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  return env.NODE_ENV === 'development' ? 'http://localhost:3000' : PRODUCTION_URL;
+}
+
+export const SITE_URL = resolveSiteUrl();
 
 /** The MCP endpoint served by `src/app/api/mcp/route.ts`. */
 export const MCP_URL = `${SITE_URL}/api/mcp`;
+
+export const SITE_NAME = 'Musée 2046';
+
+/** The server's version, reported to MCP clients and in the discovery card. */
+export const MCP_VERSION = '2.0.0';
