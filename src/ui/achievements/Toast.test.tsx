@@ -59,6 +59,15 @@ describe('ToastHost', () => {
     act(() => scrollStore.set({ p: 0.2 }));
   });
 
+  it('stays away while the closing card is open', () => {
+    render(<ToastHost />);
+    act(() => openDialog('ending'));
+    act(() => emit({ type: 'achievement.unlocked', id: 'plan' }));
+    expect(screen.queryByText('Le plan, enfin')).not.toBeInTheDocument();
+    act(() => closeDialog('ending'));
+    expect(screen.getByText('Le plan, enfin')).toBeInTheDocument();
+  });
+
   it('opens the panel when clicked', async () => {
     render(<ToastHost />);
     act(() => emit({ type: 'achievement.unlocked', id: 'plan' }));

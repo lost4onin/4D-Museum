@@ -116,7 +116,7 @@ function Soapstone({ spot, counts, onRate }: Readonly<{ spot: Placed; counts: Ap
 
 const subscribeNone = () => () => {};
 
-/** Orange-soapstone messages by two columns on the left of the road. They appear when the camera comes close. */
+/** Orange-soapstone messages by two columns on the left of the road. They appear when the camera comes close, never over the landing. */
 export function Soapstones() {
   const active = useActiveDialog();
   const traveling = useSyncExternalStore(travelStore.subscribe, () => travelStore.get() !== null, () => false);

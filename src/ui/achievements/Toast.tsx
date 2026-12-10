@@ -57,8 +57,10 @@ function useArrivalHold(): boolean {
 export function ToastHost() {
   const [shown, setShown] = useState<Shown>({ queue: [], current: null, leaving: false });
   // A dialog (the cartel, the map...) has the floor: the toast waits, its timer paused, and comes back after.
-  const held = useArrivalHold();
-  const paused = useActiveDialog() !== null || held;
+  const dialog = useActiveDialog();
+  // The closing card has the floor on its own: no toast over it, they come back when it closes.
+  const held = useArrivalHold() || dialog === 'ending';
+  const paused = dialog !== null || held;
 
   useEffect(() => on('achievement.unlocked', ({ id }) => setShown((s) => ({ ...s, queue: [...s.queue, id] }))), []);
 
