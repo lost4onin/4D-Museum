@@ -1,16 +1,14 @@
 import { EXAMPLE_PROMPTS, commandClients, oneClickClients, stepClients } from '@/mcp/clients';
 import { MCP_PROMPTS, MCP_RESOURCES, MCP_TOOLS } from '@/mcp/meta';
 import { DiamondDivider } from '@/ui/icons';
-import { VisiteHeader } from '@/ui/visite/VisiteHeader';
+import { PageShell } from '@/ui/chrome/PageShell';
 import { CopyButton } from './CopyButton';
 
 /** How an AI visits the museum: one URL to copy, then the fewest steps for each client. `origin` is the site's public origin. */
 export function McpView({ origin }: Readonly<{ origin: string }>) {
   const url = `${origin}/api/mcp`;
   return (
-    <div className="visite">
-      <VisiteHeader />
-      <main id="contenu" className="visite__main">
+    <PageShell>
         <div className="visite__intro">
           <span className="visite__kicker">SERVEUR MCP / POUR LES IA</span>
           <h1 className="visite__title">Brancher une IA au musée</h1>
@@ -160,7 +158,6 @@ export function McpView({ origin }: Readonly<{ origin: string }>) {
             catalogue en JSON.
           </p>
         </section>
-      </main>
-    </div>
+    </PageShell>
   );
 }

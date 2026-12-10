@@ -202,6 +202,31 @@
   outline-offset: 2px;
 }
 
+.site-header__trophy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  margin-left: auto;
+  padding: 0 10px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.site-header__trophy .ach-count {
+  color: inherit;
+}
+
+.site-header__trophy:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .site-header__toggle {
   display: none;
   min-height: 44px;

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { BRAND } from '@/content/brand';
 import { BrandLogo } from '../BrandLogo';
+import { TrophyButton } from '../achievements/TrophyButton';
 import { Icon } from '../icons';
 import { isCurrent, NAV_LINKS } from './links';
 
@@ -14,6 +15,12 @@ export function SiteHeader({ tone = 'light' }: Readonly<{ tone?: 'light' | 'dark
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const toggle = useRef<HTMLButtonElement>(null);
+
+  // The toasts yield to the open menu (see achievements.css).
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-menu-open', open);
+    return () => document.documentElement.removeAttribute('data-menu-open');
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -40,6 +47,7 @@ export function SiteHeader({ tone = 'light' }: Readonly<{ tone?: 'light' | 'dark
               <span className="site-header__sub">Musée 2046</span>
             </span>
           </Link>
+          <TrophyButton className="site-header__trophy" />
           <button
             ref={toggle}
             type="button"
