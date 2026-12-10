@@ -23,15 +23,6 @@
   animation-name: coach-in-hall;
 }
 
-.coach--vitrine {
-  position: absolute;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%);
-  width: max-content;
-  animation-name: coach-in-hall;
-}
-
 .coach__close {
   width: 32px;
   height: 32px;

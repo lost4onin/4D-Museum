@@ -73,7 +73,7 @@ describe('ExhibitPanel', () => {
 
   it('gives the flight a labelled vitrine to land in', () => {
     const { vitrineRef } = renderPanel();
-    expect(screen.getAllByText('Glissez pour la tourner').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Glissez pour la tourner')).toHaveLength(1);
     expect(vitrineRef.current).toBe(screen.getByRole('slider', { name: /dans sa vitrine/ }));
   });
 

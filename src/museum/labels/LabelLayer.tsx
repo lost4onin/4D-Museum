@@ -26,7 +26,7 @@ const coarsePointer = () => typeof window !== 'undefined' && window.matchMedia?.
 
 /** A first guess of a label's size before it is measured. */
 const estimate = (title: string, phone: boolean) => {
-  const w = Math.min(phone ? 200 : 320, 52 + title.length * 7.2);
+  const w = Math.min(phone ? 224 : 320, 52 + title.length * 7.2);
   return { w, h: phone && title.length > 22 ? 48 : 30 };
 };
 

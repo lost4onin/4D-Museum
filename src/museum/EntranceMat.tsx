@@ -11,10 +11,10 @@ import { paintLanding } from './paintLanding';
 
 const MAT_LEN = SCENE.mat.to - SCENE.mat.from;
 
-/** The camera distance (m) over which the page fades out once the walk starts: gone before it reaches the HUD. */
-export const MAT_FADE_M = 0.9;
+/** The walked distance (m) over which the page fades out once the walk starts: gone before it reaches the HUD. */
+export const MAT_FADE_M = 1.2;
 
-/** The page's opacity for the camera's distance along the road: whole until the drop ends, then a quick fade. */
+/** The page's opacity for the camera's distance since the walk began (0 at the drop's end): whole, then a quick fade. */
 export function matOpacity(d: number): number {
   const t = Math.min(1, Math.max(0, d / MAT_FADE_M));
   return 1 - t * t * (3 - 2 * t);
@@ -48,7 +48,8 @@ export function EntranceMat() {
   const mesh = useRef<THREE.Mesh>(null);
 
   useFrame(({ camera }) => {
-    const o = matOpacity(camD(camera));
+    // The walk starts `hinge` metres before the mat: measure the fade from there.
+    const o = matOpacity(camD(camera) + viewportStore.get().hinge);
     if (material.current) material.current.opacity = o;
     if (mesh.current) mesh.current.visible = o > 0.002;
   });

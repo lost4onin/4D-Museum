@@ -18,7 +18,8 @@ import {
 } from '@/lib/easter/soapstone';
 import { emit } from '@/lib/events';
 import { useActiveDialog } from '../flow/dialogs';
-import { viewportStore } from '../stores';
+import { SCENE } from '@/lib/scene/config';
+import { scrollStore, viewportStore } from '../stores';
 import { cameraStore, travelStore } from '../travel/travelStore';
 
 interface Placed extends SoapstoneSpot {
@@ -56,14 +57,16 @@ function Soapstone({ spot, counts, onRate }: Readonly<{ spot: Placed; counts: Ap
       const el = root.current;
       const cam = cameraStore.get();
       if (!el) return;
-      const v = cam ? soapstoneView(spot.world, cam.d, viewportStore.get().f, window.innerWidth, window.innerHeight) : null;
+      // Over the landing page (before the drop ends) there is no road to hang a message on.
+      const walking = scrollStore.get().p >= SCENE.scroll.dropEnd;
+      const v = cam && walking ? soapstoneView(spot.world, cam.d, viewportStore.get().f, window.innerWidth, window.innerHeight) : null;
       el.style.visibility = v ? 'visible' : 'hidden';
       if (!v) return;
       el.style.transform = `translate(${v.x.toFixed(1)}px, ${v.y.toFixed(1)}px)`;
       el.style.opacity = String(v.opacity);
     };
     place();
-    const offs = [cameraStore.subscribe(place), viewportStore.subscribe(place)];
+    const offs = [cameraStore.subscribe(place), viewportStore.subscribe(place), scrollStore.subscribe(place)];
     window.addEventListener('resize', place);
     return () => {
       offs.forEach((off) => off());

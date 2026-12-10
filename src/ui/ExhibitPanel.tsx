@@ -5,8 +5,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject 
 import { sourceLabel } from '@/content/cartels';
 import { EXHIBITS } from '@/content/exhibits';
 import type { Exhibit } from '@/content/types';
-import { CoachMark } from './flow/CoachMarks';
-import { coachCopy, coachSeen, isTouch } from './flow/coach';
+import { coachCopy, isTouch } from './flow/coach';
 import { neighbours } from './flow/neighbours';
 import { useMoreBelow } from './flow/useMoreBelow';
 import { DiamondDivider, Icon } from './icons';
@@ -94,7 +93,6 @@ export function ExhibitPanel({ exhibit, onClose, onTurn, vitrineRef, leaving = f
   const title = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
   const [turnDeg, setTurnDeg] = useState(0);
-  const [coach, setCoach] = useState(() => !coachSeen('drag'));
   const [touch] = useState(isTouch);
   const more = useMoreBelow(dialog);
   useFocusTrap(dialog, onClose);
@@ -149,11 +147,9 @@ export function ExhibitPanel({ exhibit, onClose, onTurn, vitrineRef, leaving = f
                 aria-valuetext={`${turnDeg}°`}
                 className="exhibit-panel__vitrine"
                 onKeyDown={onVitrineKey}
-                onPointerDown={() => setCoach(false)}
               >
                 <VitrineFrame />
               </div>
-              {coach && <CoachMark id="drag" onDone={() => setCoach(false)} className="coach--vitrine" />}
             </div>
             <figcaption>{coachCopy('drag', touch)}</figcaption>
           </figure>

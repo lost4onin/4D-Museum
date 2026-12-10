@@ -60,19 +60,24 @@ export function Landing({ onEnter }: Readonly<{ onEnter: () => void }>) {
           <DiamondDivider />
         </div>
         <p className="landing__story">« Nous revenons de 2046. Nos souvenirs s’effacent : visitez vite. »</p>
-        <button type="button" className="btn-primary landing__enter" onClick={onEnter}>
-          Entrer au musée
-          <Icon name="arrow-down" strokeWidth={2} />
-        </button>
+        <div className="landing__cta-row">
+          <button type="button" className="btn-primary landing__enter" onClick={onEnter}>
+            Entrer au musée
+            <Icon name="arrow-down" strokeWidth={2} />
+          </button>
+          <p className="landing__years" aria-label="de 2006 à 2046">
+            <span aria-hidden="true">2006</span>
+            <svg className="landing__years-arrow" aria-hidden="true" viewBox="0 0 72 20" width="72" height="20" fill="none">
+              <path d="M2 10h66M58 2l10 8-10 8" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span aria-hidden="true">2046</span>
+          </p>
+        </div>
       </div>
 
-      <p className="landing__years" aria-label="de 2006 à 2046">
-        <span aria-hidden="true">2006</span>
-        <svg className="landing__years-arrow" aria-hidden="true" viewBox="0 0 72 20" width="72" height="20" fill="none">
-          <path d="M2 10h66M58 2l10 8-10 8" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        <span aria-hidden="true">2046</span>
-      </p>
+      <span className="landing__crown" aria-hidden="true">
+        <Icon name="crown" size={420} strokeWidth={0.7} color="var(--accent)" />
+      </span>
 
       <div className="landing__qr">
         {BRAND.qrSrc ? (

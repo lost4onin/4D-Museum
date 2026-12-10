@@ -168,7 +168,7 @@
   position: absolute;
   left: calc(104 * var(--s));
   top: calc(150 * var(--s));
-  width: calc(1060 * var(--s));
+  right: var(--edge);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -204,10 +204,38 @@
 }
 
 /* « 2006 → 2046 » as one lockup: navy numerals, deep-gold arrow (3.5:1 on quartz). */
+.landing__cta-row {
+  align-self: stretch;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+}
+
+/* The big crown fills the empty right side of wide screens; the QR card and the years keep the right edge's line. */
+.landing__crown {
+  display: none;
+}
+
+@media (min-width: 1600px) {
+  .landing__crown {
+    display: block;
+    position: absolute;
+    right: calc(160 * var(--s));
+    top: calc(200 * var(--s));
+    width: calc(420 * var(--s));
+    height: calc(420 * var(--s));
+    opacity: 0.2;
+    pointer-events: none;
+  }
+
+  .landing__crown svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+
 .landing__years {
-  position: absolute;
-  right: var(--edge);
-  top: calc(520 * var(--s));
   margin: 0;
   display: flex;
   align-items: center;
@@ -228,7 +256,7 @@
 .landing__qr {
   position: absolute;
   right: var(--edge);
-  top: 112px;
+  bottom: 56px;
   display: flex;
   gap: 14px;
   align-items: center;
@@ -329,8 +357,13 @@
     white-space: nowrap;
   }
 
-  .landing__main {
+  .landing__main,
+  .landing__cta-row {
     display: contents;
+  }
+
+  .landing__crown {
+    display: none;
   }
 
   .landing__event {
@@ -358,7 +391,6 @@
 
   .landing__years {
     order: 3;
-    position: static;
     margin: 14px 0 0;
     font-size: 44px;
   }
