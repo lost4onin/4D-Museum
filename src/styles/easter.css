@@ -16,10 +16,10 @@
 .unmasked--hold { opacity: 1; }
 .unmasked--out { opacity: 1; animation: unmasked-out var(--unmasked-out, 800ms) ease-in forwards; }
 .unmasked__text {
-  font-size: clamp(30px, 6.2vw, 92px);
+  font-size: clamp(26px, 4.8vw, 76px);
   font-weight: 500;
-  letter-spacing: 0.32em;
-  padding-left: 0.32em;
+  letter-spacing: 0.22em;
+  padding-left: 0.22em;
   color: #a31219;
   text-shadow: 0 0 24px rgba(120, 0, 8, 0.55);
   text-align: center;
