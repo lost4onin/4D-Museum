@@ -10,7 +10,7 @@ vi.mock('next/font/google', () => {
     className: name,
     style: { fontFamily: name },
   });
-  return { Grenze_Gotisch: font('grenze'), Inter: font('inter') };
+  return { Grenze_Gotisch: font('grenze'), Inter: font('inter'), Cormorant_Garamond: font('cormorant') };
 });
 
 const renderLayout = () =>
