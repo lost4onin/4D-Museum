@@ -17,6 +17,86 @@
 
 .hud__brand,
 .hud__nav,
+.hud__timeline {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.hud__brand {
+  left: 32px;
+  top: 28px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hud__logo {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-xs);
+  border: 1px dashed rgba(158, 216, 238, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 9px var(--font-mono);
+  color: var(--text-muted);
+}
+
+.hud__team {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hud__name {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.hud__sub {
+  font: 11px var(--font-mono);
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.hud__nav {
+  right: 32px;
+  top: 28px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.hud__btn {
+  font: 14px var(--font-body);
+  color: var(--text);
+  text-decoration: none;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border: 1px solid var(--border-glass);
+  /* Navy glass without a live blur over the scene (cheaper, and it reads over the white floor). */
+  background: rgba(11, 20, 51, 0.78);
+  cursor: pointer;
+}
+
+.hud__btn:hover {
+  background: rgba(11, 20, 51, 0.92);
+}
+
+.hud__btn:focus-visible,
+.museum-map__item:focus-visible,
+.museum-map__close:focus-visible,
+.museum-map__access:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 /* Timeline: a navy-glass pill, the year riding on the knob, a lozenge per work. */
 .hud__timeline {
   left: 50%;
