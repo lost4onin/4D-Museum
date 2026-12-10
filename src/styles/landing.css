@@ -16,6 +16,7 @@
 }
 
 .landing__page {
+  --edge: 56px; /* one column line on the right (and left) for header, QR and years */
   --s: min(calc(100vw / 1440), calc(100vh / 900));
   position: absolute;
   inset: 0;
@@ -33,17 +34,76 @@
 .landing__frame--outer {
   inset: 18px;
   border: 1px solid var(--accent);
+  animation: landing-draw 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .landing__frame--inner {
   inset: 24px;
-  border: 1px solid rgba(255, 165, 31, 0.45);
+  border: 1px solid rgba(255, 165, 31, 0.4);
+  animation: landing-draw 900ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Gentle entrance, once, under 900 ms. The global reduced-motion rule switches it off. */
+@keyframes landing-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.landing__event,
+.landing__title,
+.landing__divider,
+.landing__story,
+.landing__enter,
+.landing__years,
+.landing__qr {
+  animation: landing-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.landing__title {
+  animation-delay: 60ms;
+}
+
+.landing__divider {
+  animation-delay: 160ms;
+}
+
+.landing__story {
+  animation-delay: 220ms;
+}
+
+.landing__enter {
+  animation-delay: 300ms;
+}
+
+.landing__years {
+  animation-delay: 360ms;
+}
+
+.landing__qr {
+  animation-delay: 380ms;
 }
 
 .landing__header {
   position: absolute;
-  left: 56px;
-  right: 56px;
+  left: var(--edge);
+  right: var(--edge);
   top: 40px;
   display: flex;
   justify-content: space-between;
@@ -125,15 +185,11 @@
 }
 
 .landing__title {
-  margin: 0 0 0 -6px;
+  margin: 0 0 0 -4px;
   font-family: var(--font-display);
   font-weight: 400;
   font-size: max(40px, calc(116 * var(--s)));
   line-height: 0.94;
-}
-
-.landing__title-indent {
-  padding-left: calc(92 * var(--s));
 }
 
 .landing__divider {
@@ -147,25 +203,31 @@
   max-width: 470px;
 }
 
+/* « 2006 → 2046 » as one lockup: navy numerals, deep-gold arrow (3.5:1 on quartz). */
 .landing__years {
   position: absolute;
-  right: calc(92 * var(--s));
-  top: calc(468 * var(--s));
+  right: var(--edge);
+  top: calc(520 * var(--s));
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.28em;
   font-family: var(--font-display);
-  font-size: max(48px, calc(150 * var(--s)));
+  font-size: max(48px, calc(112 * var(--s)));
   line-height: 1;
-  color: var(--accent);
-  text-align: right;
+  color: var(--ink);
+  white-space: nowrap;
 }
 
-.landing__years-to {
-  font-size: max(32px, calc(96 * var(--s)));
-  color: var(--ink);
+.landing__years-arrow {
+  width: 0.62em;
+  height: auto;
+  color: var(--accent-deep);
 }
 
 .landing__qr {
   position: absolute;
-  right: 64px;
+  right: var(--edge);
   top: 112px;
   display: flex;
   gap: 14px;
@@ -173,7 +235,8 @@
   padding: 12px;
   border-radius: var(--radius-sm);
   background: #ffffff;
-  border: 1px solid var(--accent);
+  border: 1px solid rgba(255, 165, 31, 0.6);
+  box-shadow: 0 14px 30px -16px rgba(11, 20, 51, 0.35);
 }
 
 .landing__qr-text {
@@ -293,25 +356,11 @@
     display: none;
   }
 
-  .landing__title-indent {
-    padding-left: 0;
-  }
-
   .landing__years {
     order: 3;
     position: static;
-    margin: 8px 0 0;
-    font-size: 64px;
-    text-align: left;
-  }
-
-  .landing__years br {
-    display: none;
-  }
-
-  .landing__years-to {
-    font-size: 64px;
-    color: var(--accent);
+    margin: 14px 0 0;
+    font-size: 44px;
   }
 
   .landing__divider {

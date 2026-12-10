@@ -48,12 +48,13 @@ export function Landing({ onEnter }: Readonly<{ onEnter: () => void }>) {
         <p className="landing__event">
           <Icon name="crown" size={19} strokeWidth={1.5} color="var(--accent)" />
           <span>
-            NUIT DE L’INFO 2026 / 20<sup>e</sup> ÉDITION
+            Nuit de l’Info 2026 · 20<sup>e</sup> édition
           </span>
         </p>
         <h1 className="landing__title">
-          Musée des Réussites <br />
-          <span className="landing__title-indent">de l’Humanité</span>
+          Musée des Réussites{' '}
+          <br />
+          de l’Humanité
         </h1>
         <div className="landing__divider">
           <DiamondDivider />
@@ -66,10 +67,11 @@ export function Landing({ onEnter }: Readonly<{ onEnter: () => void }>) {
       </div>
 
       <p className="landing__years" aria-label="de 2006 à 2046">
-        <span aria-hidden="true">2006</span> <br />
-        <span aria-hidden="true" className="landing__years-to">
-          → 2046
-        </span>
+        <span aria-hidden="true">2006</span>
+        <svg className="landing__years-arrow" aria-hidden="true" viewBox="0 0 72 20" width="72" height="20" fill="none">
+          <path d="M2 10h66M58 2l10 8-10 8" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <span aria-hidden="true">2046</span>
       </p>
 
       <div className="landing__qr">

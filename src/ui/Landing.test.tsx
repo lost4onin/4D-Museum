@@ -8,7 +8,7 @@ describe('Landing', () => {
     render(<Landing onEnter={() => {}} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Musée des Réussites de l’Humanité');
     expect(screen.getByText('« Nous revenons de 2046. Nos souvenirs s’effacent : visitez vite. »')).toBeInTheDocument();
-    expect(screen.getByText(/NUIT DE L’INFO 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Nuit de l’Info 2026/)).toBeInTheDocument();
     expect(screen.getByLabelText('de 2006 à 2046')).toBeInTheDocument();
   });
 
