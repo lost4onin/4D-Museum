@@ -20,7 +20,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const e = EXHIBITS.find((x) => x.id === id);
   const title = e?.title ?? 'Musée 2046';
   const year = e ? yearText(e) : '2006 → 2046';
-  const kicker = e ? (e.future ? 'SOUVENIR DU FUTUR' : (e.domain ?? 'ŒUVRE').toUpperCase()) : 'MUSÉE';
+  let kicker = 'MUSÉE';
+  if (e) kicker = e.future ? 'SOUVENIR DU FUTUR' : (e.domain ?? 'ŒUVRE').toUpperCase();
   return new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', background: NAVY, padding: 36 }}>

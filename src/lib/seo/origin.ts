@@ -9,6 +9,7 @@ export function originFromHeaders(get: (name: string) => string | null | undefin
   const raw = (get('x-forwarded-host') ?? get('host') ?? '').split(',')[0].trim();
   if (!raw || !HOST.test(raw)) return fallback;
   const forwarded = (get('x-forwarded-proto') ?? '').split(',')[0].trim().toLowerCase();
-  const proto = forwarded === 'http' || forwarded === 'https' ? forwarded : LOCAL.test(raw) ? 'http' : 'https';
+  let proto = LOCAL.test(raw) ? 'http' : 'https';
+  if (forwarded === 'http' || forwarded === 'https') proto = forwarded;
   return `${proto}://${raw}`;
 }

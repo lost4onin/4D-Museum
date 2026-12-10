@@ -57,9 +57,9 @@ describe('/api/oeuvres', () => {
 
   it('returns one cartel, or a 404', async () => {
     const id = EXHIBITS[0].id;
-    const ok = await one(new Request('http://x'), { params: Promise.resolve({ id }) });
+    const ok = await one(new Request('https://x'), { params: Promise.resolve({ id }) });
     expect((await ok.json()).id).toBe(id);
-    const missing = await one(new Request('http://x'), { params: Promise.resolve({ id: 'nope' }) });
+    const missing = await one(new Request('https://x'), { params: Promise.resolve({ id: 'nope' }) });
     expect(missing.status).toBe(404);
     expect(generateStaticParams()).toHaveLength(EXHIBITS.length);
   });

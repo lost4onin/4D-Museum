@@ -8,22 +8,24 @@ type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
+function pickNumbers(x: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (isRecord(x)) for (const [id, n] of Object.entries(x)) if (typeof n === 'number') out[id] = n;
+  return out;
+}
+
 /** Keeps only well-formed entries, so a damaged record never breaks the museum. */
 export function parseState(raw: string | null): AchievementState {
   if (!raw) return EMPTY_STATE;
   try {
     const data: unknown = JSON.parse(raw);
     if (!isRecord(data) || data.v !== 1) return EMPTY_STATE;
-    const unlocked: Record<string, number> = {};
+    const unlocked = pickNumbers(data.unlocked);
+    const steps = pickNumbers(data.steps);
     const sets: Record<string, string[]> = {};
-    const steps: Record<string, number> = {};
-    if (isRecord(data.unlocked))
-      for (const [id, at] of Object.entries(data.unlocked)) if (typeof at === 'number') unlocked[id] = at;
     if (isRecord(data.sets))
       for (const [id, list] of Object.entries(data.sets))
         if (Array.isArray(list)) sets[id] = list.filter((x): x is string => typeof x === 'string');
-    if (isRecord(data.steps))
-      for (const [id, n] of Object.entries(data.steps)) if (typeof n === 'number') steps[id] = n;
     return { v: 1, unlocked, sets, steps };
   } catch {
     return EMPTY_STATE;

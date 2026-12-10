@@ -58,7 +58,7 @@ describe('MuseumPage guard', () => {
   });
 
   it('skipping gives the « Visiteur non contrôlé » pass, which reopens the guard', async () => {
-    const user = userWithTimers();
+    userWithTimers();
     render(<MuseumPage />);
     enterHall();
     fireEvent.click(screen.getByRole('button', { name: 'Plus tard' }));
@@ -82,7 +82,7 @@ describe('MuseumPage guard', () => {
       'musee2046.pass',
       JSON.stringify({ kind: 'machine', confidence: 91, number: '2046-0412', issuedAt: new Date().toISOString() }),
     );
-    const user = userWithTimers();
+    userWithTimers();
     render(<MuseumPage />);
     enterHall();
     fireEvent.click(screen.getByRole('button', { name: 'Pass visiteur : Machine suspectée. Rejouer contre le Gardien' }));
@@ -98,7 +98,7 @@ describe('MuseumPage guard', () => {
   });
 
   it('shows the scroll coach mark after the guard has closed, never over it', async () => {
-    const user = userWithTimers();
+    userWithTimers();
     render(<MuseumPage />);
     enterHall();
     expect(screen.queryByText('Défilez pour avancer')).toBeNull();

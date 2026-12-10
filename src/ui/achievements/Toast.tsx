@@ -25,13 +25,11 @@ export function ToastHost() {
 
   useEffect(() => on('achievement.unlocked', ({ id }) => setShown((s) => ({ ...s, queue: [...s.queue, id] }))), []);
 
-  // Next in line.
-  useEffect(() => {
-    if (shown.current === null && shown.queue.length > 0) {
-      const [next, ...rest] = shown.queue;
-      setShown({ queue: rest, current: next, leaving: false });
-    }
-  }, [shown]);
+  // Next in line (adjusted during render, not in an effect).
+  if (shown.current === null && shown.queue.length > 0) {
+    const [next, ...rest] = shown.queue;
+    setShown({ queue: rest, current: next, leaving: false });
+  }
 
   // Leave after a while, then clear.
   useEffect(() => {

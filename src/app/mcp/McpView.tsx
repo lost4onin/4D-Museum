@@ -156,7 +156,7 @@ export function McpView({ origin }: Readonly<{ origin: string }>) {
           </h2>
           <p className="visite__summary">
             Le résumé du musée est dans <a href="/llms.txt">/llms.txt</a>, les cartels complets dans <a href="/llms-full.txt">/llms-full.txt</a>, la carte
-            du serveur dans <a href="/.well-known/mcp.json">/.well-known/mcp.json</a>. Sans MCP, <a href="/api/oeuvres">/api/oeuvres</a> renvoie le
+            du serveur dans <a href="/.well-known/mcp.json">/.well-known/mcp.json</a>. Sans MCP, <a href="/api/oeuvres" target="_blank" rel="noreferrer">/api/oeuvres</a> renvoie le
             catalogue en JSON.
           </p>
         </section>

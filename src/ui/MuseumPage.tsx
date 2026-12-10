@@ -25,7 +25,7 @@ import { CoachMarks } from './flow/CoachMarks';
 import { closeDialog, openDialog, useActiveDialog } from './flow/dialogs';
 import { MuseumMap } from './MuseumMap';
 import { Onboarding } from './Onboarding';
-import { clearVisited, trackVisits, visitedStore } from './visited';
+import { clearVisited, trackVisits } from './visited';
 import { dispatchFlight, flightStore, reducedMotion, scrollStore, spinStore, useStore, viewportStore } from './stores';
 import { useVitrineDrag } from './useVitrineDrag';
 import { TravelLayer } from './travel/TravelLayer';

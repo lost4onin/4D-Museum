@@ -52,16 +52,14 @@ export function CoachMarks({ enabled }: Readonly<{ enabled: boolean }>) {
     else if (up && !coachSeen('click')) wanted = 'click';
   }
 
-  useEffect(() => {
-    if (shown === null && wanted) setShown(wanted);
-    // Moving on dismisses the scroll hint: the visitor has understood.
-    if (shown === 'scroll' && p > SCENE.scroll.dropEnd + 0.05) setShown(null);
-    if (shown === 'click' && !up) setShown(null);
-  }, [shown, wanted, p, up]);
-
-  useEffect(() => {
-    if (dialog !== null) setShown(null);
-  }, [dialog]);
+  // Derived from the scroll, the dialogs and what was seen; adjusted during render rather than in an effect.
+  // Moving on dismisses the scroll hint (the visitor has understood); a dialog dismisses any hint.
+  let next = shown;
+  if (next === null && wanted) next = wanted;
+  if (next === 'scroll' && p > SCENE.scroll.dropEnd + 0.05) next = null;
+  if (next === 'click' && !up) next = null;
+  if (dialog !== null) next = null;
+  if (next !== shown) setShown(next);
 
   if (!shown) return null;
   return <CoachMark id={shown} onDone={done} className="coach--hall" />;
