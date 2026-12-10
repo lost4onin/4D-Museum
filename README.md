@@ -117,6 +117,7 @@ Le musée sert aussi les IA : un serveur MCP (Streamable HTTP) sur **`/api/mcp`*
 | `list_exhibits` | Liste les œuvres dans l'ordre du temps, avec un filtre par années (`fromYear`, `toYear`) ou les seuls souvenirs du futur (`futureOnly`) |
 | `get_exhibit` | Renvoie le cartel complet d'une œuvre : année, lieu, personnes, histoire, pourquoi elle compte, sources |
 | `analyze_text` | Passe un texte au Détecteur de vérité |
+| `guard_start`, `guard_answer` | L'interrogatoire du Gardien pour une IA : question, jeton, puis verdict avec indices |
 
 - Les descriptions des outils sont bilingues (français et anglais).
 - Les entrées sont validées par zod.

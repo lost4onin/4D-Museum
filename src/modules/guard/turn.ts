@@ -1,13 +1,13 @@
 import type { ChatJSON } from '@/lib/llm';
 import { canaryFor, canaryLine, leaks } from '@/server/security';
 import { filterClosings, filterClues, filterReply, INJECTION_MOCKS, LEAK_REFUSAL, type FilterContext } from './filters';
-import { buildTurnPrompt, PROMPT_CANARY_NAME, SYSTEM_PROMPT } from './prompt';
+import { buildTurnPrompt, MCP_ADDENDUM, PROMPT_CANARY_NAME, SYSTEM_PROMPT } from './prompt';
 import { MAX_ANSWERS, MIN_ANSWERS, nextTactic, type Rand, type Tactic } from './questions';
 import { JudgeSchema, type Judge } from './schema';
 import { boundLlm, combineScores, isDecisive, normaliseSuspicion, signalScore, smoothSuspicion } from './score';
 import { analyzeAnswer, type ForgeryReason } from './signals';
 import { buildVerdict, signalClues } from './verdict';
-import type { GuardMode, Hit, TacticId, Turn, Verdict } from './types';
+import type { GuardChannel, GuardMode, Hit, TacticId, Turn, Verdict } from './types';
 
 /** Said once, in character, when the guard carries on without the LLM. */
 export const FALLBACK_NOTICE =
@@ -87,15 +87,16 @@ export function dropEcho(reply: string, answer: string): string {
 }
 
 /** The system prompt with its canary line. */
-export function judgeSystemPrompt(): string {
-  return `${SYSTEM_PROMPT}\n${canaryLine(canaryFor(PROMPT_CANARY_NAME))}`;
+export function judgeSystemPrompt(channel?: GuardChannel): string {
+  const base = channel === 'mcp' ? `${SYSTEM_PROMPT}\n\n${MCP_ADDENDUM}` : SYSTEM_PROMPT;
+  return `${base}\n${canaryLine(canaryFor(PROMPT_CANARY_NAME))}`;
 }
 
-async function askJudge(chat: ChatJSON | null, prompt: string, wantClosings: boolean): Promise<Judge | null> {
+async function askJudge(chat: ChatJSON | null, prompt: string, wantClosings: boolean, channel?: GuardChannel): Promise<Judge | null> {
   if (!chat) return null;
   try {
     return await chat({
-      system: judgeSystemPrompt(),
+      system: judgeSystemPrompt(channel),
       messages: [{ role: 'user', content: prompt }],
       schema: JudgeSchema,
       temperature: JUDGE_TEMPERATURE,
@@ -119,6 +120,8 @@ export interface GameState {
   forged: readonly (readonly ForgeryReason[])[];
   /** The fallback notice was already said in this game. */
   fallbackAnnounced: boolean;
+  /** `mcp` when an AI client plays: no browser measurements exist. */
+  channel?: GuardChannel;
 }
 
 export interface TurnResult {
@@ -172,13 +175,13 @@ export async function playTurn(state: GameState, chat: ChatJSON | null, rand: Ra
   const visitors = state.history.filter((t) => t.role === 'visitor');
   const answers = visitors.length;
   const forgedAt = state.forged.flatMap((r, i) => (r.length > 0 ? [i + 1] : []));
-  const hitsPerAnswer = visitors.map((v, i) => analyzeAnswer(v.text, v.signals, state.tactics[i], state.forged[i] ?? []));
+  const hitsPerAnswer = visitors.map((v, i) => analyzeAnswer(v.text, v.signals, state.tactics[i], state.forged[i] ?? [], state.channel !== 'mcp'));
   const injected = hitsPerAnswer.map((hits) => hits.some((h) => h.id === 'injection'));
   const next = nextTactic(answers, state.tactics.map((tactic) => ({ role: 'guard', text: '', tactic })), rand);
   const wantClosings = answers >= MIN_ANSWERS;
 
-  const prompt = buildTurnPrompt({ history: state.history, hitsPerAnswer, next, wantClosings, forged: forgedAt });
-  const judge = await askJudge(chat, prompt, wantClosings);
+  const prompt = buildTurnPrompt({ history: state.history, hitsPerAnswer, next, wantClosings, forged: forgedAt, channel: state.channel });
+  const judge = await askJudge(chat, prompt, wantClosings, state.channel);
   const mode: GuardMode = judge ? 'llm' : 'fallback';
   const reading = judge ? normaliseSuspicion(judge.suspicion) : null;
   const readings = [...state.readings.slice(0, answers - 1), reading];

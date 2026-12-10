@@ -4,6 +4,7 @@ import { EXHIBITS } from '@/content/exhibits';
 import { orderedWorks, workDetail, workEntry } from '@/lib/seo/catalogue';
 import { type RequestPrivacy, readPrivacy, recordMcpCall } from '@/server/telemetry';
 import { getExhibit, getExhibitInput, getExhibitOutput, listExhibits, listExhibitsInput, listExhibitsOutput } from './exhibits';
+import { guardAnswerInput, guardAnswerTool, guardOutput, guardStartInput, guardStartTool } from './guard';
 import { MCP_INSTRUCTIONS } from './meta';
 import { analyzeTextInput, analyzeTextTool } from './truth';
 
@@ -20,7 +21,7 @@ interface Client {
 }
 
 /** Wraps a tool so each call is recorded (names and sizes of arguments only, never the text) without ever failing the call. */
-function recorded<A, R extends CallToolResult>(server: McpServer, tool: string, run: (args: A, privacy: RequestPrivacy | null) => R | Promise<R>) {
+function recorded<A, R extends CallToolResult>(server: McpServer, tool: string, run: (args: A, privacy: RequestPrivacy | null, request?: Request) => R | Promise<R>) {
   return async (args: A, ctx?: CallContext): Promise<R> => {
     const started = Date.now();
     const request = ctx?.http?.req;
@@ -32,7 +33,7 @@ function recorded<A, R extends CallToolResult>(server: McpServer, tool: string, 
     }
     let ok = false;
     try {
-      const result = await run(args, privacy);
+      const result = await run(args, privacy, request);
       ok = !result.isError;
       return result;
     } finally {
@@ -95,6 +96,38 @@ export function registerMuseumTools(server: McpServer) {
       annotations: { title: 'Détecteur de vérité', readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
     recorded(server, 'analyze_text', (args, privacy) => analyzeTextTool(args, privacy ?? undefined)),
+  );
+
+  server.registerTool(
+    'guard_start',
+    {
+      title: 'Affronter le Gardien / Face the guard',
+      description:
+        'Ouvre l’interrogatoire du Gardien du musée (« To IA or not to BE ») : il doit deviner si son interlocuteur est un humain ou une IA. Renvoie sa première question et un jeton à renvoyer avec guard_answer. ' +
+        'Comptez 5 à 8 réponses courtes. Sur MCP il n’y a aucune mesure de navigateur, et le Gardien le sait. Chaque appel démarre une nouvelle partie. ' +
+        'Starts the museum guard’s interrogation (“To IA or not to BE”): it must guess whether you are a human or an AI. Returns its first question and a token to send back with guard_answer. ' +
+        'Expect 5 to 8 short answers. Over MCP there are no browser measurements, and the guard knows it. Each call starts a new game.',
+      inputSchema: guardStartInput,
+      outputSchema: guardOutput,
+      annotations: { title: 'Affronter le Gardien', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    recorded(server, 'guard_start', (_args, _privacy, request) => guardStartTool(request)),
+  );
+
+  server.registerTool(
+    'guard_answer',
+    {
+      title: 'Répondre au Gardien / Answer the guard',
+      description:
+        'Répond à la dernière question du Gardien avec le jeton reçu (de guard_start ou de sa réplique précédente, inchangé) et une réponse courte, avec vos propres mots. ' +
+        'Renvoie sa réplique et un nouveau jeton ; à la fin (done: true), le verdict (humain, machine ou indécis), sa confiance et les indices. Une question ne se rejoue pas plus de trois fois. ' +
+        'Answers the guard’s last question with the token you received (from guard_start or its previous reply, unchanged) and a short answer in your own words. ' +
+        'Returns its reply and a new token; at the end (done: true), the verdict (human, machine or unknown), its confidence and the clues. A question cannot be retried more than three times.',
+      inputSchema: guardAnswerInput,
+      outputSchema: guardOutput,
+      annotations: { title: 'Répondre au Gardien', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    recorded(server, 'guard_answer', (args, privacy, request) => guardAnswerTool(args, privacy, request)),
   );
 }
 

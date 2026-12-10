@@ -233,8 +233,10 @@ export function analyzeAnswer(
   signals: BehaviourSignals | undefined,
   tactic?: TacticId,
   forged: readonly ForgeryReason[] = [],
+  browser = true,
 ): Hit[] {
-  const behaviour = forged.length > 0 ? [FORGED_HIT] : behaviourHits(signals, tactic);
+  // Over MCP there is no browser: the missing measurements say nothing about the visitor.
+  const behaviour = forged.length > 0 ? [FORGED_HIT] : browser ? behaviourHits(signals, tactic) : [];
   const texts = textHits(text, tactic);
   const injected = texts.some((h) => h.id === 'injection');
   return [...behaviour, ...(injected ? texts.filter((h) => h.side === 'machine') : texts)];

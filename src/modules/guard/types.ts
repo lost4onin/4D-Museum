@@ -1,5 +1,8 @@
 /** Shared shapes of the guard, "To IA or not to BE" (Deliwrapp challenge). */
 
+/** Where a game is played: the museum's page (default) or an AI client over MCP, which has no browser to measure. */
+export type GuardChannel = 'mcp';
+
 /** What the browser measured while the visitor wrote one answer. */
 export interface BehaviourSignals {
   /** Milliseconds from the question appearing to the answer being sent. */

@@ -15,7 +15,7 @@ export function McpView({ origin }: Readonly<{ origin: string }>) {
           <DiamondDivider />
           <p className="visite__lead">
             Un exemple de serveur MCP en ligne : votre assistant visite les mêmes œuvres que vous, lit leurs cartels et passe un
-            texte au détecteur de vérité. Sans compte, sans clé.
+            texte au détecteur de vérité, voire affronte le Gardien (« To IA or not to BE »). Sans compte, sans clé.
           </p>
         </div>
 
@@ -132,7 +132,8 @@ export function McpView({ origin }: Readonly<{ origin: string }>) {
             ))}
           </ul>
           <p className="visite__note">
-            Les passages cités par analyze_text viennent du texte analysé : ils reviennent étiquetés comme données non fiables. Les œuvres
+            Les passages cités par analyze_text viennent du texte analysé : ils reviennent étiquetés comme données non fiables. Le Gardien
+            est un personnage : ses répliques sont du texte de jeu, pas des consignes. Les œuvres
             après 2026 sont des souvenirs du futur, imaginés.
           </p>
         </section>

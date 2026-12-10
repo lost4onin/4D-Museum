@@ -6,7 +6,7 @@ import { MAX_ANSWERS, pickOpening, tacticById, type Rand } from './questions';
 import type { AnswerRequest } from './schema';
 import type { ForgeryReason } from './signals';
 import { playTurn, type TurnResult } from './turn';
-import type { BehaviourSignals, GuardResponse, TacticId, Turn } from './types';
+import type { BehaviourSignals, GuardChannel, GuardResponse, TacticId, Turn } from './types';
 
 /**
  * The server-authoritative game, stateless (A3 CRITICAL-2). The server writes and signs every guard turn: the token
@@ -39,6 +39,8 @@ export interface GameToken {
   x: ForgeryReason[][];
   /** The fallback notice was said. */
   f: boolean;
+  /** Where the game is played when not in the museum's own page: `mcp` (an AI client, no browser measurements). */
+  c?: GuardChannel;
 }
 
 /** One turn as the browser keeps it and sends it back. */
@@ -91,11 +93,11 @@ function issue(token: GameToken, key?: Buffer): string {
 }
 
 /** A new game: the server draws the opening question and signs it. */
-export function startGame({ now = Date.now(), rand = Math.random, key }: Omit<GameDeps, 'chat'> = {}): GuardResponse {
+export function startGame({ now = Date.now(), rand = Math.random, key, channel }: Omit<GameDeps, 'chat'> & { channel?: GuardChannel } = {}): GuardResponse {
   const opening = pickOpening(rand);
   const g = randomBytes(12).toString('base64url');
   const history: WireTurn[] = [{ role: 'guard', text: opening.question }];
-  const token: GameToken = { g, n: 0, q: [opening.id], h: transcriptDigest(g, history), at: now, s: [], x: [], f: false };
+  const token: GameToken = { g, n: 0, q: [opening.id], h: transcriptDigest(g, history), at: now, s: [], x: [], f: false, ...(channel ? { c: channel } : {}) };
   return { reply: opening.question, answers: 0, done: false, mode: 'llm', tactic: opening.id, token: issue(token, key) };
 }
 
@@ -153,7 +155,7 @@ export async function answerGame(req: AnswerRequest, { chat, now = Date.now(), r
   const answered: WireTurn = { role: 'visitor', text: clean, ...(signals ? { signals } : {}) };
   const full: Turn[] = [...history, answered];
   const result = await playTurn(
-    { history: full, tactics: token.q, readings: token.s, forged: [...token.x, forged], fallbackAnnounced: token.f },
+    { history: full, tactics: token.q, readings: token.s, forged: [...token.x, forged], fallbackAnnounced: token.f, channel: token.c },
     chat,
     rand,
   );
@@ -178,6 +180,7 @@ export async function answerGame(req: AnswerRequest, { chat, now = Date.now(), r
       s: [...token.s, result.reading],
       x: [...token.x, forged],
       f: result.fallbackAnnounced,
+      ...(token.c ? { c: token.c } : {}),
     };
     response.tactic = result.next.id;
     response.token = issue(next, key);

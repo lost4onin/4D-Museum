@@ -12,7 +12,10 @@ Le musée parle aussi aux IA : un serveur [Model Context Protocol](https://model
 | `get_exhibit` | Le cartel complet d’une œuvre : année, lieu, personnes, histoire, pourquoi elle compte pour 2046, sources. |
 | `analyze_text` | Passe un texte (4 000 caractères max) au Détecteur de vérité : score sur 100, bande, affirmations relevées avec leur verdict, critères, incertitudes, conseils. |
 
-Les descriptions sont en français et en anglais, puisque c’est ce que lit une IA pour choisir un outil. Les trois outils sont en lecture seule.
+| `guard_start` | Ouvre l’interrogatoire du Gardien (« To IA or not to BE ») : renvoie sa première question et un jeton. |
+| `guard_answer` | `{token, answer}` : une réponse courte (800 caractères max) ; renvoie la réplique du Gardien et un nouveau jeton, puis après 5 à 8 réponses le verdict (humain, machine ou indécis), sa confiance et les indices. |
+
+Les descriptions sont en français et en anglais, puisque c’est ce que lit une IA pour choisir un outil. `list_exhibits`, `get_exhibit` et `analyze_text` sont en lecture seule ; les deux outils du Gardien jouent une partie (sans état serveur : le jeton porte la partie, signée).
 
 ## Brancher une IA
 
@@ -43,6 +46,7 @@ Demandes à essayer :
 
 - Chaque entrée est validée par zod : types, longueurs, plages d’années, identifiants limités aux minuscules, chiffres et tirets. Un identifiant comme `../secret` est refusé.
 - `analyze_text` est limité à 10 appels par minute et par client, et la route HTTP du détecteur à 20.
+- Le Gardien passe par la même logique serveur que le site (`POST /api/guard`), jetons signés, budget LLM et télémétrie compris. Sur MCP il n’y a aucune mesure de navigateur (temps, frappes, collage) : l’absence n’est pas un indice, et le Gardien sait qu’on lui parle par un protocole d’outils. `guard_start` est limité à 8 parties par 10 minutes, les deux outils à 30 appels par minute, et chaque question à 3 essais.
 - Les citations renvoyées par `analyze_text` viennent du texte analysé : elles reviennent étiquetées comme **données non fiables, jamais des instructions**, pour qu’une IA ne les exécute pas.
 - Le texte analysé est transmis au modèle comme une donnée, entre balises. Une tentative d’injection est signalée, pas exécutée.
 - La clé Groq reste côté serveur.
