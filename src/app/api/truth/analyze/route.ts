@@ -1,13 +1,17 @@
 import { z } from 'zod';
-import { chatJSON, type ChatJSON } from '@/lib/llm';
-import { analyzeText, MAX_TEXT_LENGTH } from '@/modules/truth-lens';
+import { findDemo } from '@/content/truthDemos';
+import { chatJSONWithMeta, type ChatJSON } from '@/lib/llm';
+import { analyzeText, MAX_TEXT_LENGTH, summarizeResult, type AnalysisResult } from '@/modules/truth-lens';
 import { json, jsonError, tooMany } from '@/server/http';
 import { clientKey, createLimiter, guardRequest, installLLMGate, sanitizeText } from '@/server/security';
+import { readPrivacy, recordDetectorRun } from '@/server/telemetry';
 
 /**
- * POST /api/truth/analyze { text } → AnalysisResult & { analysedText }. Rules always; the LLM when the key is set,
- * the budget allows it and it answers. The text is sanitised first (NFKC, invisible characters out, whitespace
- * collapsed); offsets in the result refer to `analysedText`, which the client should display.
+ * POST /api/truth/analyze { text, example? } → AnalysisResult (with `analysedText`). Rules always; the LLM when the
+ * key is set, the budget allows it and it answers. The text is sanitised first (NFKC, invisible characters out,
+ * whitespace collapsed); offsets in the result refer to `analysedText`, which the client displays.
+ * The site's examples go through the same engine; their LLM result is kept for the life of the instance.
+ * Every analysis is recorded after the response (text scrubbed, or dropped when the visitor objected).
  */
 
 export const maxDuration = 30;
@@ -19,7 +23,7 @@ installLLMGate();
 const limiter = createLimiter({ name: 'detector', limit: 20, windowMs: 60_000 });
 
 /** Raw text may carry invisible padding; the limit applies to what is left after sanitising. */
-const BodySchema = z.object({ text: z.string().max(MAX_TEXT_LENGTH * 2) });
+const BodySchema = z.object({ text: z.string().max(MAX_TEXT_LENGTH * 2), example: z.string().max(40).optional() });
 
 export async function POST(request: Request) {
   const limit = await limiter.check(clientKey(request));
@@ -30,18 +34,42 @@ export async function POST(request: Request) {
 
   const parsed = BodySchema.safeParse(guarded.body);
   if (!parsed.success) return jsonError('invalid', LENGTH_ERROR);
-  const text = sanitizeText(parsed.data.text, { maxLength: MAX_TEXT_LENGTH + 1 });
+  const text = sanitizeText(parsed.data.text, { maxLength: MAX_TEXT_LENGTH + 1 }).trim();
   if (!text || Array.from(text).length > MAX_TEXT_LENGTH) return jsonError('invalid', LENGTH_ERROR);
+  const demo = findDemo(parsed.data.example, text);
 
-  const deadlineAt = Date.now() + LLM_DEADLINE_MS;
-  const chat: ChatJSON | null = process.env.GROQ_API_KEY ? (o) => chatJSON({ ...o, task: o.task ?? 'detector', deadlineAt }) : null;
+  const privacy = readPrivacy(request);
+  const started = Date.now();
+  const deadlineAt = started + LLM_DEADLINE_MS;
+  let model: string | null = null;
+  const chat: ChatJSON | null = process.env.GROQ_API_KEY
+    ? async (o) => {
+        const { data, meta } = await chatJSONWithMeta({ ...o, task: o.task ?? 'detector', deadlineAt });
+        model = meta.model;
+        return data;
+      }
+    : null;
+
+  let result: AnalysisResult;
   try {
-    return json({ ...(await analyzeText(text, chat)), analysedText: text });
+    result = await analyzeText(text, chat, { pin: Boolean(demo) });
   } catch {
     try {
-      return json({ ...(await analyzeText(text, null)), analysedText: text });
+      result = await analyzeText(text, null);
     } catch {
       return jsonError('internal');
     }
   }
+  recordDetectorRun(privacy, {
+    source: 'web',
+    text,
+    score: result.score,
+    band: result.band,
+    confidence: result.confidence,
+    llmUsed: result.llmUsed,
+    summary: summarizeResult(result, demo?.id ?? null),
+    model,
+    latencyMs: Date.now() - started,
+  });
+  return json({ ...result, analysedText: text });
 }

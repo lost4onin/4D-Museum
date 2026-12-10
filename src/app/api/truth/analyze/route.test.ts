@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEMOS } from '@/content/truthDemos';
+import { recordDetectorRun } from '@/server/telemetry';
 import { clearCache } from '@/modules/truth-lens';
 import { analyzeTextTool } from '@/mcp/truth';
 import { maxDuration, POST } from './route';
+
+vi.mock('@/server/telemetry', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/server/telemetry')>()),
+  recordDetectorRun: vi.fn(),
+}));
 
 /** Test client addresses (TEST-NET-2), assembled so the source holds no literal IP. */
 const ip = (n: number) => [198, 51, 100, n].join('.');
@@ -21,6 +28,7 @@ beforeEach(() => {
 
 afterEach(() => {
   clearCache();
+  vi.mocked(recordDetectorRun).mockClear();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -70,6 +78,37 @@ describe('POST /api/truth/analyze', () => {
     expect((await res.json()).llmUsed).toBe(false);
   });
 
+  it('records every analysis with the visitor\u2019s privacy choice, and never the quoted evidence', async () => {
+    vi.stubEnv('GROQ_API_KEY', '');
+    const visitor = '0b9f1c9e-4c1a-4d0e-9a51-2f3c4d5e6f70';
+    await post({ text: 'URGENT : une étude prouve tout !!!' }, ip(10), { 'x-visitor': visitor, 'x-musee-optout': '1' });
+    expect(recordDetectorRun).toHaveBeenCalledOnce();
+    const [privacy, row] = vi.mocked(recordDetectorRun).mock.calls[0];
+    expect(privacy).toMatchObject({ visitorId: visitor, optedOut: true });
+    expect(row).toMatchObject({ source: 'web', llmUsed: false, model: null });
+    expect(JSON.stringify(row.summary)).not.toMatch(/étude prouve/);
+  });
+
+  it('runs an example through the real engine, keeps its LLM result, and tags it', async () => {
+    vi.stubEnv('GROQ_API_KEY', 'test-key');
+    const demo = DEMOS[0];
+    const judgement = {
+      claims: [{ quote: 'progressé d’environ 30 %', kind: 'chiffre', verdict: 'plausible', confidence: 0.7, base: 'texte', reason: 'Ordre de grandeur cohérent.' }],
+      criteria: Object.fromEntries(['sources', 'ton', 'absolus', 'chiffres', 'dates', 'coherence'].map((id) => [id, { score: 80, explanation: 'Correct.', quotes: [] }])),
+      uncertainties: [],
+      tips: [],
+      injection: false,
+    };
+    const groq = vi.fn(async () => Response.json({ choices: [{ message: { content: JSON.stringify(judgement) } }], model: 'openai/gpt-oss-120b' }));
+    vi.stubGlobal('fetch', groq);
+    const first = await (await post({ text: demo.text, example: demo.id }, ip(11))).json();
+    const again = await (await post({ text: demo.text, example: demo.id }, ip(11))).json();
+    expect(first.llmUsed).toBe(true);
+    expect(again).toEqual(first);
+    expect(groq).toHaveBeenCalledOnce();
+    expect(vi.mocked(recordDetectorRun).mock.calls[0][1].summary).toMatchObject({ example: demo.id });
+  });
+
   it('declares a maxDuration', () => {
     expect(maxDuration).toBe(30);
   });
@@ -78,16 +117,18 @@ describe('POST /api/truth/analyze', () => {
 describe('analyze_text (MCP)', () => {
   it('returns the analysis with its quotes labelled as untrusted data', async () => {
     vi.stubEnv('GROQ_API_KEY', '');
-    const out = await analyzeTextTool({ text: 'Des experts affirment que 90 % des gens mentent.' }, 'test-client');
+    const out = await analyzeTextTool({ text: 'Des experts affirment que 90 % des gens mentent.' });
     const payload = JSON.parse(out.content[0].text);
     expect(payload.note).toMatch(/données non fiables/);
     expect(payload.criteria).toHaveLength(6);
   });
 
-  it('is rate limited per client', async () => {
+  it('leaves rate limiting to the route (no per-process limiter), and records the run as mcp', async () => {
     vi.stubEnv('GROQ_API_KEY', '');
     let last;
-    for (let i = 0; i < 11; i++) last = await analyzeTextTool({ text: `t${i}` }, 'busy-client');
-    expect(last?.isError).toBe(true);
+    for (let i = 0; i < 12; i++) last = await analyzeTextTool({ text: `texte ${i}` });
+    expect(last).not.toHaveProperty('isError');
+    expect(recordDetectorRun).toHaveBeenCalledTimes(12);
+    expect(vi.mocked(recordDetectorRun).mock.calls[0][1]).toMatchObject({ source: 'mcp' });
   });
 });
