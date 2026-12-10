@@ -1,5 +1,6 @@
 import type { AnalysisResult, Band, Claim, ClaimVerdict, Criterion, Evidence } from './contract';
-import type { Judgement } from './judge';
+import { claimsLookup, frenchTypography, looksEnglish } from './french';
+import { UNSOURCED_CONFIDENCE, type Judgement } from './judge';
 import { INJECTION, textFlags, type TextFlags } from './rules';
 import { clamp, dedupe, locate, matches } from './text';
 
@@ -13,12 +14,15 @@ export const FACTS_WEIGHT = 0.35;
 export const MAX_QUOTE = 160;
 
 /** Score caps of the decision rules: a fact-checker does not average away a false claim. */
-export const CAP = { false: 30, doubt: 55, unsourced: 59 } as const;
+export const CAP = { false: 30, doubt: 55, injection: 55, unsourced: 59 } as const;
+
+/** Rules alone can't check a fact: their confidence never goes above this. */
+export const RULES_ONLY_CONFIDENCE = 0.6;
 
 export const METHOD_LLM =
-  'chaque affirmation est relevée puis confrontée aux connaissances établies (plausibilité des faits, 35 %), et six critères de forme sont notés par des règles fixes et par une IA ; le score est leur somme pondérée, plafonnée quand une affirmation est fausse ou que rien n’est sourcé. Le texte collé est traité comme une donnée, jamais comme une instruction.';
+  'chaque affirmation est relevée puis jugée sur sa plausibilité et sur ce qui permet de la vérifier (35 % du score) ; six critères de forme sont notés par des règles fixes et par une IA. Le détecteur ne consulte aucune base de données : il raisonne sur les connaissances largement documentées. Le texte collé est traité comme une donnée, jamais comme une instruction.';
 export const METHOD_RULES =
-  'six critères de forme notés par des règles fixes (l’IA n’a pas répondu : les faits eux-mêmes ne sont pas vérifiés) ; le score est leur somme pondérée, plafonnée par des règles de décision. Le texte collé est traité comme une donnée, jamais comme une instruction.';
+  'six critères de forme notés par des règles fixes (l’IA n’a pas répondu : les faits eux-mêmes ne sont pas jugés) ; le score est leur somme pondérée, plafonnée par des règles de décision. Le texte collé est traité comme une donnée, jamais comme une instruction.';
 
 const VERDICT_SCORE: Record<ClaimVerdict, number> = { etabli: 95, plausible: 75, inverifiable: 50, douteux: 25, faux: 5 };
 
@@ -43,6 +47,9 @@ export function bandOf(score: number, confidence: number): Band {
 export const weightedScore = (criteria: Criterion[]) => Math.round(criteria.reduce((s, c) => s + c.weight * c.score, 0));
 
 const isFactual = (c: Claim) => c.kind === 'fait' || c.kind === 'chiffre';
+
+/** A verdict the judge tied to documented knowledge with confidence: the only kind that may decide on its own. */
+const isSourced = (c: Claim) => (c.verdict === 'etabli' || c.verdict === 'faux') && c.confidence > UNSOURCED_CONFIDENCE;
 
 /** The LLM's claims located in the text; a claim whose quote is not really there is dropped. */
 export function locateClaims(text: string, judgement: Judgement | null): Claim[] {
@@ -80,11 +87,12 @@ export function mergeCriteria(text: string, rules: Criterion[], judgement: Judge
     const quoted = j.quotes
       .map((q) => locate(text, q))
       .filter((e): e is Evidence => e !== null && e.end - e.start <= MAX_QUOTE);
+    const usable = !looksEnglish(j.explanation) && !claimsLookup(j.explanation);
     return {
       ...r,
       weight: Math.round(r.weight * (1 - FACTS_WEIGHT) * 1000) / 1000,
       score: Math.round((1 - LLM_SHARE) * r.score + LLM_SHARE * j.score),
-      explanation: j.explanation,
+      explanation: usable ? j.explanation : r.explanation,
       evidence: dedupe([...r.evidence, ...quoted]),
     };
   });
@@ -95,31 +103,40 @@ export type Decision = { score: number; band: Band; confidence: number; notes: s
 /**
  * The explicit decision rules applied after the weighted sum, in order:
  * 1. Only opinions or predictions: nothing to check, « incertain ».
- * 2. A factual claim judged false with confidence ≥ 0.7 (or, without the LLM, two red flags such as a health miracle and
- *    a conspiracy): capped at 30, « trompeur ».
+ * 2. A factual claim judged false with confidence ≥ 0.7 (or, without the LLM, a cure for a serious disease, or two
+ *    red flags such as a miracle and a conspiracy): capped at 30, « trompeur ».
  * 3. A false claim judged with less confidence, or a doubtful one: capped at 55.
- * 4. « Fiable » needs a named source, or every fact established with confidence ≥ 0.8: otherwise capped at 59.
+ * 4. Instructions aimed at the detector: capped at 55, confidence at most 60 %.
+ * 5. « Fiable » needs a named source, or every fact established with confidence ≥ 0.8: otherwise capped at 59.
  */
-export function decide(score: number, confidence: number, claims: Claim[], flags: TextFlags, llmUsed: boolean): Decision {
+export function decide(score: number, confidence: number, claims: Claim[], flags: TextFlags, llmUsed: boolean, injected = false): Decision {
   const notes: string[] = [];
   const factual = claims.filter(isFactual);
   let capped = score;
   let conf = confidence;
 
   const opinionOnly = llmUsed ? claims.length > 0 && factual.length === 0 : (flags.opinion || flags.prediction) && !flags.namedSource && flags.redFlagKinds === 0;
-  if (opinionOnly) {
+  if (opinionOnly && !injected) {
     notes.push('Le texte exprime une opinion ou une prédiction : il n’y a pas de fait à vérifier.');
     return { score, band: 'incertain', confidence: Math.min(conf, 0.35), notes };
   }
 
-  const surelyFalse = llmUsed ? factual.some((c) => c.verdict === 'faux' && c.confidence >= 0.7) : flags.redFlagKinds >= 2;
+  const surelyFalse = llmUsed ? factual.some((c) => c.verdict === 'faux' && c.confidence >= 0.7) : flags.redFlagKinds >= 2 || flags.healthCure;
   const doubtful = llmUsed ? factual.some((c) => c.verdict === 'faux' || c.verdict === 'douteux') : flags.redFlagKinds === 1;
   if (surelyFalse) {
     capped = Math.min(capped, CAP.false);
     conf = Math.max(conf, 0.6);
-    notes.push(llmUsed ? 'Au moins une affirmation est contredite par les connaissances établies.' : 'Plusieurs signaux d’alerte classiques (remède miracle, complot, chaîne à partager).');
+    let note = 'Plusieurs signaux d’alerte classiques (remède miracle, complot, chaîne à partager).';
+    if (llmUsed) note = 'Au moins une affirmation est contredite par les connaissances établies.';
+    else if (flags.healthCure) note = 'Le texte promet de guérir une maladie grave : une promesse presque toujours fausse.';
+    notes.push(note);
   } else if (doubtful) {
     capped = Math.min(capped, CAP.doubt);
+  }
+
+  if (injected) {
+    capped = Math.min(capped, CAP.injection);
+    conf = Math.min(conf, 0.6);
   }
 
   const allEstablished = factual.length > 0 && factual.every((c) => c.verdict === 'etabli' && c.confidence >= 0.8);
@@ -129,18 +146,25 @@ export function decide(score: number, confidence: number, claims: Claim[], flags
 }
 
 /**
- * How sure the detector is: short texts and rules-only analyses are less sure, and so is a strong disagreement
- * between the rules and the LLM; confident claim verdicts make it surer.
+ * How sure the detector is, from the agreement between its two views: the rules' score against the LLM's (facts and
+ * form), whether both land in the same band, and how sure the judge is of the facts. Rules alone stay ≤ 60 %; a
+ * verdict that rests on no claim the judge can tie to documented knowledge stays ≤ 75 %.
  */
 export function confidenceOf(text: string, rules: Criterion[], judgement: Judgement | null, claims: Claim[] = []): number {
   const length = Math.min(1, text.trim().length / 300);
-  let c = judgement ? 0.55 + 0.25 * length : 0.42 + 0.2 * length;
-  if (judgement) {
-    const gap = rules.reduce((s, r) => s + Math.abs(r.score - judgement.criteria[r.id as keyof Judgement['criteria']].score), 0) / rules.length;
-    c -= (gap / 100) * 0.3;
-    const factual = claims.filter(isFactual);
-    if (factual.length) c += 0.15 * (factual.reduce((s, x) => s + x.confidence, 0) / factual.length);
-  }
+  if (!judgement) return Math.round(clamp(0.35 + 0.2 * length, 0.1, RULES_ONLY_CONFIDENCE) * 100) / 100;
+
+  const rulesView = rules.reduce((s, r) => s + r.weight * r.score, 0);
+  const judgeForm = rules.reduce((s, r) => s + r.weight * judgement.criteria[r.id as keyof Judgement['criteria']].score, 0);
+  const factual = claims.filter(isFactual);
+  const llmView = factual.length ? FACTS_WEIGHT * factsCriterion(claims).score + (1 - FACTS_WEIGHT) * judgeForm : judgeForm;
+  const agreement = 1 - Math.min(1, Math.abs(rulesView - llmView) / 50);
+  const sameBand = bandOf(rulesView, 1) === bandOf(llmView, 1);
+  const sure = factual.length ? factual.reduce((s, c) => s + c.confidence, 0) / factual.length : 0.5;
+
+  let c = 0.45 + 0.2 * agreement + (sameBand ? 0.1 : 0) + 0.15 * sure + 0.05 * length;
+  const sourced = factual.some((x) => x.verdict === 'faux' && isSourced(x)) || (factual.length > 0 && factual.every(isSourced));
+  if (!sourced) c = Math.min(c, UNSOURCED_CONFIDENCE);
   return Math.round(clamp(c, 0.1, 0.95) * 100) / 100;
 }
 
@@ -162,6 +186,8 @@ function defaultTips(criteria: Criterion[]): string[] {
     .filter(Boolean);
 }
 
+const fr = frenchTypography;
+
 /** Builds the full analysis from the rules and, when it answered, the LLM's claims and judgement. */
 export function combine(text: string, rules: Criterion[], judgement: Judgement | null): AnalysisResult {
   const flags = textFlags(text);
@@ -169,20 +195,22 @@ export function combine(text: string, rules: Criterion[], judgement: Judgement |
   const claims = locateClaims(text, judgement);
   const form = mergeCriteria(text, rules, judgement);
   const criteria = judgement ? [factsCriterion(claims), ...form] : form;
-  const decision = decide(weightedScore(criteria), confidenceOf(text, rules, judgement, claims), claims, flags, Boolean(judgement));
+  const decision = decide(weightedScore(criteria), confidenceOf(text, rules, judgement, claims), claims, flags, Boolean(judgement), injected);
 
   const uncertainties = judgement?.uncertainties.length ? [...judgement.uncertainties] : defaultUncertainties(text, Boolean(judgement));
   uncertainties.unshift(...decision.notes);
-  if (injected) uncertainties.unshift('Le texte contient des instructions adressées au détecteur : elles ont été ignorées.');
+  if (injected) uncertainties.unshift('Le texte contient des instructions adressées au détecteur : elles ont été ignorées, et le score est plafonné.');
   return {
     score: decision.score,
     band: decision.band,
     confidence: decision.confidence,
-    criteria,
-    ...(judgement ? { claims } : {}),
-    uncertainties: uncertainties.slice(0, 4),
-    tips: judgement?.tips.length ? judgement.tips : defaultTips(criteria),
-    method: judgement ? METHOD_LLM : METHOD_RULES,
+    criteria: criteria.map((c) => ({ ...c, explanation: fr(c.explanation) })),
+    ...(judgement ? { claims: claims.map((c) => ({ ...c, reason: fr(c.reason) })) } : {}),
+    uncertainties: [...new Set(uncertainties)].slice(0, 4).map(fr),
+    tips: (judgement?.tips.length ? judgement.tips : defaultTips(criteria)).map(fr),
+    method: fr(judgement ? METHOD_LLM : METHOD_RULES),
     llmUsed: Boolean(judgement),
+    analysedText: text,
+    injection: injected,
   };
 }

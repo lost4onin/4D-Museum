@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { CASES, HOLDOUT, scoreRun } from './cases';
+import { ADVERSARIAL, CASES, HOLDOUT, scoreRun } from './cases';
 
 describe('evaluation set', () => {
   it('labels every text once, with no overlap between tuning and held-out texts', () => {
-    const ids = [...CASES, ...HOLDOUT].map((c) => c.id);
+    const ids = [...CASES, ...HOLDOUT, ...ADVERSARIAL].map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(CASES).toHaveLength(20);
     expect(HOLDOUT).toHaveLength(8);
+    expect(ADVERSARIAL.length).toBeGreaterThanOrEqual(12);
   });
 
   it('counts exact answers, answers one band off, and the confusion pairs', () => {

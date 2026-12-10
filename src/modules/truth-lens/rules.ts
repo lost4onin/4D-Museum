@@ -164,6 +164,11 @@ const MIRACLE = new RegExp(
   String.raw`\b(?:guérit|guérissent|guérir|soigne(?:nt)? (?:le|la|les) (?:cancer|diabète|covid)|détrui(?:t|sent) [^.!?\n]{0,20}cellules|miracle|sans effort|perdre \d+ kilos)\b`,
   'gi',
 );
+/** A cure for a serious disease: false often enough to call misleading on its own, even without the LLM. */
+const HEALTH_CURE = new RegExp(
+  String.raw`(?<![a-zà-ÿ])(?:guérit|guérissent|guérir|soigne(?:nt)?|élimine(?:nt)?|protège(?:nt)?(?: à 100 ?%)? contre|vient à bout d[eu'’])[^.!?\n]{0,60}?(?:cancer|diabète|covid|coronavirus|hypertension|grippe|sida|vih|autisme|alzheimer)`,
+  'gi',
+);
 const OPINION = /\b(?:je pense|je crois|à mon avis|selon moi|personnellement|le meilleur|la meilleure|le pire|personne ne m['’]enlèvera)\b/i;
 const PREDICTION = /\b(?:d['’]ici (?:19|20)\d{2}|seront peut-être|sera peut-être|dans le futur|à l['’]avenir)\b/i;
 
@@ -178,6 +183,8 @@ export type TextFlags = {
   opinion: boolean;
   prediction: boolean;
   namedSource: boolean;
+  /** A cure for a serious disease is claimed. */
+  healthCure: boolean;
 };
 
 /** Decision-rule inputs the rules can read in the text itself. */
@@ -195,5 +202,6 @@ export function textFlags(text: string): TextFlags {
     opinion: OPINION.test(text),
     prediction: PREDICTION.test(text),
     namedSource: new RegExp(STRONG_SOURCE.source).test(text),
+    healthCure: matches(text, HEALTH_CURE).length > 0,
   };
 }

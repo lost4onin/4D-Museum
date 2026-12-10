@@ -1,6 +1,6 @@
 /**
- * The lie detector's contract, shared by the A2TS session (which owns everything else in this folder) and the museum
- * UI. POST /api/truth/analyze, body { text: string } → AnalysisResult.
+ * The truth detector's contract (« Prisme »), shared by the engine, the API, the MCP tool and the UI.
+ * POST /api/truth/analyze, body { text: string, example?: string } → AnalysisResult.
  */
 export type Band = 'fiable' | 'douteux' | 'trompeur' | 'incertain';
 
@@ -47,6 +47,10 @@ export interface AnalysisResult {
   tips: string[];
   method: string;
   llmUsed: boolean;
+  /** The text the offsets refer to (trimmed and sanitised): the UI highlights this, not what was typed. */
+  analysedText?: string;
+  /** The text tried to instruct the detector (reported, ignored, and capped at « douteux »). */
+  injection?: boolean;
 }
 
 export const MAX_TEXT_LENGTH = 4000;
