@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { GuardPage } from '@/ui/guard/GuardPage';
-import { VisiteHeader } from '@/ui/visite/VisiteHeader';
+import { PageShell } from '@/ui/chrome/PageShell';
 
 export const metadata: Metadata = {
   title: 'Le Gardien, Musée 2046',
@@ -9,11 +9,8 @@ export const metadata: Metadata = {
 
 export default function GardienRoute() {
   return (
-    <div className="visite">
-      <VisiteHeader />
-      <main id="contenu" className="visite__main">
-        <GuardPage />
-      </main>
-    </div>
+    <PageShell>
+      <GuardPage />
+    </PageShell>
   );
 }

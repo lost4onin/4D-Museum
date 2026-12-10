@@ -69,6 +69,7 @@ const PATHS = {
     </>
   ),
   shield: <path d="M12 3 5 6v5.5c0 4.2 3 7.6 7 9.5 4-1.9 7-5.3 7-9.5V6z" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   map: (
     <>
       <path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4L15 6.5z" />

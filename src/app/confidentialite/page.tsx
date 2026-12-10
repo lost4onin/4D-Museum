@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BRAND } from '@/content/brand';
 import { DiamondDivider } from '@/ui/icons';
+import { SiteFooter } from '@/ui/chrome/SiteFooter';
 import { VisiteHeader } from '@/ui/visite/VisiteHeader';
 import { PrivacyControls } from './PrivacyControls';
 
@@ -189,6 +190,7 @@ export default function PrivacyPage() {
           <Link href="/visite">Retour à la visite</Link>
         </p>
       </main>
+      <SiteFooter />
     </div>
   );
 }

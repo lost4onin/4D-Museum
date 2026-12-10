@@ -5,7 +5,8 @@ import { KIND_LABEL, withCoda } from '@/lib/layout/periods';
 import type { Exhibit } from '@/content/types';
 import { DiamondDivider, Icon } from '@/ui/icons';
 import { Illustration } from '@/ui/Illustration';
-import { VisiteHeader } from '@/ui/visite/VisiteHeader';
+import { PageShell } from '@/ui/chrome/PageShell';
+import { fr } from '@/lib/fr';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
@@ -16,12 +17,10 @@ export const metadata: Metadata = {
 export default function VisitePage() {
   const { periods, coda } = withCoda(EXHIBITS);
   return (
-    <div className="visite">
-      <VisiteHeader />
-      <main id="contenu" className="visite__main">
+    <PageShell>
         <div className="visite__hero">
         <div className="visite__intro">
-          <span className="visite__kicker">NUIT DE L’INFO 2026 / 2006 → 2046</span>
+          <span className="visite__kicker">Nuit de l’Info 2026 · 2006 → 2046</span>
           <h1 className="visite__title">Visite accessible</h1>
           <DiamondDivider />
           <p className="visite__lead">
@@ -38,24 +37,24 @@ export default function VisitePage() {
         <div className="visite__quick">
           <Link href="/gardien" className="visite__card">
             <span className="visite__card-icon visite__card-icon--human">
-              <Icon name="access" size={26} color="#0B1433" />
+              <Icon name="shield" size={26} color="#0B1433" />
             </span>
             <span className="visite__card-body">
               <span className="visite__card-title">Le Gardien</span>{' '}
               <span className="visite__card-text">
-                Le contrôle d’entrée : humain ou IA ? Un jeu de 5 à 8 questions, à quitter quand vous voulez.
+                {fr('Le contrôle d’entrée : humain ou IA ? Un jeu de 5 à 8 questions, à quitter quand vous voulez.')}
               </span>{' '}
               <span className="visite__card-cta">Passer le contrôle</span>
             </span>
           </Link>
           <Link href="/detecteur" className="visite__card">
             <span className="visite__card-icon visite__card-icon--truth">
-              <Icon name="bot" size={26} color="#0B1433" />
+              <Icon name="lens" size={26} color="#0B1433" />
             </span>
             <span className="visite__card-body">
               <span className="visite__card-title">Détecteur de vérité</span>{' '}
               <span className="visite__card-text">
-                La dernière œuvre du musée : collez un texte, obtenez un score expliqué.
+                {fr('La dernière œuvre du musée : collez un texte, obtenez un score expliqué.')}
               </span>{' '}
               <span className="visite__card-cta">Analyser un texte</span>
             </span>
@@ -92,8 +91,7 @@ export default function VisitePage() {
             </ul>
           </section>
         ))}
-      </main>
-    </div>
+    </PageShell>
   );
 }
 
@@ -107,7 +105,7 @@ function ExhibitCard({ exhibit: e }: { exhibit: Exhibit }) {
           <span className="visite__kind">{e.domain ?? KIND_LABEL[e.kind]}</span>
         </div>
         <h3 className="visite__item-title">{e.title}</h3>
-        <p className="visite__summary">{e.summary}</p>
+        <p className="visite__summary">{fr(e.summary)}</p>
         <div className="visite__item-foot">
           {e.future && e.kind !== 'lens' && <span className="visite__future">SOUVENIR DU FUTUR</span>}
           <Link href={`/visite/${e.id}`}>

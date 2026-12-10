@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { BackLink } from '@/ui/chrome/BackLink';
+import { PageShell } from '@/ui/chrome/PageShell';
 import { DetectorPanel } from '@/ui/detector/DetectorPanel';
 
 export const metadata: Metadata = {
@@ -8,8 +10,13 @@ export const metadata: Metadata = {
 
 export default function DetecteurPage() {
   return (
-    <main className="detector-page">
-      <DetectorPanel />
-    </main>
+    <PageShell tone="dark" mainClassName="detector-page">
+      <div className="detector-wrap">
+        <p className="page-back">
+          <BackLink />
+        </p>
+        <DetectorPanel />
+      </div>
+    </PageShell>
   );
 }

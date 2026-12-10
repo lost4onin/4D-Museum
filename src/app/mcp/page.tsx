@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import { fr } from '@/lib/fr';
 import { MCP_URL } from '@/lib/site';
 import { DiamondDivider } from '@/ui/icons';
+import { SiteFooter } from '@/ui/chrome/SiteFooter';
 import { VisiteHeader } from '@/ui/visite/VisiteHeader';
 
 export const metadata: Metadata = {
@@ -42,7 +44,7 @@ export default function McpPage() {
       <VisiteHeader />
       <main id="contenu" className="visite__main">
         <div className="visite__intro">
-          <span className="visite__kicker">POUR LES IA / MODEL CONTEXT PROTOCOL</span>
+          <span className="visite__kicker">Pour les IA · Model Context Protocol</span>
           <h1 className="visite__title">Le musée, côté machines</h1>
           <DiamondDivider />
           <p className="visite__lead">
@@ -131,11 +133,12 @@ export default function McpPage() {
           </div>
           <ul className="mcp__prompts">
             {PROMPTS.map((p) => (
-              <li key={p}>« {p} »</li>
+              <li key={p}>{fr(`« ${p} »`)}</li>
             ))}
           </ul>
         </section>
       </main>
+      <SiteFooter />
     </div>
   );
 }
