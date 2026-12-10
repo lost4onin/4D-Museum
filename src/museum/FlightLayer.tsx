@@ -1,13 +1,13 @@
 'use client';
 
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 import { EXHIBITS } from '@/content/exhibits';
 import { flightPose, flightT, vitrineAnchor, type Pose, type Vec3 } from '@/lib/exhibit/flight';
 import { SCENE } from '@/lib/scene/config';
 import { hoverAngle } from '@/lib/scene/motion';
-import { flightStore, reducedMotion, spinStore, useStore, viewportStore } from '@/ui/stores';
+import { flightStore, hoverStore, reducedMotion, spinStore, useStore, viewportStore } from '@/ui/stores';
 import { camD, mainRenderer } from './CameraRig';
 import { LookSetup } from './look/LookSetup';
 import { qualityStore } from './look/quality';
@@ -109,12 +109,33 @@ function MainDebugProbe() {
 }
 
 /**
+ * The flight canvas is a second WebGL context with its own environment bake: it is only created once a visitor first
+ * hovers an exhibit or a flight starts, not at page load (the bake and the shader compile would compete with the
+ * museum's first frames). A flight never starts without a hover or a click, and a click arms it at once.
+ */
+function useArmed(): boolean {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (armed) return;
+    const check = () => {
+      if (hoverStore.get() !== null || flightStore.get().status !== 'idle') setArmed(true);
+    };
+    check();
+    const offs = [hoverStore.subscribe(check), flightStore.subscribe(check)];
+    return () => offs.forEach((off) => off());
+  }, [armed]);
+  return armed;
+}
+
+/**
  * A transparent canvas above the exhibit panel that draws the clicked item while it flies into the vitrine, rests
  * there and flies back. It has the museum's look (tone mapping, dusk environment, the same lights) and copies the main
  * camera so the flight starts exactly on the column. Idle, it stops rendering.
  */
 export default function FlightLayer({ vitrineRef }: Props) {
   const idle = useStore(flightStore).status === 'idle';
+  const armed = useArmed();
+  if (!armed) return <div className="flight-layer" aria-hidden="true" />;
   return (
     <div className="flight-layer" aria-hidden="true">
       <Canvas
@@ -124,7 +145,7 @@ export default function FlightLayer({ vitrineRef }: Props) {
         style={{ pointerEvents: 'none' }}
         camera={{ fov: SCENE.vfovLandscapeDeg, near: 0.05, far: 200 }}
       >
-        <LookSetup />
+        <LookSetup adaptive={false} />
         <MainDebugProbe />
         <hemisphereLight args={['#DDEBFF', '#E9E4DA', LIGHT_BASE.hemi]} />
         <directionalLight color="#FFE6C4" position={[-6, 9, -5]} intensity={LIGHT_BASE.dir} />
