@@ -57,7 +57,66 @@
 .museum-splash {
   position: fixed;
   inset: 0;
-  background: var(--color-bg) url('/brandak/splash.webp') center / cover no-repeat;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 62%, rgba(255, 165, 31, 0.14), transparent 70%),
+    radial-gradient(ellipse 80% 60% at 50% 100%, rgba(138, 21, 56, 0.28), transparent 70%),
+    var(--color-bg);
+}
+
+.museum-splash__card {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  animation: splash-breathe 3.2s ease-in-out infinite;
+}
+
+.museum-splash__title {
+  margin: 0;
+  font: 400 clamp(30px, 5vw, 44px) / 1.1 var(--font-display);
+  color: #fff;
+}
+
+.museum-splash__text {
+  margin: 0;
+  font: 500 15px / 1.4 var(--font-body);
+  color: var(--accent-2);
+}
+
+.museum-splash__bar {
+  position: relative;
+  width: min(220px, 56vw);
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.museum-splash__bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: splash-slide 1.8s ease-in-out infinite;
+}
+
+@keyframes splash-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(263%); }
+}
+
+@keyframes splash-breathe {
+  0%, 100% { opacity: 0.82; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .museum-splash__card { animation: none; }
+  .museum-splash__bar::after { animation: none; width: 100%; opacity: 0.7; }
 }
 
 .no-webgl img {

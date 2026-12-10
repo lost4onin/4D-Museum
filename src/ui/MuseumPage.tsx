@@ -17,6 +17,7 @@ import { guardSeen, loadPass, markGuardSeen, passStore, savePass } from './guard
 import { MiniPass } from './guard/VisitorPass';
 import { Hud } from './Hud';
 import { Landing } from './Landing';
+import { LoadingSplash } from './LoadingSplash';
 import { BRANDAK } from '@/content/brandak';
 import { Illustration } from './Illustration';
 import { EndingCard } from './ending/EndingCard';
@@ -33,13 +34,23 @@ import { cameraStore, startTravel, travelStore } from './travel/travelStore';
 import Link from 'next/link';
 
 /** The Brandak splash fills the screen while the 3D chunk loads. */
-const Scene = dynamic(() => import('@/museum/Scene'), { ssr: false, loading: () => <div className="museum-splash" /> });
+const Scene = dynamic(() => import('@/museum/Scene'), { ssr: false, loading: () => <LoadingSplash /> });
 const FlightLayer = dynamic(() => import('@/museum/FlightLayer'), { ssr: false });
 
 let webglCache: boolean | null = null;
 const noopSubscribe = () => () => {};
 const webglSnapshot = () => (webglCache ??= hasWebGL(document));
 const webglServerSnapshot = () => null;
+
+/** Runs `fn` when the browser is idle (a short timeout where requestIdleCallback is missing); returns the cancel. */
+function whenIdle(fn: () => unknown): () => void {
+  if (typeof window.requestIdleCallback === 'function') {
+    const id = window.requestIdleCallback(fn, { timeout: 4000 });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(fn, 1500);
+  return () => window.clearTimeout(id);
+}
 
 const maxScroll = () => document.documentElement.scrollHeight - window.innerHeight;
 
@@ -262,6 +273,7 @@ export default function MuseumPage() {
   const traveling = useStore(travelStore) !== null;
   useGuardAutoOpen(webgl === true, active !== null || traveling, openGuard);
   useEffect(loadPass, []);
+  useEffect(() => (webgl ? whenIdle(() => import('@/museum/FlightLayer').catch(() => undefined)) : undefined), [webgl]);
   useEffect(() => trackVisits(), []);
   // The cartel is a dialog like the others: it takes the turn when the visitor opens it.
   useEffect(() => {
