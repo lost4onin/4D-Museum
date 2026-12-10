@@ -1,288 +1,163 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
-import { DEMOS, METHOD } from '@/content/truthDemos';
-import { MAX_TEXT_LENGTH, type AnalysisResult, type Band, type Claim, type ClaimKind, type ClaimVerdict, type Criterion } from '@/modules/truth-lens/contract';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { DEMOS } from '@/content/truthDemos';
 import { BRANDAK } from '@/content/brandak';
+import { emit } from '@/lib/events';
+import { telemetryHeaders } from '@/lib/telemetry/privacy';
+import { MAX_TEXT_LENGTH, type AnalysisResult } from '@/modules/truth-lens/contract';
 import { Icon } from '../icons';
 import { Illustration } from '../Illustration';
-import { BAND, bandOfScore } from './bands';
+import { PrivacyNotice } from './PrivacyNotice';
+import { Advice, Claims, CriteriaList, Highlighted, HowComputed, ScoreCard } from './ResultView';
+import { announcement, LOADING_STAGES, REQUEST_TIMEOUT_MS, stageAt } from './view';
 
-const GAUGE = { cx: 150, cy: 150, r: 118 };
-
-/** A point on the gauge's half circle: 0 at the left, 100 at the right. */
-function gaugePoint(score: number) {
-  const a = Math.PI * (1 - score / 100);
-  return { x: GAUGE.cx + GAUGE.r * Math.cos(a), y: GAUGE.cy - GAUGE.r * Math.sin(a) };
-}
-
-function arc(from: number, to: number) {
-  const a = gaugePoint(from);
-  const b = gaugePoint(to);
-  return `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} A ${GAUGE.r} ${GAUGE.r} 0 0 1 ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
-}
-
-/** Half-circle gauge with the three band arcs; the bright arc fills up to the score. */
-function Gauge({ score }: Readonly<{ score: number }>) {
-  const bands: [number, number, Band][] = [
-    [0, 34, 'trompeur'],
-    [35, 59, 'douteux'],
-    [60, 100, 'fiable'],
-  ];
-  return (
-    <div className="det-gauge">
-      <svg viewBox="0 0 300 170" width="300" height="170" aria-hidden="true">
-        {bands.map(([from, to, band]) => (
-          <path key={band} d={arc(from, to)} stroke={BAND[band].color} strokeOpacity={0.28} strokeWidth={14} fill="none" />
-        ))}
-        <path d={arc(0, Math.max(0.5, score))} stroke={BAND[bandOfScore(score)].color} strokeWidth={14} fill="none" />
-      </svg>
-      <div className="det-gauge__value">
-        {score}
-        <span> /100</span>
-      </div>
-    </div>
-  );
-}
-
-function BandBadge({ band }: Readonly<{ band: Band }>) {
-  const b = BAND[band];
-  return (
-    <div className={`det-band det-band--${band}`}>
-      <Icon name={b.icon} size={22} />
-      <span>{b.label}</span>
-    </div>
-  );
-}
-
-type Mark = { start: number; end: number; n: number; band: Band };
-
-/** The pasted text with every quoted passage highlighted and numbered after its criterion. */
-function Highlighted({ text, criteria }: Readonly<{ text: string; criteria: Criterion[] }>) {
-  const marks: Mark[] = criteria
-    .flatMap((c, i) => c.evidence.map((e) => ({ start: e.start, end: e.end, n: i + 1, band: bandOfScore(c.score) })))
-    .filter((m) => m.start >= 0 && m.end <= text.length && m.end > m.start)
-    .sort((a, b) => a.start - b.start);
-  const parts: ReactNode[] = [];
-  let at = 0;
-  for (const m of marks) {
-    if (m.start < at) continue;
-    parts.push(text.slice(at, m.start));
-    parts.push(
-      <mark key={`${m.start}-${m.n}`} className={`det-mark det-mark--${m.band}`}>
-        {text.slice(m.start, m.end)}
-        <sup>{m.n}</sup>
-      </mark>,
-    );
-    at = m.end;
-  }
-  parts.push(text.slice(at));
-  return <blockquote className="det-text">{parts}</blockquote>;
-}
-
-function CriterionRow({ c, n }: Readonly<{ c: Criterion; n: number }>) {
-  const band = bandOfScore(c.score);
-  return (
-    <li className="det-criterion">
-      <div className="det-criterion__name">
-        <span className={`det-criterion__n det-criterion__n--${band}`}>{n}</span>
-        <span className="det-criterion__title">{c.name}</span>
-        <span className="det-chip">POIDS {Math.round(c.weight * 100)} %</span>
-      </div>
-      <div className="det-criterion__score">
-        <div className="det-criterion__line">
-          <span className={`det-criterion__band det-criterion__band--${band}`}>
-            <Icon name={BAND[band].icon} size={14} />
-            {BAND[band].label}
-          </span>
-          <span className="det-criterion__value">{c.score} / 100</span>
-        </div>
-        <div className="det-bar" aria-hidden="true">
-          <div className={`det-bar__fill det-bar__fill--${band}`} style={{ width: `${c.score}%` }} />
-        </div>
-      </div>
-      <div className="det-criterion__why">
-        <p>{c.explanation}</p>
-        {c.evidence.length > 0 && (
-          <div className="det-quotes">
-            {c.evidence.map((e) => (
-              <q key={e.start}>« {e.quote} »</q>
-            ))}
-          </div>
-        )}
-      </div>
-    </li>
-  );
-}
-
-/** The method actually used: a rules-only analysis says the facts were not checked. */
-function Method({ text }: Readonly<{ text: string }>) {
-  return (
-    <p className="det-method">
-      <Icon name="info" size={16} />
-      <span>
-        <strong>Méthode :</strong> {text}
-      </span>
-    </p>
-  );
-}
-
-const VERDICT: Record<ClaimVerdict, { label: string; band: Band }> = {
-  etabli: { label: 'Établi', band: 'fiable' },
-  plausible: { label: 'Plausible', band: 'fiable' },
-  inverifiable: { label: 'Invérifiable', band: 'incertain' },
-  douteux: { label: 'Douteux', band: 'douteux' },
-  faux: { label: 'Faux', band: 'trompeur' },
-};
-
-const KIND: Record<ClaimKind, string> = { fait: 'FAIT', chiffre: 'CHIFFRE', opinion: 'OPINION', prediction: 'PRÉDICTION' };
-
-/** Each assertion found in the text, with the fact-checker's verdict: icon and word, never colour alone. */
-function Claims({ claims }: Readonly<{ claims: Claim[] }>) {
-  if (claims.length === 0) return null;
-  return (
-    <div>
-      <h3 className="det-h3">Affirmations relevées</h3>
-      <ul className="det-claims">
-        {claims.map((c) => {
-          const v = VERDICT[c.verdict];
-          return (
-            <li key={`${c.start}-${c.end}`} className="det-claim">
-              <span className={`det-claim__verdict det-criterion__band--${v.band === 'incertain' ? 'incertain' : v.band}`}>
-                <Icon name={BAND[v.band].icon} size={16} />
-                {v.label}
-              </span>
-              <div className="det-claim__body">
-                <q className="det-claim__quote">« {c.quote} »</q>
-                <p className="det-claim__reason">
-                  <span className="det-chip">{KIND[c.kind]}</span> {c.reason}
-                  <span className="det-claim__conf"> Confiance {Math.round(c.confidence * 100)} %</span>
-                </p>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
-function Result({ text, result, onReset }: Readonly<{ text: string; result: AnalysisResult; onReset: () => void }>) {
-  const sum = Math.round(result.criteria.reduce((t, c) => t + c.weight * c.score, 0));
-  return (
-    <div className="det-result" aria-live="polite">
-      <div className="det-result__top">
-        <div className="det-score">
-          <span className="det-kicker">SCORE DE FIABILITÉ</span>
-          <Gauge score={result.score} />
-          <BandBadge band={result.band} />
-          <div className="det-chips">
-            <span className="det-chip">CONFIANCE {Math.round(result.confidence * 100)} %</span>
-            <span className="det-chip det-chip--ice">
-              <Icon name={result.llmUsed ? 'lens' : 'info'} size={12} />
-              {result.llmUsed ? 'IA UTILISÉE' : 'RÈGLES SEULES'}
-            </span>
-          </div>
-        </div>
-        <div className="det-analysed">
-          <div className="det-analysed__head">
-            <h3 className="det-h3">Texte analysé</h3>
-            <button type="button" className="det-link" onClick={onReset}>
-              <Icon name="refresh" size={18} />
-              Analyser un autre texte
-            </button>
-          </div>
-          <Highlighted text={text} criteria={result.criteria} />
-          <p className="det-note">Les passages surlignés ont pesé sur le score ; le chiffre renvoie au critère.</p>
-        </div>
-      </div>
-      <Claims claims={result.claims ?? []} />
-      <div>
-        <h3 className="det-h3">
-          Critères / somme pondérée = {sum}
-          {sum !== result.score && `, plafonnée à ${result.score} (règle de décision)`}
-        </h3>
-        <ol className="det-criteria">
-          {result.criteria.map((c, i) => (
-            <CriterionRow key={c.id} c={c} n={i + 1} />
-          ))}
-        </ol>
-      </div>
-      <div className="det-advice">
-        <div>
-          <h3 className="det-h3">
-            <Icon name="question" size={16} />
-            Ce qui reste incertain
-          </h3>
-          <ul>
-            {result.uncertainties.map((u) => (
-              <li key={u}>{u}</li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h3 className="det-h3">
-            <Icon name="lens" size={16} />
-            Comment vérifier vous-même
-          </h3>
-          <ul>
-            {result.tips.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-type Outcome = { result: AnalysisResult } | { error: string };
+type Outcome = { result: AnalysisResult } | { error: string } | { cancelled: true };
 
 const FAILED = 'Le détecteur n’a pas pu analyser ce texte. Réessayez dans un instant.';
+const TIMED_OUT = 'L’analyse a pris trop de temps. Réessayez dans un instant.';
 
-async function analyse(text: string): Promise<Outcome> {
-  const demo = DEMOS.find((d) => d.text === text.trim());
-  if (demo) return { result: demo.result };
+/** POSTs the trimmed text (and the example id, so the server can serve its cached result). Never throws. */
+export async function requestAnalysis(text: string, example: string | null, signal: AbortSignal): Promise<Outcome> {
   try {
     const res = await fetch('/api/truth/analyze', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text }),
+      headers: { 'Content-Type': 'application/json', ...telemetryHeaders() },
+      body: JSON.stringify(example ? { text, example } : { text }),
+      signal,
     });
     if (res.ok) return { result: (await res.json()) as AnalysisResult };
     const body = (await res.json().catch(() => ({}))) as { error?: string };
     return { error: body.error ?? FAILED };
   } catch {
+    if (signal.aborted) return signal.reason === 'timeout' ? { error: TIMED_OUT } : { cancelled: true };
     return { error: FAILED };
   }
 }
 
-/** « Info ou intox ? »: paste a text or pick an example, get a score explained criterion by criterion. */
+type Phase = 'idle' | 'loading' | 'result';
+
+function Loader({ stage, onCancel }: Readonly<{ stage: number; onCancel: () => void }>) {
+  return (
+    <div className="det-side det-loading" aria-busy="true" aria-labelledby="det-loading-title">
+      <h2 id="det-loading-title" className="det-kicker">
+        Analyse en cours
+      </h2>
+      <ol className="det-stages">
+        {LOADING_STAGES.map((s, i) => {
+          let state = 'todo';
+          if (i < stage) state = 'done';
+          else if (i === stage) state = 'now';
+          return (
+            <li key={s.label} className={`det-stage det-stage--${state}`} aria-current={state === 'now' ? 'step' : undefined}>
+              <span className="det-stage__dot" aria-hidden="true">
+                {state === 'done' && <Icon name="check" size={14} />}
+              </span>
+              {s.label}
+            </li>
+          );
+        })}
+      </ol>
+      <div className="det-skeleton" aria-hidden="true">
+        <span className="det-skeleton__hero" />
+        <span className="det-skeleton__track" />
+        <span className="det-skeleton__bar" />
+        <span className="det-skeleton__bar" />
+        <span className="det-skeleton__bar" />
+      </div>
+      <button type="button" className="det-cancel" onClick={onCancel}>
+        <Icon name="close" size={16} />
+        Annuler
+      </button>
+    </div>
+  );
+}
+
+function Empty() {
+  return (
+    <div className="det-side det-empty">
+      <Illustration src={BRANDAK.empty.search} size={140} />
+      <span className="det-empty__title">Rien à analyser… pour l’instant</span>
+      <p>Le score apparaîtra ici, sur une échelle de 0 à 100, avec les affirmations relevées et ce qui l’explique.</p>
+    </div>
+  );
+}
+
+/** « Info ou intox ? »: paste a text or pick an example, get a score explained claim by claim and criterion by criterion. */
 export function DetectorPanel() {
   const titleId = useId();
   const fieldId = useId();
   const [text, setText] = useState('');
+  const [example, setExample] = useState<string | null>(null);
+  const [phase, setPhase] = useState<Phase>('idle');
   const [result, setResult] = useState<AnalysisResult | null>(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [stage, setStage] = useState(0);
+  const [live, setLive] = useState('');
+  const controller = useRef<AbortController | null>(null);
+  const scoreHeading = useRef<HTMLHeadingElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const loader = useRef<HTMLDivElement>(null);
+  const focusField = useRef(false);
+
+  useEffect(() => {
+    if (phase === 'result') scoreHeading.current?.focus();
+    if (phase === 'idle' && focusField.current) {
+      focusField.current = false;
+      field.current?.focus();
+    }
+    if (phase === 'loading') loader.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== 'loading') return;
+    const started = Date.now();
+    const timer = window.setInterval(() => setStage(stageAt(Date.now() - started)), 150);
+    return () => window.clearInterval(timer);
+  }, [phase]);
+
+  useEffect(() => () => controller.current?.abort('unmount'), []);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!text.trim() || busy) return;
-    setBusy(true);
+    const trimmed = text.trim();
+    if (!trimmed || phase === 'loading') return;
+    const ctrl = new AbortController();
+    controller.current = ctrl;
+    const timeout = window.setTimeout(() => ctrl.abort('timeout'), REQUEST_TIMEOUT_MS);
     setError('');
-    const outcome = await analyse(text);
-    setBusy(false);
-    if ('result' in outcome) setResult(outcome.result);
-    else setError(outcome.error);
+    setLive('');
+    setStage(0);
+    setPhase('loading');
+    const outcome = await requestAnalysis(trimmed, example, ctrl.signal);
+    window.clearTimeout(timeout);
+    if (controller.current !== ctrl) return;
+    controller.current = null;
+    if ('result' in outcome) {
+      setResult(outcome.result);
+      setLive(announcement(outcome.result));
+      setPhase('result');
+      emit({ type: 'detector.analysed', band: outcome.result.band, score: outcome.result.score, ...(example ? { example } : {}) });
+      return;
+    }
+    setPhase('idle');
+    focusField.current = true;
+    if ('error' in outcome) setError(outcome.error);
   };
+
+  const cancel = () => controller.current?.abort('cancel');
 
   const reset = () => {
     setResult(null);
     setText('');
+    setExample(null);
+    setLive('');
+    focusField.current = true;
+    setPhase('idle');
   };
 
+  const loading = phase === 'loading';
   return (
     <section className="detector glass" aria-labelledby={titleId}>
       <header className="detector__head">
@@ -291,17 +166,44 @@ export function DetectorPanel() {
         </div>
         <div className="detector__titles">
           <h1 id={titleId} className="detector__title">
-            Détecteur de vérité 2046
+            Prisme, le détecteur de vérité
           </h1>
-          <span className="detector__sub">INFO OU INTOX ?</span>
+          <span className="detector__sub">Info ou intox{' '}?</span>
         </div>
         <Link href="/?p=0.97" className="detector__close" aria-label="Fermer le détecteur">
           <Icon name="close" size={20} />
         </Link>
       </header>
 
-      {result ? (
-        <Result text={text} result={result} onReset={reset} />
+      <p className="sr-only" role="status" aria-live="polite">
+        {live}
+      </p>
+
+      {phase === 'result' && result ? (
+        <div className="det-result">
+          <div className="det-result__top">
+            <ScoreCard result={result} headingRef={scoreHeading} />
+            <div className="det-analysed">
+              <div className="det-analysed__head">
+                <h3 className="det-h3">Texte analysé</h3>
+                <button type="button" className="det-link" onClick={reset}>
+                  <Icon name="refresh" size={18} />
+                  Analyser un autre texte
+                </button>
+              </div>
+              <Highlighted text={result.analysedText ?? text.trim()} result={result} />
+              <p className="det-note">
+                {result.claims?.length
+                  ? 'Chaque passage surligné est une affirmation ; son numéro renvoie à la liste ci-dessous.'
+                  : 'Les passages surlignés sont ceux qui ont pesé sur le score.'}
+              </p>
+            </div>
+          </div>
+          <Claims result={result} />
+          <CriteriaList criteria={result.criteria} />
+          <HowComputed result={result} />
+          <Advice result={result} />
+        </div>
       ) : (
         <div className="detector__body">
           <form className="det-form" onSubmit={submit}>
@@ -310,48 +212,59 @@ export function DetectorPanel() {
             </label>
             <textarea
               id={fieldId}
+              ref={field}
               rows={9}
               maxLength={MAX_TEXT_LENGTH}
               placeholder="Collez ici un article, un post, un message transféré…"
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              readOnly={loading}
+              onChange={(e) => {
+                setText(e.target.value);
+                setExample(null);
+              }}
               className="det-textarea"
             />
             <div className="det-meta">
-              <span>Aucune donnée personnelle n’est conservée.</span>
               <span>
-                {text.length} / {MAX_TEXT_LENGTH.toLocaleString('fr-FR')}
+                {text.length} / {MAX_TEXT_LENGTH.toLocaleString('fr-FR')} caractères
               </span>
             </div>
             <div className="det-examples">
-              <span>Ou essayez un exemple :</span>
-              <div className="det-examples__list">
+              <span id={`${fieldId}-ex`}>Ou essayez un exemple{' '}:</span>
+              <div className="det-examples__list" role="group" aria-labelledby={`${fieldId}-ex`}>
                 {DEMOS.map((d) => (
-                  <button key={d.label} type="button" className={`det-example det-example--${d.band}`} onClick={() => setText(d.text)}>
-                    <Icon name={BAND[d.band].icon} size={16} />
+                  <button
+                    key={d.id}
+                    type="button"
+                    className="det-example"
+                    aria-pressed={example === d.id}
+                    disabled={loading}
+                    onClick={() => {
+                      setText(d.text);
+                      setExample(d.id);
+                    }}
+                  >
                     {d.label}
                   </button>
                 ))}
               </div>
             </div>
             <div className="det-submit">
-              <button type="submit" className="det-analyse" disabled={!text.trim() || busy}>
-                {busy ? 'Analyse…' : 'Analyser'}
+              <button type="submit" className={`det-analyse${loading ? ' is-busy' : ''}`} disabled={!text.trim() || loading}>
+                {loading ? 'Analyse en cours…' : 'Analyser'}
                 <Icon name="arrow-right" size={20} />
               </button>
-              <span className="det-note" role="status">
+              <span className="det-note" role={error ? 'alert' : undefined}>
                 {error || (text.trim() ? '' : 'Collez un texte ou choisissez un exemple pour activer l’analyse.')}
               </span>
             </div>
+            <PrivacyNotice />
           </form>
-          <div className="det-empty">
-            <Illustration src={BRANDAK.empty.search} size={160} />
-            <span className="det-empty__title">Rien à analyser… pour l’instant</span>
-            <p>Le score apparaîtra ici, avec chaque critère, son poids, et les passages du texte qui l’expliquent.</p>
+          <div ref={loader} className="det-side-wrap">
+            {loading ? <Loader stage={stage} onCancel={cancel} /> : <Empty />}
           </div>
         </div>
       )}
-      <Method text={result?.method ?? METHOD} />
     </section>
   );
 }
