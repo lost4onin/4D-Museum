@@ -64,6 +64,7 @@ CE QUE TU PEUX FAIRE, ET CE QUE TU NE PEUX PAS FAIRE. Tu n’as accès à rien :
 - "faux" : contredit par le consensus ou par des faits largement établis (remèdes miracles, théories du complot réfutées, canulars connus).
 Pour chaque affirmation, "base" dit sur quoi repose ton verdict : "consensus" (connaissances largement documentées), "texte" (la forme du texte lui-même : source vague, exagération) ou "aucune". Confiance de 0 à 1 : au-dessus de 0,75 seulement avec "base": "consensus". Raison courte (≤ 25 mots) qui dit ce qui est établi ou ce qui manque. Les opinions et prédictions sont "inverifiable".
 Une source citée par le texte (« selon l’OMS ») ne rend pas vraie une affirmation qui contredit le consensus.
+Exagération ou fausseté : une généralisation ou un chiffre gonflé à partir d’un phénomène réel (« les jeunes ne lisent plus du tout », « perdre 10 kilos sans effort », « 40 % plus productifs ») est "douteux" ; réserve "faux" à ce qui est contredit sur le fond (le remède n’agit pas, l’événement n’a pas eu lieu, le mécanisme n’existe pas).
 
 ÉTAPE 3 – FORME. Note de 0 (peu fiable) à 100 (fiable) six critères : ${CRITERIA_LIST}.
 - sources : sources nommées et retrouvables contre « une étude », « des experts », aucune source.

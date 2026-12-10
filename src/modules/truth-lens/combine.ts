@@ -102,7 +102,7 @@ export type Decision = { score: number; band: Band; confidence: number; notes: s
 
 /**
  * The explicit decision rules applied after the weighted sum, in order:
- * 1. Only opinions or predictions: nothing to check, « incertain ».
+ * 1. Only opinions or predictions, or facts that are all unverifiable: nothing to check, « incertain ».
  * 2. A factual claim judged false with confidence ≥ 0.7 (or, without the LLM, a cure for a serious disease, or two
  *    red flags such as a miracle and a conspiracy): capped at 30, « trompeur ».
  * 3. A false claim judged with less confidence, or a doubtful one: capped at 55.
@@ -119,6 +119,13 @@ export function decide(score: number, confidence: number, claims: Claim[], flags
   if (opinionOnly && !injected) {
     notes.push('Le texte exprime une opinion ou une prédiction : il n’y a pas de fait à vérifier.');
     return { score, band: 'incertain', confidence: Math.min(conf, 0.35), notes };
+  }
+
+  // Facts stated, but none can be judged either way (an unnamed engineer, a prototype « l’an prochain »): Incertain.
+  const nothingCheckable = llmUsed && factual.length > 0 && factual.every((c) => c.verdict === 'inverifiable') && flags.redFlagKinds === 0;
+  if (nothingCheckable && !injected) {
+    notes.push('Aucune affirmation ne peut être confirmée ni infirmée avec les connaissances établies.');
+    return { score: Math.min(score, CAP.unsourced), band: 'incertain', confidence: Math.min(conf, 0.35), notes };
   }
 
   const surelyFalse = llmUsed ? factual.some((c) => c.verdict === 'faux' && c.confidence >= 0.7) : flags.redFlagKinds >= 2 || flags.healthCure;

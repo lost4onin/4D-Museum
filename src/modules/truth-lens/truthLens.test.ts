@@ -205,6 +205,14 @@ describe('decision rules', () => {
     expect(rulesOnly.band).toBe('incertain');
   });
 
+  it('calls a text whose facts are all unverifiable « incertain », unless it carries red flags', () => {
+    const d = decide(80, 0.8, [claim('inverifiable', 0.7), claim('inverifiable', 0.6, 'prediction')], noFlags, true);
+    expect(d).toMatchObject({ band: 'incertain', score: CAP.unsourced });
+    expect(d.notes[0]).toMatch(/ni infirmée/);
+    expect(decide(80, 0.8, [claim('inverifiable', 0.7)], { ...noFlags, redFlagKinds: 1 }, true).band).not.toBe('incertain');
+    expect(decide(80, 0.8, [claim('inverifiable', 0.7), claim('plausible', 0.7)], noFlags, true).band).not.toBe('incertain');
+  });
+
   it('caps a text with a claim surely false at « trompeur », whatever its form', () => {
     expect(decide(85, 0.8, [claim('faux', 0.9)], noFlags, true)).toMatchObject({ score: CAP.false, band: 'trompeur' });
     expect(decide(85, 0.8, [claim('faux', 0.5)], noFlags, true).score).toBe(CAP.doubt);
