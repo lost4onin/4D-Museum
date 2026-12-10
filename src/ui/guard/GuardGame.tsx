@@ -14,8 +14,10 @@ export type GuardGameProps = Readonly<{
   titleId: string;
   /** "Quitter" at any time, or Esc. */
   onQuit: () => void;
-  /** "Passer" on the intro screen. */
-  onSkip: () => void;
+  /** "Passer" on the intro screen. Omit it for a single exit (the hall dialog: « Plus tard »). */
+  onSkip?: () => void;
+  /** Label of the exit button in the header. */
+  quitLabel?: string;
   /** Called once, as soon as the verdict is known. */
   onPass: (pass: VisitorPass) => void;
   /** "Entrer avec mon pass". */
@@ -41,7 +43,7 @@ async function askGuard(session: Session, signal: AbortSignal): Promise<GuardRes
   return (await res.json()) as GuardResponse;
 }
 
-function GuardHeader({ titleId, session, onQuit }: Readonly<{ titleId: string; session: Session; onQuit: () => void }>) {
+function GuardHeader({ titleId, session, onQuit, quitLabel }: Readonly<{ titleId: string; session: Session; onQuit: () => void; quitLabel: string }>) {
   const answers = answersOf(session);
   const turn = Math.min(MAX_ANSWERS, answers + (session.phase === 'chat' ? 1 : 0));
   return (
@@ -77,13 +79,13 @@ function GuardHeader({ titleId, session, onQuit }: Readonly<{ titleId: string; s
       )}
       <button type="button" className="guard__quit" onClick={onQuit}>
         <Icon name="exit" size={18} />
-        Quitter
+        {quitLabel}
       </button>
     </header>
   );
 }
 
-function Intro({ onStart, onSkip, note }: Readonly<{ onStart: () => void; onSkip: () => void; note?: string }>) {
+function Intro({ onStart, onSkip, note }: Readonly<{ onStart: () => void; onSkip?: () => void; note?: string }>) {
   return (
     <div className="guard__intro">
       <div className="guard__bubble guard__bubble--guard">
@@ -101,9 +103,11 @@ function Intro({ onStart, onSkip, note }: Readonly<{ onStart: () => void; onSkip
           Commencer l’interrogatoire
           <Icon name="arrow-right" size={20} />
         </button>
-        <button type="button" className="btn-secondary" onClick={onSkip}>
-          Passer
-        </button>
+        {onSkip && (
+          <button type="button" className="btn-secondary" onClick={onSkip}>
+            Passer
+          </button>
+        )}
       </div>
       {note && <p className="guard__note">{note}</p>}
     </div>
@@ -295,7 +299,7 @@ function VerdictView({ verdict, pass, onEnter, onReplay }: Readonly<{ verdict: V
 }
 
 /** "To IA or not to BE": the guard's whole game, used in the hall dialog and on the /gardien page. */
-export function GuardGame({ titleId, onQuit, onSkip, onPass, onEnter, autoStart = false, introNote }: GuardGameProps) {
+export function GuardGame({ titleId, onQuit, onSkip, quitLabel = 'Quitter', onPass, onEnter, autoStart = false, introNote }: GuardGameProps) {
   const [session, dispatch] = useReducer(sessionReducer, autoStart ? sessionReducer(initialSession, { type: 'start' }) : initialSession);
   const latest = useRef(session);
   useEffect(() => {
@@ -326,7 +330,7 @@ export function GuardGame({ titleId, onQuit, onSkip, onPass, onEnter, autoStart 
 
   return (
     <div className="guard">
-      <GuardHeader titleId={titleId} session={session} onQuit={onQuit} />
+      <GuardHeader titleId={titleId} session={session} onQuit={onQuit} quitLabel={quitLabel} />
       {session.phase === 'intro' && <Intro onStart={() => dispatch({ type: 'start' })} onSkip={onSkip} note={introNote} />}
       {session.phase === 'chat' && <Chat session={session} onAnswer={onAnswer} onRetry={() => dispatch({ type: 'retry' })} />}
       {session.phase === 'verdict' && verdict && pass && (

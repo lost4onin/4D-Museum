@@ -20,7 +20,8 @@ const accord: Exhibit = {
     'Le 12 décembre 2015, à Paris, 196 parties adoptent un accord commun : contenir le réchauffement nettement sous 2 °C.',
   whyItMatters: 'Pour la première fois, presque tous les pays partagent un même objectif chiffré.',
   future: false,
-  sources: ['unfccc.int, Accord de Paris (2015)'],
+  sources: ['https://unfccc.int/process-and-meetings/the-paris-agreement'],
+  domain: 'Climat',
 };
 
 function exhibitById(id: string): Exhibit {
@@ -48,9 +49,11 @@ describe('ExhibitPanel', () => {
   it('shows the year, the place and the people', () => {
     renderPanel();
     const terms = screen.getAllByRole('term').map((t) => t.textContent);
-    expect(terms).toEqual(['Année', 'Où', 'Qui']);
+    expect(terms).toEqual(['Où', 'Qui']);
     const values = screen.getAllByRole('definition').map((d) => d.textContent);
-    expect(values).toEqual(['2015', 'Paris, COP21', 'Les 196 parties à la convention climat']);
+    expect(values).toEqual(['Paris, COP21', 'Les 196 parties à la convention climat']);
+    expect(screen.getByText('2015')).toBeInTheDocument();
+    expect(screen.getByText(/Climat · Cartel/)).toBeInTheDocument();
   });
 
   it('tells the story and why it matters for 2046', () => {
@@ -62,19 +65,21 @@ describe('ExhibitPanel', () => {
 
   it('cites its sources and says how to close it', () => {
     renderPanel();
-    expect(screen.getByText('Sources : unfccc.int, Accord de Paris (2015)')).toBeInTheDocument();
-    expect(screen.getByText('Échap ou clic à l’extérieur pour fermer')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: /ONU Climat/ });
+    expect(link).toHaveAttribute('href', 'https://unfccc.int/process-and-meetings/the-paris-agreement');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByText('Échap pour fermer')).toBeInTheDocument();
   });
 
   it('gives the flight a labelled vitrine to land in', () => {
     const { vitrineRef } = renderPanel();
-    expect(screen.getByText('VITRINE / GLISSEZ POUR TOURNER')).toBeInTheDocument();
+    expect(screen.getAllByText('Glissez pour la tourner').length).toBeGreaterThan(0);
     expect(vitrineRef.current).toBe(screen.getByRole('slider', { name: /dans sa vitrine/ }));
   });
 
-  it('starts with the focus on the close button', () => {
+  it('starts with the focus on the title', () => {
     renderPanel();
-    expect(screen.getByRole('button', { name: 'Fermer' })).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveFocus();
   });
 
   it('closes with Escape and with the close button', async () => {
@@ -94,14 +99,11 @@ describe('ExhibitPanel', () => {
 
   it('keeps Tab inside the dialog', async () => {
     const { user } = renderPanel();
-    const close = screen.getByRole('button', { name: 'Fermer' });
-    const vitrine = screen.getByRole('slider', { name: /dans sa vitrine/ });
-    await user.tab();
-    expect(vitrine).toHaveFocus();
-    await user.tab();
-    expect(close).toHaveFocus();
-    await user.tab({ shift: true });
-    expect(vitrine).toHaveFocus();
+    const dialog = screen.getByRole('dialog');
+    for (let i = 0; i < 12; i++) {
+      await user.tab();
+      expect(dialog.contains(document.activeElement)).toBe(true);
+    }
   });
 
   it('turns the item with the arrow keys on the vitrine', async () => {
@@ -111,21 +113,32 @@ describe('ExhibitPanel', () => {
     expect(onTurn.mock.calls.map(([delta]) => Math.sign(delta))).toEqual([1, -1]);
   });
 
-  it('flags provisional content when the story is missing', () => {
-    renderPanel({ ...accord, story: '', whyItMatters: '' });
-    expect(screen.getByText('Contenu provisoire')).toBeInTheDocument();
-    expect(screen.getByText(accord.summary)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 3, name: 'Pourquoi ça compte pour 2046' })).not.toBeInTheDocument();
+  it('has no provisional path and no lone year cell', () => {
+    renderPanel({ ...exhibitById('2007-smartphone'), where: '', who: '' });
+    expect(screen.queryByText('Contenu provisoire')).not.toBeInTheDocument();
+    expect(screen.queryByRole('term')).not.toBeInTheDocument();
   });
 
-  it('leaves out the place and the people when a milestone has none', () => {
-    renderPanel({ ...exhibitById('2007-smartphone'), where: '', who: '' });
-    expect(screen.getAllByRole('term').map((t) => t.textContent)).toEqual(['Année']);
-    expect(screen.queryByText('Contenu provisoire')).not.toBeInTheDocument();
+  it('offers the previous and next works when it can go there', async () => {
+    const onGo = vi.fn();
+    const user = userEvent.setup();
+    render(<ExhibitPanel exhibit={exhibitById('2012-crispr')} onClose={vi.fn()} vitrineRef={createRef<HTMLDivElement>()} onGo={onGo} />);
+    const nav = screen.getByRole('navigation', { name: 'Autres œuvres' });
+    await user.click(within(nav).getByRole('button', { name: /Suivante/ }));
+    expect(onGo).toHaveBeenCalledOnce();
+    expect(within(nav).getByRole('button', { name: /Précédente/ })).toBeInTheDocument();
+  });
+
+  it('shows the finale as a coda with its own year label', () => {
+    const final = EXHIBITS.find((e) => e.final);
+    if (!final) throw new Error('no final');
+    renderPanel(final);
+    if (final.yearLabel) expect(screen.getByText(final.yearLabel)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Ouvrir le détecteur/ })).toBeInTheDocument();
   });
 
   it('opens the detector from the team’s challenge and from the final lens only', () => {
-    renderPanel(exhibitById('2026-prisme-ia'));
+    renderPanel(EXHIBITS.find((e) => e.final) as Exhibit);
     expect(screen.getByRole('link', { name: /Ouvrir le détecteur/ })).toHaveAttribute('href', '/detecteur');
   });
 

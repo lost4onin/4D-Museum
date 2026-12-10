@@ -1,71 +1,24 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
-import { BRANDAK } from '@/content/brandak';
-import { SCENE } from '@/lib/scene/config';
+import { useId, useRef } from 'react';
+import { coachCopy, isTouch, type CoachId } from './flow/coach';
 import { Icon } from './icons';
-import { Illustration } from './Illustration';
-import { scrollStore } from './stores';
 import { useFocusTrap } from './useFocusTrap';
 
+/** Kept for the visitors who saw the old three-step modal: the coach marks start fresh. */
 export const ONBOARDED_KEY = 'musee2046:onboarded';
 
-const STEPS = [
-  {
-    src: BRANDAK.onboarding.map,
-    title: 'Défilez pour avancer',
-    text: 'Chaque mouvement de molette vous fait avancer dans le temps, de 2006 à 2046.',
-  },
-  {
-    src: BRANDAK.onboarding.tap,
-    title: 'Cliquez sur une œuvre',
-    text: 'Survolez-la : elle tourne sur elle-même. Cliquez pour l’attirer à vous.',
-  },
-  {
-    src: BRANDAK.onboarding.hint,
-    title: 'L’œuvre vient à vous',
-    text: 'Elle se pose dans sa vitrine, avec son cartel. Glissez pour la tourner.',
-  },
+const GESTURES: { id: CoachId; extra: string }[] = [
+  { id: 'scroll', extra: 'Le temps file de 2006 à 2046 sous vos yeux.' },
+  { id: 'click', extra: 'Survolez une œuvre : elle tourne sur elle-même.' },
+  { id: 'drag', extra: 'Dans sa vitrine, l’œuvre se retourne dans tous les sens.' },
 ];
 
-function seen(): boolean {
-  try {
-    return window.localStorage.getItem(ONBOARDED_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function remember() {
-  try {
-    window.localStorage.setItem(ONBOARDED_KEY, '1');
-  } catch {
-    // Private browsing: the help may show again next time, which is harmless.
-  }
-}
-
-/** Opens the help once, the first time the visitor lands in the hall after the drop. */
-export function useOnboarding(blocked: boolean): [boolean, () => void] {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (blocked || seen()) return;
-    const check = () => {
-      if (scrollStore.get().p >= SCENE.scroll.dropEnd && !seen()) setOpen(true);
-    };
-    check();
-    return scrollStore.subscribe(check);
-  }, [blocked]);
-  const close = () => {
-    remember();
-    setOpen(false);
-  };
-  return [open, close];
-}
-
-/** « Comment visiter »: the three gestures of the 3D museum, with the Brandak onboarding illustrations. */
+/** « Comment visiter »: the three gestures in three lines, opened on demand from the museum map. */
 export function Onboarding({ onClose }: Readonly<{ onClose: () => void }>) {
   const dialog = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const touch = isTouch();
   useFocusTrap(dialog, onClose);
   return (
     <div className="map-overlay">
@@ -80,17 +33,18 @@ export function Onboarding({ onClose }: Readonly<{ onClose: () => void }>) {
           </button>
         </header>
         <ol className="onboarding__steps">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="onboarding__step">
-              <Illustration src={s.src} size={160} className="onboarding__art" />
+          {GESTURES.map((g, i) => (
+            <li key={g.id} className="onboarding__step">
               <span className="onboarding__n">{i + 1}</span>
-              <h3 className="onboarding__title">{s.title}</h3>
-              <p className="onboarding__text">{s.text}</p>
+              <div>
+                <h3 className="onboarding__title">{coachCopy(g.id, touch)}</h3>
+                <p className="onboarding__text">{g.extra}</p>
+              </div>
             </li>
           ))}
         </ol>
         <button type="button" className="btn-primary onboarding__go" onClick={onClose}>
-          Commencer la visite
+          Compris
           <Icon name="arrow-right" size={20} />
         </button>
       </div>

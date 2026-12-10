@@ -8,6 +8,7 @@ import { SCENE } from '@/lib/scene/config';
 import { viewportScene } from '@/lib/scene/projection';
 import { dropAngleDeg, landingOpacity, progressFromScroll } from '@/lib/scroll/scroll';
 import { hasWebGL } from '@/lib/webgl';
+import { emit } from '@/lib/events';
 import { shouldAutoOpenGuard } from '@/modules/guard/gate';
 import { createPass, type VisitorPass } from '@/modules/guard/pass';
 import { ExhibitPanel } from './ExhibitPanel';
@@ -18,8 +19,13 @@ import { Hud } from './Hud';
 import { Landing } from './Landing';
 import { BRANDAK } from '@/content/brandak';
 import { Illustration } from './Illustration';
+import { EndingCard } from './ending/EndingCard';
+import { useEnding } from './ending/useEnding';
+import { CoachMarks } from './flow/CoachMarks';
+import { closeDialog, openDialog, useActiveDialog } from './flow/dialogs';
 import { MuseumMap } from './MuseumMap';
-import { Onboarding, useOnboarding } from './Onboarding';
+import { Onboarding } from './Onboarding';
+import { clearVisited, trackVisits, visitedStore } from './visited';
 import { dispatchFlight, flightStore, reducedMotion, scrollStore, spinStore, useStore, viewportStore } from './stores';
 import { useVitrineDrag } from './useVitrineDrag';
 import { TravelLayer } from './travel/TravelLayer';
@@ -140,6 +146,20 @@ function ensurePass() {
 
 type GuardState = { autoStart: boolean } | null;
 
+/** How long after the drop settles the guard opens by itself. */
+const GUARD_DELAY_MS = 1500;
+
+/** Goes to another work: the open cartel closes, then the camera walks to it and its cartel opens. */
+function goToWork(id: string) {
+  dispatchFlight({ type: 'close', now: performance.now() });
+  if (flightStore.get().status === 'idle') return visitExhibit(id);
+  const off = flightStore.subscribe(() => {
+    if (flightStore.get().status !== 'idle') return;
+    off();
+    visitExhibit(id);
+  });
+}
+
 /** Opens the guard once, on entering the hall, unless another dialog is open. */
 function useGuardAutoOpen(enabled: boolean, busy: boolean, open: () => void) {
   const state = useRef({ busy, open });
@@ -148,14 +168,29 @@ function useGuardAutoOpen(enabled: boolean, busy: boolean, open: () => void) {
   }, [busy, open]);
   useEffect(() => {
     if (!enabled) return;
+    let timer: number | undefined;
+    const clear = () => {
+      window.clearTimeout(timer);
+      timer = undefined;
+    };
     const check = () => {
-      if (shouldAutoOpenGuard(scrollStore.get().p, SCENE.scroll.dropEnd, guardSeen(), state.current.busy)) {
+      const ready = shouldAutoOpenGuard(scrollStore.get().p, SCENE.scroll.dropEnd, guardSeen(), state.current.busy);
+      if (!ready) return clear();
+      if (timer !== undefined) return;
+      // The drop has settled: a beat later, the guard stops the visitor.
+      timer = window.setTimeout(() => {
+        timer = undefined;
+        if (!shouldAutoOpenGuard(scrollStore.get().p, SCENE.scroll.dropEnd, guardSeen(), state.current.busy)) return;
         markGuardSeen();
         state.current.open();
-      }
+      }, GUARD_DELAY_MS);
     };
     check();
-    return scrollStore.subscribe(check);
+    const off = scrollStore.subscribe(check);
+    return () => {
+      off();
+      clear();
+    };
   }, [enabled]);
 }
 
@@ -167,32 +202,75 @@ export default function MuseumPage() {
   const flight = useStore(flightStore);
   const exhibit = flight.status === 'idle' ? undefined : EXHIBITS.find((e) => e.id === flight.id);
   const onTurn = useCallback((delta: number) => spinStore.set((s) => s + delta), []);
-  const [mapOpen, setMapOpen] = useState(false);
-  const [guard, setGuard] = useState<GuardState>(null);
+  // One modal at a time: the dialog queue says which one is on screen, the others wait their turn.
+  const active = useActiveDialog();
+  const mapOpen = active === 'map';
+  const helpOpen = active === 'help';
+  const [guardConfig, setGuard] = useState<GuardState>(null);
+  const guard = active === 'guard' ? guardConfig : null;
   const pass = useStore(passStore);
-  const openGuard = useCallback(() => setGuard({ autoStart: false }), []);
+  const openGuard = useCallback(() => {
+    setGuard({ autoStart: false });
+    openDialog('guard');
+    emit({ type: 'guard.started' });
+  }, []);
   const replayGuard = useCallback(() => {
     // A visitor who already played goes straight to the first question; one who skipped sees the intro.
     const kind = passStore.get()?.kind;
     setGuard({ autoStart: kind !== undefined && kind !== 'none' });
+    openDialog('guard', 'now');
+    emit({ type: 'guard.started' });
   }, []);
   const closeGuard = useCallback(() => {
+    const kind = passStore.get()?.kind;
+    if (kind === undefined || kind === 'none') emit({ type: 'guard.skipped' });
     ensurePass();
     setGuard(null);
+    closeDialog('guard');
   }, []);
   const keepPass = useCallback((p: VisitorPass) => savePass(p), []);
-  const openMap = useCallback(() => setMapOpen(true), []);
-  const closeMap = useCallback(() => setMapOpen(false), []);
+  const openMap = useCallback(() => {
+    openDialog('map', 'now');
+    emit({ type: 'map.opened' });
+  }, []);
+  const closeMap = useCallback(() => closeDialog('map'), []);
   const pick = useCallback((id: string) => {
-    setMapOpen(false);
+    closeDialog('map');
     visitExhibit(id);
   }, []);
-  const [helpOpen, closeHelp] = useOnboarding(webgl !== true || Boolean(exhibit) || mapOpen);
+  const openHelp = useCallback(() => {
+    openDialog('help', 'now');
+    emit({ type: 'help.opened' });
+  }, []);
+  const closeHelp = useCallback(() => closeDialog('help'), []);
+  const ending = useEnding(webgl === true, active !== null && active !== 'ending');
+  const restart = useCallback(() => {
+    ending.close();
+    clearVisited();
+    window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }, [ending]);
+  const reviewGuard = useCallback(() => {
+    ending.close();
+    replayGuard();
+  }, [ending, replayGuard]);
+  const exhibitId = exhibit?.id;
   useFlightTimers(flight);
-  useScrollLock(Boolean(exhibit) || mapOpen || helpOpen || Boolean(guard));
+  useScrollLock(active !== null);
   const traveling = useStore(travelStore) !== null;
-  useGuardAutoOpen(webgl === true, Boolean(exhibit) || mapOpen || Boolean(guard) || traveling, openGuard);
+  useGuardAutoOpen(webgl === true, active !== null || traveling, openGuard);
   useEffect(loadPass, []);
+  useEffect(() => trackVisits(), []);
+  // The cartel is a dialog like the others: it takes the turn when the visitor opens it.
+  useEffect(() => {
+    if (!exhibitId) return;
+    const open = EXHIBITS.find((e) => e.id === exhibitId);
+    openDialog('cartel', 'now');
+    emit({ type: 'exhibit.opened', id: exhibitId, future: Boolean(open?.future), final: Boolean(open?.final) });
+    return () => {
+      closeDialog('cartel');
+      emit({ type: 'exhibit.closed', id: exhibitId });
+    };
+  }, [exhibitId]);
   useVitrineDrag(vitrineRef, Boolean(exhibit));
 
   // The CSS perspective equals the camera's focal length and its origin is the vanishing point,
@@ -228,7 +306,7 @@ export default function MuseumPage() {
   }, []);
 
   return (
-    <main className={exhibit || mapOpen || helpOpen || guard ? 'museum museum--panel-open' : 'museum'}>
+    <main className={active === null ? 'museum' : 'museum museum--panel-open'}>
       <div className="museum-scroll" style={{ height: `${SCENE.scroll.lengthVh}vh` }} />
       {webgl === false && <NoWebGL />}
       {webgl && (
@@ -241,17 +319,28 @@ export default function MuseumPage() {
           <Landing onEnter={enterMuseum} />
         </div>
       </div>
-      {webgl && !exhibit && <Hud onOpenMap={openMap} onTravel={visitExhibit} pass={<MiniPass pass={pass} onOpen={replayGuard} />} />}
-      {mapOpen && <MuseumMap onClose={closeMap} onPick={pick} />}
-      {guard && <GuardDialog autoStart={guard.autoStart} onClose={closeGuard} onSkip={closeGuard} onPass={keepPass} />}
-      {/* The guard stands at the entrance: the help waits until it has closed. */}
-      {helpOpen && !guard && !mapOpen && !exhibit && <Onboarding onClose={closeHelp} />}
+      {webgl && active === null && <Hud onOpenMap={openMap} onTravel={visitExhibit} pass={<MiniPass pass={pass} onOpen={replayGuard} />} />}
+      {mapOpen && <MuseumMap onClose={closeMap} onPick={pick} onHelp={openHelp} />}
+      {guard && <GuardDialog autoStart={guard.autoStart} onClose={closeGuard} onPass={keepPass} />}
+      {helpOpen && <Onboarding onClose={closeHelp} />}
+      {active === 'ending' && ending.summary && (
+        <EndingCard
+          ms={ending.summary.ms}
+          seen={ending.summary.seen}
+          total={EXHIBITS.length}
+          onClose={ending.close}
+          onReplayGuard={reviewGuard}
+          onRestart={restart}
+        />
+      )}
+      {webgl && <CoachMarks enabled />}
       {exhibit && (
         <ExhibitPanel
           exhibit={exhibit}
           leaving={flight.status === 'flyingOut'}
           onClose={closePanel}
           onTurn={onTurn}
+          onGo={goToWork}
           vitrineRef={vitrineRef}
         />
       )}

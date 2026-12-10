@@ -1,9 +1,10 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GUARD_SEEN_KEY } from '@/modules/guard/pass';
 import { passStore } from './guard/passStore';
-import { ONBOARDED_KEY } from './Onboarding';
+import { resetCoach } from './flow/coach';
+import { resetDialogs } from './flow/dialogs';
 import MuseumPage from './MuseumPage';
 import { scrollStore } from './stores';
 
@@ -17,21 +18,29 @@ const setWindow = (props: Record<string, number>) => {
   }
 };
 
+/** Scrolls into the hall; the guard opens 1.5 s after the drop has settled. */
 function enterHall() {
   setWindow({ scrollY: 1300 });
   act(() => {
     window.dispatchEvent(new Event('scroll'));
   });
+  act(() => {
+    vi.advanceTimersByTime(1600);
+  });
 }
+
+const userWithTimers = () => userEvent.setup({ delay: null });
 
 beforeEach(() => {
   Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 10900 });
   setWindow({ innerHeight: 900, innerWidth: 1440, scrollY: 0 });
-  // These tests are about the guard; the « Comment visiter » help has its own test below.
-  localStorage.setItem(ONBOARDED_KEY, '1');
+  vi.useFakeTimers();
 });
 
 afterEach(() => {
+  vi.useRealTimers();
+  resetCoach();
+  resetDialogs();
   localStorage.clear();
   passStore.set(null);
   scrollStore.set({ p: 0 });
@@ -49,14 +58,14 @@ describe('MuseumPage guard', () => {
   });
 
   it('skipping gives the « Visiteur non contrôlé » pass, which reopens the guard', async () => {
-    const user = userEvent.setup();
+    const user = userWithTimers();
     render(<MuseumPage />);
     enterHall();
-    await user.click(screen.getByRole('button', { name: 'Passer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Plus tard' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.documentElement.style.overflow).toBe('');
     const mini = screen.getByRole('button', { name: 'Pass visiteur : Visiteur non contrôlé. Passer le contrôle' });
-    await user.click(mini);
+    fireEvent.click(mini);
     expect(screen.getByRole('button', { name: /Commencer l’interrogatoire/ })).toBeInTheDocument();
   });
 
@@ -73,21 +82,27 @@ describe('MuseumPage guard', () => {
       'musee2046.pass',
       JSON.stringify({ kind: 'machine', confidence: 91, number: '2046-0412', issuedAt: new Date().toISOString() }),
     );
-    const user = userEvent.setup();
+    const user = userWithTimers();
     render(<MuseumPage />);
     enterHall();
-    await user.click(screen.getByRole('button', { name: 'Pass visiteur : Machine suspectée. Rejouer contre le Gardien' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pass visiteur : Machine suspectée. Rejouer contre le Gardien' }));
     expect(screen.getByLabelText('Votre réponse')).toBeInTheDocument();
   });
 
-  it('lets the « Comment visiter » help follow the guard, never both at once', async () => {
-    localStorage.removeItem(ONBOARDED_KEY);
-    const user = userEvent.setup();
+  it('puts the focus on the primary action and has a single exit', () => {
     render(<MuseumPage />);
     enterHall();
-    expect(screen.getAllByRole('dialog')).toHaveLength(1);
-    expect(screen.queryByRole('dialog', { name: 'Comment visiter' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Passer' }));
-    expect(screen.getByRole('dialog', { name: 'Comment visiter' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Commencer l’interrogatoire/ })).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Passer' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Quitter' })).toBeNull();
+  });
+
+  it('shows the scroll coach mark after the guard has closed, never over it', async () => {
+    const user = userWithTimers();
+    render(<MuseumPage />);
+    enterHall();
+    expect(screen.queryByText('Défilez pour avancer')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Plus tard' }));
+    expect(screen.getByText('Défilez pour avancer').closest('[role="status"]')).not.toBeNull();
   });
 });

@@ -1,22 +1,28 @@
 'use client';
 
-import { useId, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import type { VisitorPass } from '@/modules/guard/pass';
 import { useFocusTrap } from '../useFocusTrap';
 import { GuardGame } from './GuardGame';
 
 type Props = Readonly<{
   onClose: () => void;
-  onSkip: () => void;
   onPass: (pass: VisitorPass) => void;
   autoStart?: boolean;
 }>;
 
-/** The guard as a glass dialog in the hall. Esc, "Quitter" and "Passer" close it at any moment. */
-export function GuardDialog({ onClose, onSkip, onPass, autoStart }: Props) {
+/**
+ * The guard as a glass dialog in the hall: one exit, « Plus tard » (or Esc), and the focus starts on the primary
+ * action so that Enter begins the interrogation instead of leaving it.
+ */
+export function GuardDialog({ onClose, onPass, autoStart }: Props) {
   const dialog = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useFocusTrap(dialog, onClose);
+  // After the trap (which focuses the first control, the exit button): move to « Commencer l’interrogatoire ».
+  useEffect(() => {
+    dialog.current?.querySelector<HTMLElement>('.guard__actions .btn-primary')?.focus();
+  }, []);
 
   return (
     <div className="guard-overlay">
@@ -25,11 +31,11 @@ export function GuardDialog({ onClose, onSkip, onPass, autoStart }: Props) {
         <GuardGame
           titleId={titleId}
           onQuit={onClose}
-          onSkip={onSkip}
+          quitLabel="Plus tard"
           onPass={onPass}
           onEnter={onClose}
           autoStart={autoStart}
-          introNote="Le défilement est en pause pendant le contrôle. Passer vous donne le pass « Visiteur non contrôlé »."
+          introNote="Le défilement est en pause pendant le contrôle. Si vous partez, vous gardez le pass « Visiteur non contrôlé »."
         />
       </div>
     </div>

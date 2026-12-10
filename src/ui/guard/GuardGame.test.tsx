@@ -177,7 +177,7 @@ describe('GuardGame', () => {
 describe('GuardDialog', () => {
   it('is a modal dialog that closes on Esc', async () => {
     const onClose = vi.fn();
-    render(<GuardDialog onClose={onClose} onSkip={vi.fn()} onPass={vi.fn()} />);
+    render(<GuardDialog onClose={onClose} onPass={vi.fn()} />);
     const dialog = screen.getByRole('dialog', { name: 'Le Gardien' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(dialog).toHaveTextContent('Le défilement est en pause pendant le contrôle.');

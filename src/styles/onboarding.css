@@ -1,7 +1,7 @@
-/* « Comment visiter » */
+/* « Comment visiter »: three gestures in three lines */
 .onboarding {
   position: relative;
-  width: min(940px, 100%);
+  width: min(560px, 100%);
   max-height: calc(100vh - 48px);
   overflow-y: auto;
   scrollbar-width: none;
@@ -17,27 +17,21 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .onboarding__step {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 8px;
-}
-
-.onboarding__art {
-  width: 160px;
-  height: 160px;
+  align-items: flex-start;
+  gap: 14px;
 }
 
 .onboarding__n {
   width: 28px;
   height: 28px;
+  flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid var(--accent);
   color: var(--accent);
@@ -53,14 +47,14 @@
 }
 
 .onboarding__text {
-  margin: 0;
+  margin: 2px 0 0;
   font-size: 15px;
   line-height: 1.5;
   color: var(--text-muted);
 }
 
 .onboarding__go {
-  align-self: center;
+  align-self: flex-start;
   display: inline-flex;
   gap: 10px;
   align-items: center;
@@ -69,14 +63,5 @@
 @media (max-width: 639px) {
   .onboarding {
     padding: 20px;
-  }
-
-  .onboarding__steps {
-    grid-template-columns: 1fr;
-  }
-
-  .onboarding__art {
-    width: 120px;
-    height: 120px;
   }
 }
