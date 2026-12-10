@@ -20,6 +20,15 @@ export function matOpacity(d: number): number {
   return 1 - t * t * (3 - 2 * t);
 }
 
+/** Paints the DOM landing page into the mat's texture, unless the mat has gone by then. */
+async function paintMat(map: THREE.Texture, alive: () => boolean) {
+  await document.fonts?.ready;
+  const page = document.querySelector<HTMLElement>('[data-landing-page]');
+  if (!alive() || !page) return;
+  await paintLanding(page, map.image as HTMLCanvasElement);
+  if (alive()) map.needsUpdate = true;
+}
+
 /** The landing page lying flat at the start of the road (d 0 → 3.6), exactly where the DOM page lands. */
 export function EntranceMat() {
   const { aspect } = useStore(viewportStore);
@@ -58,14 +67,7 @@ export function EntranceMat() {
     const map = material.current?.map;
     if (!map) return;
     let alive = true;
-    const paint = async () => {
-      await document.fonts?.ready;
-      const page = document.querySelector<HTMLElement>('[data-landing-page]');
-      if (!alive || !page) return;
-      await paintLanding(page, map.image as HTMLCanvasElement);
-      if (alive) map.needsUpdate = true;
-    };
-    void paint();
+    void paintMat(map, () => alive);
     return () => {
       alive = false;
       map.dispose();
