@@ -236,7 +236,8 @@ export function analyzeAnswer(
   browser = true,
 ): Hit[] {
   // Over MCP there is no browser: the missing measurements say nothing about the visitor.
-  const behaviour = forged.length > 0 ? [FORGED_HIT] : browser ? behaviourHits(signals, tactic) : [];
+  const measured = browser ? behaviourHits(signals, tactic) : [];
+  const behaviour = forged.length > 0 ? [FORGED_HIT] : measured;
   const texts = textHits(text, tactic);
   const injected = texts.some((h) => h.id === 'injection');
   return [...behaviour, ...(injected ? texts.filter((h) => h.side === 'machine') : texts)];

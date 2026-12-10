@@ -107,7 +107,7 @@ describe('guard_answer', () => {
     expect(last?.verdict?.clues.length).toBeGreaterThan(0);
     expect(last?.mode).toBe('llm');
     const calls = recordGuardTurn.mock.calls;
-    expect(calls.length).toBe(last?.answers);
+    expect(calls).toHaveLength(last?.answers ?? -1);
     expect(calls[0][0]).toBe(privacy);
     expect(calls[0][1]).toMatchObject({ model: 'mock-model', signals: { measured: false, mcp: true } });
     // The judge was told it is an MCP game.
