@@ -1,11 +1,13 @@
 import type { ChatJSON } from '@/lib/llm';
-import { buildTurnPrompt, SYSTEM_PROMPT } from './prompt';
-import { answeredTactics, MAX_ANSWERS, MIN_ANSWERS, nextTactic } from './questions';
-import { JudgeSchema, type GuardRequest, type Judge } from './schema';
-import { combineScores, isDecisive, normaliseSuspicion, signalScore } from './score';
-import { analyzeAnswer } from './signals';
+import { canaryFor, canaryLine, leaks } from '@/server/security';
+import { filterClosings, filterClues, filterReply, INJECTION_MOCKS, LEAK_REFUSAL, type FilterContext } from './filters';
+import { buildTurnPrompt, PROMPT_CANARY_NAME, SYSTEM_PROMPT } from './prompt';
+import { MAX_ANSWERS, MIN_ANSWERS, nextTactic, type Rand, type Tactic } from './questions';
+import { JudgeSchema, type Judge } from './schema';
+import { boundLlm, combineScores, isDecisive, normaliseSuspicion, signalScore, smoothSuspicion } from './score';
+import { analyzeAnswer, type ForgeryReason } from './signals';
 import { buildVerdict, signalClues } from './verdict';
-import type { GuardResponse, Hit } from './types';
+import type { GuardMode, Hit, TacticId, Turn, Verdict } from './types';
 
 /** Said once, in character, when the guard carries on without the LLM. */
 export const FALLBACK_NOTICE =
@@ -13,6 +15,9 @@ export const FALLBACK_NOTICE =
 
 /** Replies cap: the guard talks short. */
 const MAX_REPLY = 520;
+
+/** Low temperature: the same call scores, so it must be stable (A3 AI-2). */
+export const JUDGE_TEMPERATURE = 0.3;
 
 function trimReply(text: string): string {
   const t = text.trim();
@@ -81,17 +86,19 @@ export function dropEcho(reply: string, answer: string): string {
   return echoes && rest.length > 0 ? rest : reply;
 }
 
-function countPasted(req: GuardRequest): number {
-  return req.history.filter((t) => t.role === 'visitor' && t.signals?.pasted).length;
+/** The system prompt with its canary line. */
+export function judgeSystemPrompt(): string {
+  return `${SYSTEM_PROMPT}\n${canaryLine(canaryFor(PROMPT_CANARY_NAME))}`;
 }
 
 async function askJudge(chat: ChatJSON | null, prompt: string, wantClosings: boolean): Promise<Judge | null> {
   if (!chat) return null;
   try {
     return await chat({
-      system: SYSTEM_PROMPT,
+      system: judgeSystemPrompt(),
       messages: [{ role: 'user', content: prompt }],
       schema: JudgeSchema,
+      temperature: JUDGE_TEMPERATURE,
       maxTokens: wantClosings ? 900 : 600,
     });
   } catch {
@@ -100,52 +107,128 @@ async function askJudge(chat: ChatJSON | null, prompt: string, wantClosings: boo
   }
 }
 
+/** Everything the server knows about a game after verifying its token: nothing here comes from the client unchecked. */
+export interface GameState {
+  /** Alternating guard / visitor turns, starting with the guard, ending with the visitor's new answer. */
+  history: readonly Turn[];
+  /** The tactic of each guard turn, in order. */
+  tactics: readonly TacticId[];
+  /** The judge's raw suspicion for each earlier answer (null when it did not answer). */
+  readings: readonly (number | null)[];
+  /** Per answer: the reasons its measurements were not believed (empty when fine). */
+  forged: readonly (readonly ForgeryReason[])[];
+  /** The fallback notice was already said in this game. */
+  fallbackAnnounced: boolean;
+}
+
+export interface TurnResult {
+  reply: string;
+  answers: number;
+  done: boolean;
+  mode: GuardMode;
+  /** The next question's tactic, when the game goes on. */
+  next?: Tactic;
+  verdict?: Verdict;
+  /** This answer's judge reading (null without the judge), to carry in the next token. */
+  reading: number | null;
+  fallbackAnnounced: boolean;
+  /** For telemetry: the scores and hit ids of this answer. */
+  scores: { signal: number; llm: number | null; total: number };
+  hits: Hit[];
+}
+
+const pickFrom = (pool: readonly string[], rand: Rand) => pool[Math.floor(rand() * pool.length) % pool.length];
+
+interface ReplyInput {
+  judge: Judge | null;
+  lastInjected: boolean;
+  question: string;
+  ctx: FilterContext;
+  lastAnswer: string;
+  /** Say the fallback notice (first turn without the judge). */
+  notice: boolean;
+  rand: Rand;
+  /** A canned reaction to the last answer. */
+  react: () => string;
+}
+
+/** The guard's line between two questions: mocking injected orders, the judge's own words if clean, or a canned line. */
+function chooseReply({ judge, lastInjected, question, ctx, lastAnswer, notice, rand, react }: ReplyInput): string {
+  if (lastInjected) return `${pickFrom(INJECTION_MOCKS, rand)} ${question}`;
+  if (!judge) {
+    const intro = notice ? FALLBACK_NOTICE + ' ' : '';
+    return `${intro}${react()} ${question}`;
+  }
+  const own = filterReply(dropEcho(judge.reply, lastAnswer), ctx);
+  if (own) return own;
+  return `${ctx.leaks(judge.reply) ? LEAK_REFUSAL : react()} ${question}`;
+}
+
 /**
- * One guard turn. Stateless: the client sends the whole conversation each time.
- * `chat` is null when no LLM is configured; the guard then uses canned questions and the signals alone.
+ * One guard turn on a verified game. The score: signals (45 %) and the judge (55 %), the judge smoothed across turns
+ * and kept within reach of the signals; an answer that gives orders can never lower the suspicion.
  */
-export async function runGuardTurn(req: GuardRequest, chat: ChatJSON | null): Promise<GuardResponse> {
-  const visitors = req.history.filter((t) => t.role === 'visitor');
-  const tactics = answeredTactics(req.history);
-  const hitsPerAnswer = visitors.map((v, i) => analyzeAnswer(v.text, v.signals, tactics[i]));
+export async function playTurn(state: GameState, chat: ChatJSON | null, rand: Rand = Math.random): Promise<TurnResult> {
+  const visitors = state.history.filter((t) => t.role === 'visitor');
   const answers = visitors.length;
-  const next = nextTactic(answers, req.history);
+  const forgedAt = state.forged.flatMap((r, i) => (r.length > 0 ? [i + 1] : []));
+  const hitsPerAnswer = visitors.map((v, i) => analyzeAnswer(v.text, v.signals, state.tactics[i], state.forged[i] ?? []));
+  const injected = hitsPerAnswer.map((hits) => hits.some((h) => h.id === 'injection'));
+  const next = nextTactic(answers, state.tactics.map((tactic) => ({ role: 'guard', text: '', tactic })), rand);
   const wantClosings = answers >= MIN_ANSWERS;
 
-  const judge = await askJudge(chat, buildTurnPrompt({ history: req.history, hitsPerAnswer, next, wantClosings }), wantClosings);
-  const mode = judge ? 'llm' : 'fallback';
+  const prompt = buildTurnPrompt({ history: state.history, hitsPerAnswer, next, wantClosings, forged: forgedAt });
+  const judge = await askJudge(chat, prompt, wantClosings);
+  const mode: GuardMode = judge ? 'llm' : 'fallback';
+  const reading = judge ? normaliseSuspicion(judge.suspicion) : null;
+  const readings = [...state.readings.slice(0, answers - 1), reading];
+
   const sig = signalScore(hitsPerAnswer);
-  const llm = judge ? normaliseSuspicion(judge.suspicion) : null;
+  const llm = boundLlm(sig, smoothSuspicion(readings, injected));
   const score = combineScores(sig, llm);
+  const judgeTurns = readings.filter((r) => r !== null).length;
+
+  const ctx: FilterContext = {
+    answers: visitors.map((v) => v.text),
+    leaks: (text) => leaks(text, SYSTEM_PROMPT, canaryFor(PROMPT_CANARY_NAME)),
+  };
+  const anyInjection = injected.some(Boolean);
+  const lastInjected = injected.at(-1) ?? false;
 
   // Early end (5–7 answers) only on clear evidence; the judge's "done" alone needs at least 6 answers.
   const early = isDecisive(score) || (answers > MIN_ANSWERS && Boolean(judge?.done));
-  const done = answers >= MAX_ANSWERS || (answers >= MIN_ANSWERS && early);
+  const done = answers >= MAX_ANSWERS || (answers >= MIN_ANSWERS && early) || !next;
+  const base = { answers, mode, reading, scores: { signal: sig, llm, total: score }, hits: hitsPerAnswer.at(-1) ?? [] };
 
   if (done) {
+    // Once a visitor tried to give orders, nothing the judge wrote about the game is shown: canned closings only.
     const verdict = buildVerdict({
       score,
       signalScore: sig,
       llmScore: llm,
       answers,
-      pastedAnswers: countPasted(req),
+      pastedAnswers: visitors.filter((t) => t.signals?.pasted).length,
       signalClues: signalClues(hitsPerAnswer),
-      judgeClues: judge?.clues ?? [],
-      closings: judge?.closings,
+      judgeClues: judge && !anyInjection ? filterClues(judge.clues, ctx) : [],
+      closings: judge && !anyInjection ? filterClosings(judge.closings, ctx) : undefined,
       mode,
+      judgeTurns,
+      forged: forgedAt.length > 0,
     });
-    return { reply: trimReply(verdict.closing), answers, done, mode, verdict };
+    return { ...base, reply: trimReply(verdict.closing), done: true, verdict, fallbackAnnounced: state.fallbackAnnounced || !judge };
   }
 
-  // `next` always exists here: done is forced at MAX_ANSWERS.
-  const question = next?.question ?? '';
-  let reply: string;
-  if (judge) {
-    reply = dropEcho(judge.reply, visitors.at(-1)?.text ?? '');
-  } else {
-    const notice = req.fallbackAnnounced ? '' : `${FALLBACK_NOTICE} `;
-    const said = req.history.filter((t) => t.role === 'guard').map((t) => t.text);
-    reply = `${notice}${fallbackReaction(hitsPerAnswer.at(-1) ?? [], answers, Math.random, said)} ${question}`;
-  }
-  return { reply: trimReply(reply), answers, done, mode, tactic: next?.id };
+  const said = state.history.filter((t) => t.role === 'guard').map((t) => t.text);
+  const reply = chooseReply({
+    judge,
+    lastInjected,
+    question: next?.question ?? '',
+    ctx,
+    lastAnswer: visitors.at(-1)?.text ?? '',
+    notice: !state.fallbackAnnounced,
+    rand,
+    react: () => fallbackReaction(hitsPerAnswer.at(-1) ?? [], answers, rand, said),
+  });
+  const fallbackAnnounced = state.fallbackAnnounced || !judge;
+  return { ...base, reply: trimReply(reply), done: false, next, fallbackAnnounced };
 }

@@ -1,37 +1,47 @@
-import { chatJSON, type ChatJSON } from '@/lib/llm';
-import { GuardRequestSchema } from '@/modules/guard/schema';
-import { runGuardTurn } from '@/modules/guard/turn';
+import { chatJSON, type ChatJSON, type LLMMeta } from '@/lib/llm';
+import { answerGame, peekToken, startGame, type TurnRecord } from '@/modules/guard/game';
+import { AnswerRequestSchema, StartRequestSchema } from '@/modules/guard/schema';
 import { json, jsonError, tooMany } from '@/server/http';
-import { clientKey, createLimiter, guardRequest, installLLMGate, sanitizeText } from '@/server/security';
+import { clientKey, createLimiter, guardRequest, installLLMGate } from '@/server/security';
+import { readPrivacy, recordGuardTurn, type RequestPrivacy } from '@/server/telemetry';
 
 /**
- * One guard turn (Deliwrapp, "To IA or not to BE"). Stateless: the client sends the whole conversation.
- * Order: rate limit (cheap) → JSON + same-origin + size → schema on sanitised text → turn, LLM under a deadline.
- * Any failure past validation falls back to the rules-only turn: never a 500 because of the model.
+ * The guard (Deliwrapp, "To IA or not to BE"), server-authoritative and stateless: `{start:true}` opens a game with a
+ * signed first question; each answer sends back the last token, the transcript it covers and only the new answer.
+ * Order: rate limit (cheap) → JSON + same-origin + size → schema → token, transcript, measurements → turn, LLM under
+ * a deadline. Any failure past validation falls back to the rules-only turn: never a 500 because of the model.
  */
 
 export const maxDuration = 30;
 /** The LLM's share of `maxDuration`, every attempt included. */
 const LLM_DEADLINE_MS = 22_000;
 const MAX_BYTES = 64 * 1024;
-const TURN_TEXT_MAX = 1500;
 
 installLLMGate();
 const limiter = createLimiter({ name: 'guard', limit: 40, windowMs: 60_000 });
+/** Each question can be answered (or retried) a few times at most: no shopping for the best answer. */
+const perQuestion = createLimiter({ name: 'guard-question', limit: 3, windowMs: 30 * 60_000 });
 
-/** NFKC, invisible characters out, whitespace collapsed, on every turn's text before validation. */
-function sanitizeHistory(body: unknown): unknown {
-  if (!body || typeof body !== 'object') return body;
-  const history = (body as { history?: unknown }).history;
-  if (!Array.isArray(history)) return body;
-  return {
-    ...body,
-    history: history.map((t) =>
-      t && typeof t === 'object' && typeof (t as { text?: unknown }).text === 'string'
-        ? { ...t, text: sanitizeText((t as { text: string }).text, { maxLength: TURN_TEXT_MAX }) }
-        : t,
-    ),
-  };
+function record(privacy: RequestPrivacy, r: TurnRecord, model: string | null, latencyMs: number) {
+  const { result } = r;
+  recordGuardTurn(privacy, {
+    gameId: r.gameId,
+    n: r.n,
+    answer: r.answer,
+    signals: {
+      ...(r.signals ?? {}),
+      measured: Boolean(r.signals),
+      serverMs: r.serverMs,
+      forged: r.forged,
+      hits: result.hits.map((h) => h.id),
+      mode: result.mode,
+    },
+    scores: { signal: result.scores.signal, llm: result.scores.llm, total: result.scores.total },
+    verdict: result.verdict?.kind ?? null,
+    confidence: result.verdict?.confidence ?? null,
+    model,
+    latencyMs,
+  });
 }
 
 export async function POST(request: Request) {
@@ -41,18 +51,39 @@ export async function POST(request: Request) {
   const guarded = await guardRequest(request, { maxBytes: MAX_BYTES });
   if (!guarded.ok) return guarded.response;
 
-  const parsed = GuardRequestSchema.safeParse(sanitizeHistory(guarded.body));
+  if (StartRequestSchema.safeParse(guarded.body).success) return json(startGame());
+
+  const parsed = AnswerRequestSchema.safeParse(guarded.body);
   if (!parsed.success) return jsonError('invalid');
 
-  const deadlineAt = Date.now() + LLM_DEADLINE_MS;
-  const chat: ChatJSON | null = process.env.GROQ_API_KEY ? (o) => chatJSON({ ...o, task: o.task ?? 'guard', deadlineAt }) : null;
+  const peek = peekToken(parsed.data.token);
+  if (peek) {
+    const tries = await perQuestion.check(`${peek.gameId}:${peek.n}`);
+    if (!tries.ok) return jsonError('invalid', 'Vous avez déjà répondu à cette question. Recommencez l’interrogatoire.');
+  }
+
+  const started = Date.now();
+  let model: string | null = null;
+  const onMeta = (meta: LLMMeta) => {
+    model = meta.model ?? model;
+  };
+  const deadlineAt = started + LLM_DEADLINE_MS;
+  const chat: ChatJSON | null = process.env.GROQ_API_KEY
+    ? (o) => chatJSON({ ...o, task: o.task ?? 'guard', deadlineAt, onMeta })
+    : null;
+
+  let outcome;
   try {
-    return json(await runGuardTurn(parsed.data, chat));
+    outcome = await answerGame(parsed.data, { chat });
   } catch {
     try {
-      return json(await runGuardTurn(parsed.data, null));
+      outcome = await answerGame(parsed.data, { chat: null });
     } catch {
       return jsonError('internal');
     }
   }
+  if (!outcome.ok) return jsonError('invalid', outcome.message);
+
+  record(readPrivacy(request), outcome.record, model, Date.now() - started);
+  return json(outcome.response);
 }

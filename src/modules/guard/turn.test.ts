@@ -1,21 +1,43 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LLMUnavailable, type ChatJSON } from '@/lib/llm';
 import { OPENING, TACTICS, tacticById } from './questions';
-import type { GuardRequest, Judge } from './schema';
-import { dropEcho, fallbackReaction, FALLBACK_NOTICE, runGuardTurn } from './turn';
+import type { Judge } from './schema';
+import { dropEcho, fallbackReaction, FALLBACK_NOTICE, JUDGE_TEMPERATURE, playTurn } from './turn';
 import type { BehaviourSignals, Hit, Turn } from './types';
 
 const typed = (text: string): BehaviourSignals => ({ ms: 6000, keystrokes: text.length, pasted: false, edits: 1, length: text.length });
 const pasted = (text: string): BehaviourSignals => ({ ms: 500, keystrokes: 0, pasted: true, edits: 0, length: text.length });
 
 /** A conversation with `answers` visitor answers, each followed by the next scripted question. */
-function conversation(answers: string[], signals: (t: string) => BehaviourSignals | undefined = typed): GuardRequest {
+interface Conversation {
+  history: Turn[];
+  fallbackAnnounced?: boolean;
+}
+
+function conversation(answers: string[], signals: (t: string) => BehaviourSignals | undefined = typed): Conversation {
   const history: Turn[] = [{ role: 'guard', text: OPENING.question, tactic: OPENING.id }];
   answers.forEach((text, i) => {
     history.push({ role: 'visitor', text, signals: signals(text) });
     if (i < answers.length - 1) history.push({ role: 'guard', text: TACTICS[i + 1].question, tactic: TACTICS[i + 1].id });
   });
   return { history };
+}
+
+/** One turn on a verified game: the guard turns' tactics become the token's tactic list. */
+async function runGuardTurn(c: Conversation, chat: ChatJSON | null) {
+  const tactics = c.history.flatMap((t) => (t.role === 'guard' && t.tactic ? [t.tactic] : []));
+  const answers = c.history.filter((t) => t.role === 'visitor').length;
+  const r = await playTurn(
+    {
+      history: c.history,
+      tactics,
+      readings: Array(answers - 1).fill(null),
+      forged: Array(answers).fill([]),
+      fallbackAnnounced: Boolean(c.fallbackAnnounced),
+    },
+    chat,
+  );
+  return { ...r, tactic: r.next?.id };
 }
 
 const judge = (j: Partial<Judge>): ChatJSON =>
@@ -29,8 +51,9 @@ describe('runGuardTurn with the LLM judge', () => {
     expect(res.tactic).toBeDefined();
     expect(['three-words', 'callback']).not.toContain(res.tactic);
     const call = (chat as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0];
-    expect(call.messages[0].content).toContain('ÉTAT : réponse 1 sur 8');
+    expect(JSON.parse(call.messages[0].content).etat).toMatchObject({ reponse: 1, maximum: 8 });
     expect(call.maxTokens).toBe(600);
+    expect(call.temperature).toBe(JUDGE_TEMPERATURE);
   });
 
   it('never ends before the fifth answer, whatever the judge says', async () => {
@@ -65,10 +88,22 @@ describe('runGuardTurn with the LLM judge', () => {
     expect(res.verdict?.answers).toBe(8);
   });
 
-  it('cuts a reply that runs too long', async () => {
+  it('replaces a reply that runs too long with its own line and the next question', async () => {
     const res = await runGuardTurn(conversation(['café']), judge({ reply: 'bla '.repeat(300) }));
-    expect(res.reply.length).toBeLessThanOrEqual(520);
-    expect(res.reply.endsWith('…')).toBe(true);
+    expect(res.reply).not.toContain('bla bla');
+    expect(tacticById(res.tactic)?.variants.some((v) => res.reply.includes(v))).toBe(true);
+  });
+
+  it('smooths the judge across turns and keeps it near the signals', async () => {
+    const answers = ['café froid', 'midi', 'chat', 'deux'];
+    const c = conversation(answers);
+    const r = await playTurn(
+      { history: c.history, tactics: c.history.flatMap((t) => (t.tactic ? [t.tactic] : [])), readings: [10, 10, 10], forged: [[], [], [], []], fallbackAnnounced: false },
+      judge({ suspicion: 100 }),
+    );
+    // One reading of 100 after three of 10: the average moves, it does not jump.
+    expect(r.scores.llm).toBeLessThan(80);
+    expect(r.reading).toBe(100);
   });
 });
 

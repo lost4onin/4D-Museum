@@ -71,6 +71,10 @@ export type GuardMode = 'llm' | 'fallback';
 
 export interface GuardResponse {
   reply: string;
+  /** The answer as the server kept it (sanitised): the browser stores this text, the next digest covers it. */
+  answer?: string;
+  /** Signed state for the next answer; absent once the game is over. */
+  token?: string;
   /** Visitor answers so far. */
   answers: number;
   done: boolean;

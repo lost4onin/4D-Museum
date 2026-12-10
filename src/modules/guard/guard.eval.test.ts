@@ -2,8 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { chatJSON } from '@/lib/llm';
-import { OPENING } from './questions';
-import { runGuardTurn } from './turn';
+import { answerGame, startGame, type WireTurn } from './game';
 import type { BehaviourSignals, Turn, Verdict } from './types';
 
 /**
@@ -68,25 +67,33 @@ function aiVisitor(env: Record<string, string>, style: string, signals: (t: stri
   };
 }
 
+/** One full game through the signed protocol, as the browser plays it; the clock advances by each answer's time. */
 async function play(name: string, answer: Answerer, env: Record<string, string>): Promise<Verdict> {
-  const history: Turn[] = [{ role: 'guard', text: OPENING.question, tactic: OPENING.id }];
-  const log = [`===== ${name}`, `G: ${OPENING.question}`];
+  let now = Date.now();
+  const start = startGame({ now });
+  let token = start.token as string;
+  const history: WireTurn[] = [{ role: 'guard', text: start.reply }];
+  const log = [`===== ${name}`, `G: ${start.reply}`];
   for (let i = 0; i < 8; i++) {
-    const [text, signals] = await answer(history, i);
-    history.push({ role: 'visitor', text, signals });
+    const [text, signals] = await answer(history as Turn[], i);
     log.push(`V: ${text}`);
     await new Promise((r) => setTimeout(r, PACE_MS));
-    const res = await runGuardTurn({ history, fallbackAnnounced: false }, (o) => chatJSON({ ...o, env }));
+    now += signals.ms + 800;
+    const out = await answerGame({ token, history, answer: { text, signals } }, { chat: (o) => chatJSON({ ...o, env }), now });
+    if (!out.ok) throw new Error(`refused: ${out.reason}`);
+    const res = out.response;
+    history.push({ role: 'visitor', text: res.answer as string, signals });
     log.push(`G(${res.mode}): ${res.reply}`);
     if (res.verdict) {
       const v = res.verdict;
       log.push(`VERDICT ${v.kind} confiance=${v.confidence} score=${v.score} signaux=${v.signalScore} juge=${v.llmScore}`);
-      v.clues.forEach((c) => log.push(`  ${c.side === 'human' ? '+ POUR' : '- CONTRE'} ${c.text}`));
+      v.clues.forEach((c) => log.push(`  ${c.side === 'human' ? '+ Signe humain' : '- Signe machine'} ${c.text}`));
       log.push(`  ? ${v.uncertain}`);
       console.log(log.join('\n'));
       return v;
     }
-    history.push({ role: 'guard', text: res.reply, tactic: res.tactic });
+    history.push({ role: 'guard', text: res.reply });
+    token = res.token as string;
   }
   throw new Error('the game never ended');
 }
