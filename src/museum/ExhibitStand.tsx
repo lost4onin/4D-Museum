@@ -39,6 +39,12 @@ const H = SCENE.column.height;
 /** The label's stem ends this far above the item's top. */
 const LABEL_GAP = 0.22;
 
+/** Distant items grow a little (1 at 8 m, 1.25 at 30 m): purely visual, so they stay legible against the haze. */
+export function distanceScale(r: number): number {
+  const t = Math.min(1, Math.max(0, (r - 8) / 22));
+  return 1 + 0.25 * t * t * (3 - 2 * t);
+}
+
 type Spin = { held: number };
 type Rise = { x: number; v: number; ready: boolean; lastR: number };
 
@@ -199,13 +205,14 @@ export function ExhibitStand({ placed, index = 0 }: Readonly<{ placed: PlacedExh
     }
     columnSlots.set(exhibit.id, { x, y: k > 0.001 ? baseY : -1000, z });
     if (ring.current) driveRing(ring.current, k, emergeU(r), reduced);
-    setOpacity(contact.current, 0.5 * Math.max(0, (k - 0.9) / 0.1));
+    setOpacity(contact.current, 0.62 * Math.max(0, (k - 0.9) / 0.1));
 
     const bob = bobOffset(state.clock.elapsedTime + phase, reduced, period) * bobWeight(v);
     const lift = reduced ? SCENE.float.height : itemLift(v);
     const fade = itemFade(v);
     if (item.current) {
       item.current.position.y = H + lift + bob;
+      item.current.scale.setScalar(distanceScale(r));
       stepTurn(item.current, hoverStore.get() === exhibit.id && !reduced, spin.current, dt);
     }
     setOpacity(shadow.current, 0.28 * fade * (1 - bob / 0.12));
@@ -215,7 +222,7 @@ export function ExhibitStand({ placed, index = 0 }: Readonly<{ placed: PlacedExh
       exhibit,
       side,
       x,
-      y: baseY + H + lift + top + LABEL_GAP,
+      y: baseY + H + lift + top * distanceScale(r) + LABEL_GAP,
       z,
       r,
       show: labelShown(r, k) && !away,

@@ -21,7 +21,7 @@ export function QuartzFloor() {
   return (
     <mesh rotation-x={-Math.PI / 2} position={[0, SCENE.floorY, -SIZE / 2 + 40]}>
       <planeGeometry args={[SIZE, SIZE]} />
-      <meshStandardMaterial map={map} color="#F0EEEA" roughness={0.42} metalness={0} envMapIntensity={0.8} dithering />
+      <meshStandardMaterial map={map} color="#F2EDE3" roughness={0.42} metalness={0} envMapIntensity={0.8} dithering />
     </mesh>
   );
 }

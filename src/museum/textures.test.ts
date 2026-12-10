@@ -58,7 +58,7 @@ describe('quartzTexture', () => {
     expect(tex.anisotropy).toBe(8);
 
     const fills = callsNamed(sketches[0], 'fillRect');
-    expect(fills[0]).toBe('fillRect #E9E7E2|undefined 0,0,1024,1024');
+    expect(fills[0]).toBe('fillRect #DAD5CA|undefined 0,0,1024,1024');
     const faces = fills.filter((c) => c.startsWith('fillRect #FBFAF7'));
     expect(faces).toHaveLength(16);
     expect(faces[0]).toMatch(/^fillRect #FBFAF7\|.* 17\.92,17\.92,220\.16,220\.16$/);
@@ -66,9 +66,9 @@ describe('quartzTexture', () => {
 
   it('draws the navy seams between blocks at 9 % opacity', () => {
     quartzTexture();
-    const seams = callsNamed(sketches[0], 'stroke').filter((c) => c.includes('|rgba(11,20,51,.09)'));
+    const seams = callsNamed(sketches[0], 'stroke').filter((c) => c.includes('|rgba(11,20,51,.16)'));
     expect(seams).toHaveLength(5);
-    expect(callsNamed(sketches[0], 'moveTo')).toContain('moveTo #FBFAF7|rgba(11,20,51,.09) 768,0');
+    expect(callsNamed(sketches[0], 'moveTo')).toContain('moveTo #FBFAF7|rgba(11,20,51,.16) 768,0');
   });
 
   it('veins the same blocks on every visit', () => {

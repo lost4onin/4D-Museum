@@ -88,6 +88,11 @@ function Soapstone({ spot, counts, onRate }: Readonly<{ spot: Placed; counts: Ap
         >
           <span aria-hidden="true">✦</span>
         </button>
+        {!open && (
+          <span className="soapstone__tag" aria-hidden="true">
+            Message laissé
+          </span>
+        )}
         {open && (
           <div className="soapstone__card" role="group" aria-label="Message">
             <p className="soapstone__text">{spot.text}</p>

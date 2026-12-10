@@ -18,7 +18,7 @@ float mFbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += 
 
 export function marbleMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
-    color: '#F3F0EA',
+    color: '#EEE7DA',
     roughness: 0.3,
     metalness: 0,
     vertexColors: true,

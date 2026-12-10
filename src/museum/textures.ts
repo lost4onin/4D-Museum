@@ -26,7 +26,7 @@ export function quartzTexture(): THREE.CanvasTexture {
   const size = TILE_PX * TILES;
   const { c, g } = canvas(size, size);
   const rnd = seeded(2046);
-  g.fillStyle = '#E9E7E2';
+  g.fillStyle = '#DAD5CA';
   g.fillRect(0, 0, size, size);
   for (let i = 0; i < TILES; i++) {
     for (let j = 0; j < TILES; j++) {
@@ -64,7 +64,7 @@ export function quartzTexture(): THREE.CanvasTexture {
       }
     }
   }
-  g.strokeStyle = 'rgba(11,20,51,.09)';
+  g.strokeStyle = 'rgba(11,20,51,.16)';
   g.lineWidth = 3;
   for (let k = 0; k <= TILES; k++) {
     g.beginPath();
