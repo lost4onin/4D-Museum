@@ -9,7 +9,7 @@ import { layoutExhibits, type PlacedExhibit } from '@/lib/layout/exhibits';
 import { SCENE } from '@/lib/scene/config';
 import { IONIC } from '@/lib/scene/ionic';
 import { flightStore, hoverStore, scrollStore } from '@/ui/stores';
-import { Colonnade, Column, columnMaterials } from './Column';
+import { Colonnade, Column, columnMaterials, slotHidden } from './Column';
 import { columnGeometry, fluteShaft, goldGeometry, marbleGeometry } from './column/geometry';
 import { marbleMaterial } from './column/marble';
 import { contactShadowTexture } from './column/shadowTexture';
@@ -182,14 +182,14 @@ describe('Column and Colonnade', () => {
     expect(meshes.map((m) => m.geometry)).toEqual([columnGeometry().marble, columnGeometry().gold]);
   });
 
-  it('draws every column in two instanced meshes, from the slots', async () => {
+  it('draws every column in three instanced meshes (near, gold, far), from the slots', async () => {
     columnSlots.set('a', { x: 4.6, y: -1.8, z: -10 });
     columnSlots.set('b', { x: -4.6, y: -2.5, z: -12 });
     const s = await stage(<Colonnade />);
     await s.frame(0.1);
     const instanced: THREE.InstancedMesh[] = [];
     s.state().scene.traverse((o) => o instanceof THREE.InstancedMesh && instanced.push(o));
-    expect(instanced).toHaveLength(2);
+    expect(instanced).toHaveLength(3);
     expect(instanced[0].count).toBe(2);
     const m = new THREE.Matrix4();
     instanced[1].getMatrixAt(1, m);
@@ -197,6 +197,27 @@ describe('Column and Colonnade', () => {
     expect(at.x).toBeCloseTo(-4.6);
     expect(at.y).toBeCloseTo(-2.5);
     expect(at.z).toBeCloseTo(-12);
+  });
+
+  it('skips parked, behind-the-camera and sunk columns, and gives distant ones the cheap marble', async () => {
+    columnSlots.set('near', { x: 4.6, y: -1.8, z: -10 });
+    columnSlots.set('far', { x: -4.6, y: -1.8, z: -30 });
+    columnSlots.set('parked', { x: 4.6, y: -1000, z: -12 });
+    columnSlots.set('sunk', { x: 4.6, y: -4.1, z: -14 });
+    columnSlots.set('behind', { x: 4.6, y: -1.8, z: 12 });
+    const s = await stage(<Colonnade />);
+    await s.frame(0.1);
+    const instanced: THREE.InstancedMesh[] = [];
+    s.state().scene.traverse((o) => o instanceof THREE.InstancedMesh && instanced.push(o));
+    const [near, gold, far] = instanced;
+    expect([near.count, far.count, gold.count]).toEqual([1, 1, 2]);
+    expect(far.geometry).toBe(columnGeometry().marbleFar);
+  });
+
+  it('knows which slots are hidden', () => {
+    expect(slotHidden(-1000)).toBe(true);
+    expect(slotHidden(SCENE.floorY - SCENE.column.height)).toBe(true);
+    expect(slotHidden(SCENE.floorY)).toBe(false);
   });
 });
 

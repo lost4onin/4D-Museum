@@ -206,14 +206,17 @@ function voluteRibbons() {
   return parts;
 }
 
-/** Every white-marble part, merged: plinth, attic base, shaft, echinus with egg-and-dart, capital, abacus. */
-export function marbleGeometry(): THREE.BufferGeometry {
+/**
+ * Every white-marble part, merged: plinth, attic base, shaft, echinus with egg-and-dart, capital, abacus.
+ * `far` is the cheap version for columns more than ~20 m away: coarser flutes, no egg-and-dart.
+ */
+export function marbleGeometry(far = false): THREE.BufferGeometry {
   const parts = [
     withAO(bevelledSlab(C.plinth / 2, IONIC.plinthTop, 0, 0.02)),
     withAO(lathe(atticBaseProfile(12), 64), (_x, y) => (inScotia(y) ? 0.72 : 1)),
-    fluteShaft(),
-    withAO(lathe(echinusProfile(10), 48), () => 0.9),
-    ...eggAndDart(),
+    fluteShaft(far ? 3 : 8),
+    withAO(lathe(echinusProfile(far ? 5 : 10), far ? 32 : 48), () => 0.9),
+    ...(far ? [] : eggAndDart()),
     canalis(),
     ...pulvini(),
     ...voluteRibbons(),
@@ -259,10 +262,10 @@ function finish(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return g;
 }
 
-let shared: { marble: THREE.BufferGeometry; gold: THREE.BufferGeometry } | null = null;
+let shared: { marble: THREE.BufferGeometry; marbleFar: THREE.BufferGeometry; gold: THREE.BufferGeometry } | null = null;
 
-/** The column's two geometries, built once and shared by every column. */
+/** The column's geometries, built once and shared by every column (`marbleFar` is the cheaper marble of distant ones). */
 export function columnGeometry() {
-  shared ??= { marble: marbleGeometry(), gold: goldGeometry() };
+  shared ??= { marble: marbleGeometry(), marbleFar: marbleGeometry(true), gold: goldGeometry() };
   return shared;
 }
