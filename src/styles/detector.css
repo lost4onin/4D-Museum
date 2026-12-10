@@ -562,14 +562,13 @@
 /* Spectrum 0–100: three zones with 2px gaps; Douteux carries a 45° texture so it never relies on hue alone. */
 .det-spectrum {
   display: flex;
-  gap: 14px;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .det-spectrum__scale {
   position: relative;
-  flex: 1;
-  min-width: 0;
+  width: 100%;
   padding-top: 8px;
 }
 
@@ -649,11 +648,11 @@
 }
 
 .det-spectrum__aside {
+  align-self: flex-start;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  gap: 8px;
+  align-items: center;
   padding: 6px 8px;
-  margin-top: 20px;
   border-radius: var(--radius-xs);
   border: 1px dashed rgba(154, 152, 148, 0.5);
   opacity: 0.7;
@@ -945,21 +944,6 @@
     padding: 16px;
   }
 
-  .det-spectrum {
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .det-spectrum__scale {
-    width: 100%;
-  }
-
-  .det-spectrum__aside {
-    margin-top: 0;
-    flex-direction: row;
-    gap: 8px;
-    align-items: center;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
