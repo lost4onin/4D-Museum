@@ -62,7 +62,7 @@ describe('FinalSpot', () => {
     expect(spots(s).every((l) => l.intensity > 0)).toBe(true);
     expect(s.state().scene.getObjectByName('spot-pool')).toBeUndefined();
     expect(s.state().scene.getObjectByName('spot-ring')!.visible).toBe(true);
-    expect(s.host.querySelector('.hint-plaque__title')).toHaveTextContent('Vérité ou intox ?');
+    expect(s.host.querySelector('.hint-plaque__title')).toHaveTextContent('Info ou intox ?');
   });
 
   it('closes the spot and lifts the dark when the visitor scrolls back, and clears the sky when removed', async () => {

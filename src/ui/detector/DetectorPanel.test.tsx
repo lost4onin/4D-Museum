@@ -41,7 +41,7 @@ describe('DetectorPanel', () => {
     for (const d of DEMOS) expect(screen.getByRole('button', { name: d.label })).toBeInTheDocument();
     expect(screen.getByText(/Ce que nous gardons/)).toBeInTheDocument();
     expect(screen.queryByText(/Aucune donnée personnelle/)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Fermer le détecteur' })).toHaveAttribute('href', '/?p=0.97');
+    expect(screen.getByRole('link', { name: 'Fermer le détecteur' })).toHaveAttribute('href', '/?p=1');
   });
 
   it('sends an example to the real API with its id, then moves focus to the score and announces only it', async () => {

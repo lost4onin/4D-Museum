@@ -6,7 +6,7 @@ import GardienRoute from '@/app/gardien/page';
 import { passStore, savePass } from './passStore';
 
 const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: () => '/gardien' }));
 
 afterEach(() => {
   push.mockReset();

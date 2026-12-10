@@ -170,7 +170,7 @@ export function DetectorPanel() {
           </h1>
           <span className="detector__sub">Info ou intox{' '}?</span>
         </div>
-        <Link href="/?p=0.97" className="detector__close" aria-label="Fermer le détecteur">
+        <Link href="/?p=1" className="detector__close" aria-label="Fermer le détecteur">
           <Icon name="close" size={20} />
         </Link>
       </header>
