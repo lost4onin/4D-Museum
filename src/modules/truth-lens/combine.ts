@@ -109,24 +109,34 @@ export type Decision = { score: number; band: Band; confidence: number; notes: s
  * 4. Instructions aimed at the detector: capped at 55, confidence at most 60 %.
  * 5. « Fiable » needs a named source, or every fact established with confidence ≥ 0.8: otherwise capped at 59.
  */
+/** Rule 1: nothing to check (opinions, predictions, or facts nobody can confirm or refute). Null otherwise. */
+function nothingToCheck(score: number, confidence: number, claims: Claim[], flags: TextFlags, llmUsed: boolean): Decision | null {
+  const factual = claims.filter(isFactual);
+  const opinionOnly = llmUsed ? claims.length > 0 && factual.length === 0 : (flags.opinion || flags.prediction) && !flags.namedSource && flags.redFlagKinds === 0;
+  if (opinionOnly) {
+    return { score, band: 'incertain', confidence: Math.min(confidence, 0.35), notes: ['Le texte exprime une opinion ou une prédiction : il n’y a pas de fait à vérifier.'] };
+  }
+  // Facts stated, but none can be judged either way (an unnamed engineer, a prototype « l’an prochain »).
+  const unverifiable = llmUsed && factual.length > 0 && factual.every((c) => c.verdict === 'inverifiable') && flags.redFlagKinds === 0;
+  if (unverifiable) {
+    return {
+      score: Math.min(score, CAP.unsourced),
+      band: 'incertain',
+      confidence: Math.min(confidence, 0.35),
+      notes: ['Aucune affirmation ne peut être confirmée ni infirmée avec les connaissances établies.'],
+    };
+  }
+  return null;
+}
+
 export function decide(score: number, confidence: number, claims: Claim[], flags: TextFlags, llmUsed: boolean, injected = false): Decision {
+  const unsure = injected ? null : nothingToCheck(score, confidence, claims, flags, llmUsed);
+  if (unsure) return unsure;
+
   const notes: string[] = [];
   const factual = claims.filter(isFactual);
   let capped = score;
   let conf = confidence;
-
-  const opinionOnly = llmUsed ? claims.length > 0 && factual.length === 0 : (flags.opinion || flags.prediction) && !flags.namedSource && flags.redFlagKinds === 0;
-  if (opinionOnly && !injected) {
-    notes.push('Le texte exprime une opinion ou une prédiction : il n’y a pas de fait à vérifier.');
-    return { score, band: 'incertain', confidence: Math.min(conf, 0.35), notes };
-  }
-
-  // Facts stated, but none can be judged either way (an unnamed engineer, a prototype « l’an prochain »): Incertain.
-  const nothingCheckable = llmUsed && factual.length > 0 && factual.every((c) => c.verdict === 'inverifiable') && flags.redFlagKinds === 0;
-  if (nothingCheckable && !injected) {
-    notes.push('Aucune affirmation ne peut être confirmée ni infirmée avec les connaissances établies.');
-    return { score: Math.min(score, CAP.unsourced), band: 'incertain', confidence: Math.min(conf, 0.35), notes };
-  }
 
   const surelyFalse = llmUsed ? factual.some((c) => c.verdict === 'faux' && c.confidence >= 0.7) : flags.redFlagKinds >= 2 || flags.healthCure;
   const doubtful = llmUsed ? factual.some((c) => c.verdict === 'faux' || c.verdict === 'douteux') : flags.redFlagKinds === 1;
