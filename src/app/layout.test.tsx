@@ -5,8 +5,8 @@ import RootLayout, { metadata } from './layout';
 vi.mock('@/lib/telemetry/TelemetryRoot', () => ({ TelemetryRoot: () => null }));
 
 vi.mock('next/font/google', () => {
-  const font = (name: string) => (options: { variable: string }) => ({
-    variable: `${name}-${options.variable.slice(2)}`,
+  const font = (name: string) => (options: { variable?: string }) => ({
+    variable: `${name}-${(options.variable ?? "--none").slice(2)}`,
     className: name,
     style: { fontFamily: name },
   });
