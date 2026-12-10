@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import * as THREE from 'three';
-import { labelOptionsFor, layoutLabels, safeAreaFor, selectLabels, type LabelCandidate } from '@/lib/layout/labels';
+import { labelOptionsFor, layoutSelected, safeAreaFor, selectLabels, type LabelCandidate } from '@/lib/layout/labels';
 import { SCENE } from '@/lib/scene/config';
 import { createStore } from '@/lib/store';
 import { flightStore, hoverStore, reducedMotion, scrollStore, useStore } from '@/ui/stores';
@@ -15,6 +15,8 @@ import { ItemLabel } from '../ItemLabel';
 /** Ids of the labels the overlay renders (placed or waiting to be measured). */
 export const labelSetStore = createStore<readonly string[]>([]);
 const labelEls = new Map<string, HTMLButtonElement>();
+/** What each button was last told, so a frame that changes nothing writes nothing to the DOM. */
+const lastWrite = new Map<string, string>();
 
 const coarsePointer = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true;
 
@@ -48,7 +50,10 @@ function LabelOverlay() {
             onHover={onHover}
             labelRef={(el) => {
               if (el) labelEls.set(id, el);
-              else labelEls.delete(id);
+              else {
+                labelEls.delete(id);
+                lastWrite.delete(id);
+              }
             }}
           />
         );
@@ -69,6 +74,10 @@ export function LabelLayer() {
   const size = useThree((s) => s.size);
   const v = useMemo(() => new THREE.Vector3(), []);
   const reduced = useMemo(() => reducedMotion(), []);
+  /** Candidates are reused frame to frame: the pool only grows to the number of columns. */
+  const pool = useMemo<LabelCandidate[]>(() => [], []);
+  const candidates = useMemo<LabelCandidate[]>(() => [], []);
+  const keep = useMemo<string[]>(() => [], []);
 
   useEffect(() => {
     const host = document.querySelector('main') ?? document.body;
@@ -93,7 +102,7 @@ export function LabelLayer() {
     const opts = labelOptionsFor(width, coarsePointer());
     const area = safeAreaFor(width, height);
     const walking = scrollStore.get().p >= SCENE.scroll.dropEnd;
-    const candidates: LabelCandidate[] = [];
+    candidates.length = 0;
     if (walking) {
       for (const [id, a] of labelAnchors) {
         if (!a.show) continue;
@@ -103,20 +112,33 @@ export function LabelLayer() {
         const guess = estimate(a.exhibit.title, phone);
         const w = el?.offsetWidth || guess.w;
         const h = el?.offsetHeight || guess.h;
-        candidates.push({ id, x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height, depth: a.r, side: a.side, w, h });
+        const c = (pool[candidates.length] ??= { id, x: 0, y: 0, depth: 0, side: 0, w: 0, h: 0 });
+        c.id = id;
+        c.x = ((v.x + 1) / 2) * width;
+        c.y = ((1 - v.y) / 2) * height;
+        c.depth = a.r;
+        c.side = a.side;
+        c.w = w;
+        c.h = h;
+        candidates.push(c);
       }
     }
-    const chosen = selectLabels(candidates, area, opts).map((c) => c.id);
-    const keep = [...chosen].sort();
-    if (!sameIds(keep, labelSetStore.get())) labelSetStore.set(keep);
-    const placed = new Map(layoutLabels(candidates, area, opts).map((p) => [p.id, p]));
+    const chosen = selectLabels(candidates, area, opts);
+    keep.length = 0;
+    for (const c of chosen) keep.push(c.id);
+    keep.sort();
+    if (!sameIds(keep, labelSetStore.get())) labelSetStore.set([...keep]);
+    const placed = layoutSelected(chosen, area, opts);
     for (const [id, el] of labelEls) {
-      const p = placed.get(id);
+      const p = placed.find((l) => l.id === id);
       if (!p) {
-        el.dataset.shown = '0';
+        if (el.dataset.shown !== '0') el.dataset.shown = '0';
         continue;
       }
-      el.dataset.shown = '1';
+      if (el.dataset.shown !== '1') el.dataset.shown = '1';
+      const css = `${p.left.toFixed(1)}|${p.top.toFixed(1)}|${p.stemX.toFixed(1)}|${p.stem.toFixed(1)}`;
+      if (lastWrite.get(id) === css) continue;
+      lastWrite.set(id, css);
       el.style.transform = `translate3d(${p.left.toFixed(1)}px, ${p.top.toFixed(1)}px, 0)`;
       el.style.setProperty('--stem-x', `${p.stemX.toFixed(1)}px`);
       el.style.setProperty('--stem', `${p.stem.toFixed(1)}px`);

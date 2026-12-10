@@ -66,7 +66,9 @@ export function selectLabels(candidates: readonly LabelCandidate[], area: SafeAr
   const sorted = [...candidates].sort((a, b) => a.depth - b.depth || a.id.localeCompare(b.id));
   for (const c of sorted) {
     if (out.length >= opts.maxCount) break;
-    if (c.x < 0 || c.x > area.width || c.y < 0 || c.y > area.height) continue;
+    // Anchors too close to a side edge (4 %) would put the label against the edge with its item cut off.
+    const edge = area.width * 0.04;
+    if (c.x < edge || c.x > area.width - edge || c.y < 0 || c.y > area.height) continue;
     const n = perSide.get(c.side) ?? 0;
     if (n >= opts.maxPerSide) continue;
     perSide.set(c.side, n + 1);
@@ -109,9 +111,14 @@ function freeSpot(want: { left: number; top: number }, w: number, h: number, pla
 
 /** Places the selected labels: above their anchor if possible, else the nearest free spot; drops what can't fit. */
 export function layoutLabels(candidates: readonly LabelCandidate[], area: SafeArea, opts: LabelOptions): PlacedLabel[] {
+  return layoutSelected(selectLabels(candidates, area, opts), area, opts);
+}
+
+/** `layoutLabels` for candidates that `selectLabels` has already chosen (saves a second sort every frame). */
+export function layoutSelected(selected: readonly LabelCandidate[], area: SafeArea, opts: LabelOptions): PlacedLabel[] {
   const placed: PlacedLabel[] = [];
   const maxW = area.width - 2 * area.margin;
-  for (const c of selectLabels(candidates, area, opts)) {
+  for (const c of selected) {
     const w = Math.min(c.w, maxW);
     const h = c.h;
     const want = {

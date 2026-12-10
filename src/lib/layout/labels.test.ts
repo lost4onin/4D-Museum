@@ -89,10 +89,14 @@ describe('layoutLabels', () => {
   });
 
   it('clamps labels at the edges instead of clipping them', () => {
-    const placed = layoutLabels([c('left', 30, 400, 4, -1), c('right', 1430, 400, 5, 1)], area, DESKTOP_LABELS);
+    const placed = layoutLabels([c('left', 70, 400, 4, -1), c('right', 1370, 400, 5, 1)], area, DESKTOP_LABELS);
     expect(placed).toHaveLength(2);
     allInside(placed);
-    expect(placed[0].stemX).toBe(14);
+    expect(placed[0].stemX).toBe(54);
+  });
+
+  it('drops an anchor within 4 % of a side edge: its item would be cut off', () => {
+    expect(layoutLabels([c('edge', 30, 400, 4, -1), c('edge2', 1430, 400, 5, 1)], area, DESKTOP_LABELS)).toHaveLength(0);
   });
 
   it('keeps labels below the HUD row', () => {

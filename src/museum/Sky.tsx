@@ -62,13 +62,15 @@ const BASE = {
   sun: new THREE.Color(SCENE.sun.color),
 };
 
+const SKY_STOPS = ['c0', 'c1', 'c2', 'c3'] as const;
 const far = new THREE.Vector3();
+const eye = new THREE.Vector3();
 
 /** Height of the horizon on screen (0 = bottom, 1 = top) for a camera looking down the road. */
 export function horizonOnScreen(camera: THREE.Camera): number {
   camera.updateMatrixWorld();
   far.set(0, 0, -1000).applyMatrix4(camera.matrixWorld);
-  far.y = camera.getWorldPosition(new THREE.Vector3()).y;
+  far.y = camera.getWorldPosition(eye).y;
   far.project(camera);
   return Number.isFinite(far.y) ? Math.min(1, Math.max(0, far.y * 0.5 + 0.5)) : 0.5;
 }
@@ -101,6 +103,7 @@ export function Sky() {
   );
 
   const mesh = useRef<THREE.Mesh>(null);
+  const lastDark = useRef(Number.NaN);
 
   useFrame((state) => {
     if (!mesh.current) return;
@@ -108,7 +111,10 @@ export function Sky() {
     const dark = skyUniforms.uDim.value;
     (u.uRes.value as THREE.Vector2).set(state.size.width, state.size.height);
     u.uHorizon.value = horizonOnScreen(state.camera);
-    ['c0', 'c1', 'c2', 'c3'].forEach((k, i) => dimColor(u[k].value, BASE.stops[i], dark));
+    // The colours only depend on the dimming: recompute them when it moves.
+    if (dark === lastDark.current) return;
+    lastDark.current = dark;
+    for (let i = 0; i < SKY_STOPS.length; i++) dimColor(u[SKY_STOPS[i]].value, BASE.stops[i], dark);
     dimColor(u.uBelow.value, BASE.below, dark);
     dimColor(u.uIce.value, BASE.ice, dark);
     dimColor(u.uWhite.value, BASE.white, dark);
