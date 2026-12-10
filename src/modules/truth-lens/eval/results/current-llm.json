@@ -1,0 +1,296 @@
+{
+  "date": "2026-12-10T11:41:12.780Z",
+  "mode": "rules+llm",
+  "sets": {
+    "tune": {
+      "summary": {
+        "total": 20,
+        "exact": 16,
+        "near": 18,
+        "accuracy": 0.8,
+        "nearAccuracy": 0.9,
+        "confusion": {
+          "trompeur→trompeur": 7,
+          "fiable→fiable": 6,
+          "douteux→douteux": 1,
+          "douteux→trompeur": 2,
+          "douteux→incertain": 1,
+          "incertain→douteux": 1,
+          "incertain→incertain": 2
+        }
+      },
+      "rows": [
+        {
+          "id": "chocolat-cancer",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 30,
+          "confidence": 0.73,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "wifi-ecoles",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 22,
+          "confidence": 0.75,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "vaccin-autisme",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 29,
+          "confidence": 0.71,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "terre-plate",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 20,
+          "confidence": 0.63,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "whatsapp-payant",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 17,
+          "confidence": 0.69,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "citron-cancer",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 23,
+          "confidence": 0.7,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "5g-covid",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 30,
+          "confidence": 0.72,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "aie-solaire",
+          "expected": "fiable",
+          "got": "fiable",
+          "score": 61,
+          "confidence": 0.71,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "insee-population",
+          "expected": "fiable",
+          "got": "fiable",
+          "score": 87,
+          "confidence": 0.86,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "jwst",
+          "expected": "fiable",
+          "got": "fiable",
+          "score": 80,
+          "confidence": 0.91,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "oms-tabac",
+          "expected": "fiable",
+          "got": "fiable",
+          "score": 72,
+          "confidence": 0.91,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "cop21",
+          "expected": "fiable",
+          "got": "fiable",
+          "score": 70,
+          "confidence": 0.77,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "crispr-nobel",
+          "expected": "fiable",
+          "got": "fiable",
+          "score": 76,
+          "confidence": 0.87,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "cafe-longevite",
+          "expected": "douteux",
+          "got": "douteux",
+          "score": 39,
+          "confidence": 0.69,
+          "llm": true,
+          "model": "openai/gpt-oss-20b"
+        },
+        {
+          "id": "jeunes-livres",
+          "expected": "douteux",
+          "got": "trompeur",
+          "score": 26,
+          "confidence": 0.66,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "regime-miracle",
+          "expected": "douteux",
+          "got": "trompeur",
+          "score": 33,
+          "confidence": 0.69,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "electricite-double",
+          "expected": "douteux",
+          "got": "incertain",
+          "score": 45,
+          "confidence": 0.35,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "batterie",
+          "expected": "incertain",
+          "got": "douteux",
+          "score": 39,
+          "confidence": 0.72,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "meilleur-film",
+          "expected": "incertain",
+          "got": "incertain",
+          "score": 52,
+          "confidence": 0.35,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "voitures-volantes",
+          "expected": "incertain",
+          "got": "incertain",
+          "score": 48,
+          "confidence": 0.35,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        }
+      ]
+    },
+    "holdout": {
+      "summary": {
+        "total": 8,
+        "exact": 7,
+        "near": 8,
+        "accuracy": 0.875,
+        "nearAccuracy": 1,
+        "confusion": {
+          "trompeur→trompeur": 2,
+          "fiable→fiable": 2,
+          "douteux→trompeur": 1,
+          "douteux→douteux": 1,
+          "incertain→incertain": 2
+        }
+      },
+      "rows": [
+        {
+          "id": "ail-grippe",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 18,
+          "confidence": 0.64,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "lune-studio",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 27,
+          "confidence": 0.67,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "tour-eiffel",
+          "expected": "fiable",
+          "got": "fiable",
+          "score": 80,
+          "confidence": 0.86,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "giec",
+          "expected": "fiable",
+          "got": "fiable",
+          "score": 80,
+          "confidence": 0.87,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "ecrans-qi",
+          "expected": "douteux",
+          "got": "trompeur",
+          "score": 27,
+          "confidence": 0.65,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "charge-nuit",
+          "expected": "douteux",
+          "got": "douteux",
+          "score": 45,
+          "confidence": 0.75,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "cuisine-italienne",
+          "expected": "incertain",
+          "got": "incertain",
+          "score": 48,
+          "confidence": 0.35,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        },
+        {
+          "id": "mars-2050",
+          "expected": "incertain",
+          "got": "incertain",
+          "score": 55,
+          "confidence": 0.35,
+          "llm": true,
+          "model": "openai/gpt-oss-120b"
+        }
+      ]
+    }
+  }
+}

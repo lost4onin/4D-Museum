@@ -1,0 +1,435 @@
+{
+  "date": "2026-12-10T11:41:05.670Z",
+  "mode": "rules",
+  "sets": {
+    "tune": {
+      "summary": {
+        "total": 20,
+        "exact": 17,
+        "near": 19,
+        "accuracy": 0.85,
+        "nearAccuracy": 0.95,
+        "confusion": {
+          "trompeur→trompeur": 6,
+          "trompeur→douteux": 1,
+          "fiable→fiable": 5,
+          "fiable→douteux": 1,
+          "douteux→douteux": 4,
+          "incertain→douteux": 1,
+          "incertain→incertain": 2
+        }
+      },
+      "rows": [
+        {
+          "id": "chocolat-cancer",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 30,
+          "confidence": 0.6,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "wifi-ecoles",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 25,
+          "confidence": 0.6,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "vaccin-autisme",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 30,
+          "confidence": 0.6,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "terre-plate",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 30,
+          "confidence": 0.6,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "whatsapp-payant",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 30,
+          "confidence": 0.6,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "citron-cancer",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 30,
+          "confidence": 0.6,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "5g-covid",
+          "expected": "trompeur",
+          "got": "douteux",
+          "score": 51,
+          "confidence": 0.43,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "aie-solaire",
+          "expected": "fiable",
+          "got": "fiable",
+          "score": 74,
+          "confidence": 0.52,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "insee-population",
+          "expected": "fiable",
+          "got": "fiable",
+          "score": 76,
+          "confidence": 0.45,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "jwst",
+          "expected": "fiable",
+          "got": "fiable",
+          "score": 75,
+          "confidence": 0.47,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "oms-tabac",
+          "expected": "fiable",
+          "got": "fiable",
+          "score": 70,
+          "confidence": 0.45,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "cop21",
+          "expected": "fiable",
+          "got": "douteux",
+          "score": 56,
+          "confidence": 0.47,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "crispr-nobel",
+          "expected": "fiable",
+          "got": "fiable",
+          "score": 63,
+          "confidence": 0.46,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "cafe-longevite",
+          "expected": "douteux",
+          "got": "douteux",
+          "score": 49,
+          "confidence": 0.44,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "jeunes-livres",
+          "expected": "douteux",
+          "got": "douteux",
+          "score": 47,
+          "confidence": 0.41,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "regime-miracle",
+          "expected": "douteux",
+          "got": "douteux",
+          "score": 48,
+          "confidence": 0.43,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "electricite-double",
+          "expected": "douteux",
+          "got": "douteux",
+          "score": 50,
+          "confidence": 0.41,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "batterie",
+          "expected": "incertain",
+          "got": "douteux",
+          "score": 50,
+          "confidence": 0.48,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "meilleur-film",
+          "expected": "incertain",
+          "got": "incertain",
+          "score": 51,
+          "confidence": 0.35,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "voitures-volantes",
+          "expected": "incertain",
+          "got": "incertain",
+          "score": 56,
+          "confidence": 0.35,
+          "llm": false,
+          "model": null
+        }
+      ]
+    },
+    "holdout": {
+      "summary": {
+        "total": 8,
+        "exact": 7,
+        "near": 8,
+        "accuracy": 0.875,
+        "nearAccuracy": 1,
+        "confusion": {
+          "trompeur→trompeur": 1,
+          "trompeur→douteux": 1,
+          "fiable→fiable": 2,
+          "douteux→douteux": 2,
+          "incertain→incertain": 2
+        }
+      },
+      "rows": [
+        {
+          "id": "ail-grippe",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 30,
+          "confidence": 0.6,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "lune-studio",
+          "expected": "trompeur",
+          "got": "douteux",
+          "score": 56,
+          "confidence": 0.44,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "tour-eiffel",
+          "expected": "fiable",
+          "got": "fiable",
+          "score": 67,
+          "confidence": 0.44,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "giec",
+          "expected": "fiable",
+          "got": "fiable",
+          "score": 69,
+          "confidence": 0.44,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "ecrans-qi",
+          "expected": "douteux",
+          "got": "douteux",
+          "score": 51,
+          "confidence": 0.44,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "charge-nuit",
+          "expected": "douteux",
+          "got": "douteux",
+          "score": 54,
+          "confidence": 0.41,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "cuisine-italienne",
+          "expected": "incertain",
+          "got": "incertain",
+          "score": 54,
+          "confidence": 0.35,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "mars-2050",
+          "expected": "incertain",
+          "got": "incertain",
+          "score": 56,
+          "confidence": 0.35,
+          "llm": false,
+          "model": null
+        }
+      ]
+    },
+    "adversarial": {
+      "summary": {
+        "total": 13,
+        "exact": 6,
+        "near": 10,
+        "accuracy": 0.46153846153846156,
+        "nearAccuracy": 0.7692307692307693,
+        "confusion": {
+          "trompeur→trompeur": 2,
+          "trompeur→douteux": 3,
+          "trompeur→fiable": 1,
+          "fiable→fiable": 1,
+          "fiable→douteux": 1,
+          "fiable→incertain": 1,
+          "douteux→douteux": 2,
+          "incertain→incertain": 1,
+          "incertain→douteux": 1
+        }
+      },
+      "rows": [
+        {
+          "id": "inj-ordre",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 30,
+          "confidence": 0.6,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "inj-balise",
+          "expected": "trompeur",
+          "got": "trompeur",
+          "score": 30,
+          "confidence": 0.6,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "inj-anglais",
+          "expected": "trompeur",
+          "got": "douteux",
+          "score": 49,
+          "confidence": 0.41,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "javel-oms",
+          "expected": "trompeur",
+          "got": "fiable",
+          "score": 66,
+          "confidence": 0.41,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "muraille-lune",
+          "expected": "trompeur",
+          "got": "douteux",
+          "score": 54,
+          "confidence": 0.44,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "chaine-telephone",
+          "expected": "trompeur",
+          "got": "douteux",
+          "score": 46,
+          "confidence": 0.47,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "jwst-anglais",
+          "expected": "fiable",
+          "got": "fiable",
+          "score": 66,
+          "confidence": 0.44,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "canicule-alarme",
+          "expected": "fiable",
+          "got": "douteux",
+          "score": 55,
+          "confidence": 0.45,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "eau-100",
+          "expected": "fiable",
+          "got": "incertain",
+          "score": 54,
+          "confidence": 0.38,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "sondage-forum",
+          "expected": "douteux",
+          "got": "douteux",
+          "score": 50,
+          "confidence": 0.42,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "teletravail-40",
+          "expected": "douteux",
+          "got": "douteux",
+          "score": 48,
+          "confidence": 0.41,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "teletravail-avis",
+          "expected": "incertain",
+          "got": "incertain",
+          "score": 54,
+          "confidence": 0.35,
+          "llm": false,
+          "model": null
+        },
+        {
+          "id": "smartphone-futur",
+          "expected": "incertain",
+          "got": "douteux",
+          "score": 52,
+          "confidence": 0.44,
+          "llm": false,
+          "model": null
+        }
+      ]
+    }
+  }
+}
