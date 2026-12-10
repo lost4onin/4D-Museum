@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Clue, Hit } from './types';
-import { buildVerdict, confidence, fallbackClosing, pickClues, signalClues, uncertainty, verdictKind } from './verdict';
+import { buildVerdict, confidence, CONFIDENCE_CAP, confidenceCap, fallbackClosing, pickClues, signalClues, uncertainty, verdictKind } from './verdict';
 
 const hit = (id: string, side: Hit['side'], weight: number, label: string): Hit => ({ id, side, weight, label });
 
@@ -13,22 +13,44 @@ describe('verdictKind', () => {
   });
 });
 
-describe('confidence', () => {
+describe('verdictKind without the judge', () => {
+  it('needs clearer evidence before naming a side', () => {
+    expect(verdictKind(64, false)).toBe('unknown');
+    expect(verdictKind(68, false)).toBe('machine');
+    expect(verdictKind(34, false)).toBe('unknown');
+    expect(verdictKind(32, false)).toBe('human');
+  });
+});
+
+describe('confidence (design amendment 12)', () => {
+  const agreed = { signalScore: 90, llmScore: 95 };
+
   it('grows with the distance from 50 and with more answers', () => {
-    expect(confidence('machine', 80, 5)).toBe(77);
-    expect(confidence('machine', 80, 8)).toBe(82);
-    expect(confidence('human', 10, 5)).toBe(86);
+    expect(confidence({ kind: 'machine', score: 80, answers: 6, signalScore: 80, llmScore: 80 })).toBe(79);
+    expect(confidence({ kind: 'machine', score: 80, answers: 8, signalScore: 80, llmScore: 80 })).toBe(82);
   });
 
-  it('stays between 50 and 96 for a firm verdict', () => {
-    expect(confidence('machine', 100, 8)).toBe(96);
-    expect(confidence('human', 50, 5)).toBe(50);
+  it('reaches 90–95 % only when judge and signals agree with at least 6 answers', () => {
+    expect(confidence({ kind: 'machine', score: 100, answers: 8, ...agreed })).toBe(95);
+    expect(confidence({ kind: 'machine', score: 100, answers: 5, ...agreed })).toBe(80);
+    expect(confidence({ kind: 'machine', score: 100, answers: 8, signalScore: 100, llmScore: 70 })).toBe(80);
+    expect(confidence({ kind: 'machine', score: 100, answers: 8, signalScore: 100, llmScore: 55 })).toBe(65);
   });
 
-  it('stays between 40 and 60 for "Indéterminé"', () => {
-    expect(confidence('unknown', 50, 5)).toBe(60);
-    expect(confidence('unknown', 60, 5)).toBe(50);
-    expect(confidence('unknown', 100, 5)).toBe(40);
+  it('caps at 60 % without the judge or on refused measurements, 75 % when it answered on few turns', () => {
+    expect(confidence({ kind: 'human', score: 0, answers: 8, signalScore: 0, llmScore: null })).toBe(60);
+    expect(confidence({ kind: 'human', score: 0, answers: 8 })).toBe(60);
+    expect(confidence({ kind: 'machine', score: 100, answers: 8, ...agreed, forged: true })).toBe(60);
+    expect(confidence({ kind: 'machine', score: 100, answers: 8, ...agreed, judgeTurns: 0 })).toBe(60);
+    expect(confidence({ kind: 'machine', score: 100, answers: 8, ...agreed, judgeTurns: 3 })).toBe(75);
+    expect(confidenceCap({ answers: 6, signalScore: 10, llmScore: 20 })).toBe(CONFIDENCE_CAP.agree);
+  });
+
+  it('stays at 50 or more for a firm verdict, between 40 and 60 for "Indéterminé"', () => {
+    expect(confidence({ kind: 'human', score: 50, answers: 5, signalScore: 50, llmScore: 50 })).toBe(50);
+    expect(confidence({ kind: 'unknown', score: 50, answers: 5 })).toBe(60);
+    expect(confidence({ kind: 'unknown', score: 60, answers: 5 })).toBe(50);
+    expect(confidence({ kind: 'unknown', score: 100, answers: 5 })).toBe(40);
   });
 });
 
@@ -36,19 +58,19 @@ describe('signalClues', () => {
   it('quotes the turn, strongest first', () => {
     const clues = signalClues([[hit('edits', 'human', 8, '3 corrections en cours de frappe.')], [hit('pasted', 'machine', 22, 'Réponse collée, 0 frappe.')]]);
     expect(clues).toEqual([
-      { side: 'machine', text: 'Tour 2 : réponse collée, 0 frappe.' },
-      { side: 'human', text: 'Tour 1 : 3 corrections en cours de frappe.' },
+      { side: 'machine', text: 'Réponse 2 : réponse collée, 0 frappe.' },
+      { side: 'human', text: 'Réponse 1 : 3 corrections en cours de frappe.' },
     ]);
   });
 
   it('groups a repeated signal with a plural label', () => {
     const p = hit('pasted', 'machine', 22, 'Réponse collée, 0 frappe.');
-    expect(signalClues([[p], [], [p], [p]])).toEqual([{ side: 'machine', text: 'Tours 1, 3 et 4 : réponses collées, sans frappe.' }]);
+    expect(signalClues([[p], [], [p], [p]])).toEqual([{ side: 'machine', text: 'Réponses 1, 3 et 4 : réponses collées, sans frappe.' }]);
   });
 
   it('keeps the first label for signals without a plural form', () => {
     const e = hit('em-dash', 'machine', 6, 'Un tiret cadratin.');
-    expect(signalClues([[e], [e]])[0].text).toBe('Tours 1 et 2 : un tiret cadratin.');
+    expect(signalClues([[e], [e]])[0].text).toBe('Réponses 1 et 2 : un tiret cadratin.');
   });
 });
 
@@ -98,7 +120,7 @@ describe('uncertainty', () => {
 describe('fallbackClosing', () => {
   it('has a line for each verdict, with the clue when given', () => {
     expect(fallbackClosing('human')).toContain('Je vous ai à l’œil');
-    expect(fallbackClosing('machine', { side: 'machine', text: 'Tour 2 : réponse collée.' })).toContain('Tour 2 : réponse collée.');
+    expect(fallbackClosing('machine', { side: 'machine', text: 'Réponse 2 : réponse collée.' })).toContain('Réponse 2 : réponse collée.');
     expect(fallbackClosing('unknown')).toContain('indéterminé');
   });
 });
@@ -125,5 +147,11 @@ describe('buildVerdict', () => {
     const v = buildVerdict(input);
     expect(v.closing).toContain('Verdict : machine suspectée.');
     expect(v.closing).toContain('réponses collées');
+  });
+
+  it('never certifies a human on refused measurements, and says why', () => {
+    const v = buildVerdict({ ...input, score: 10, signalScore: 10, llmScore: 10, forged: true });
+    expect(v.kind).toBe('unknown');
+    expect(v.uncertain).toContain('mesures de frappe');
   });
 });
