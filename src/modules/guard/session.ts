@@ -1,5 +1,5 @@
-import { MAX_ANSWERS, pickOpening } from './questions';
-import type { BehaviourSignals, GuardMode, GuardResponse, TacticId, Turn, Verdict } from './types';
+import { MAX_ANSWERS } from './questions';
+import type { BehaviourSignals, GuardMode, GuardResponse, TacticId, Verdict } from './types';
 
 /** The guard dialog's state on the client: intro → chat → verdict. */
 
@@ -19,6 +19,8 @@ export interface Session {
   mode: GuardMode;
   fallbackAnnounced: boolean;
   verdict: Verdict | null;
+  /** The server's signed state for the next answer. */
+  token: string | null;
 }
 
 export type SessionEvent =
@@ -37,12 +39,7 @@ export const initialSession: Session = {
   mode: 'llm',
   fallbackAnnounced: false,
   verdict: null,
-};
-
-/** A new opening each game: a random wording of the first question. */
-const opening = (): Message => {
-  const first = pickOpening();
-  return { id: 0, role: 'guard', text: first.question, tactic: first.id };
+  token: null,
 };
 
 export function answersOf(s: Session): number {
@@ -52,11 +49,12 @@ export function answersOf(s: Session): number {
 export function sessionReducer(s: Session, e: SessionEvent): Session {
   switch (e.type) {
     case 'start':
-      return { ...initialSession, phase: 'chat', messages: [opening()] };
+      // The server draws and signs the first question.
+      return { ...initialSession, phase: 'chat', pending: true };
     case 'restart':
       return initialSession;
     case 'answer': {
-      if (s.phase !== 'chat' || s.pending || answersOf(s) >= MAX_ANSWERS) return s;
+      if (s.phase !== 'chat' || s.pending || !s.token || answersOf(s) >= MAX_ANSWERS) return s;
       const text = e.text.trim();
       if (!text) return s;
       const msg: Message = { id: s.messages.length, role: 'visitor', text, signals: e.signals };
@@ -67,15 +65,20 @@ export function sessionReducer(s: Session, e: SessionEvent): Session {
     case 'reply': {
       if (!s.pending) return s;
       const r = e.response;
-      const msg: Message = { id: s.messages.length, role: 'guard', text: r.reply, tactic: r.tactic };
+      // The visitor's answer as the server kept it: the next request must send back exactly this text.
+      const messages = s.messages.map((m, i) =>
+        i === s.messages.length - 1 && m.role === 'visitor' && typeof r.answer === 'string' ? { ...m, text: r.answer } : m,
+      );
+      const msg: Message = { id: messages.length, role: 'guard', text: r.reply, tactic: r.tactic };
       return {
         ...s,
-        messages: [...s.messages, msg],
+        messages: [...messages, msg],
         pending: false,
         mode: r.mode,
         fallbackAnnounced: s.fallbackAnnounced || r.mode === 'fallback',
         phase: r.done && r.verdict ? 'verdict' : 'chat',
         verdict: r.verdict ?? null,
+        token: r.token ?? null,
       };
     }
     case 'failed':
@@ -83,10 +86,28 @@ export function sessionReducer(s: Session, e: SessionEvent): Session {
   }
 }
 
-/** The body of POST /api/guard for the current conversation. */
-export function requestBody(s: Session): { history: Turn[]; fallbackAnnounced: boolean } {
+export interface WireTurn {
+  role: 'guard' | 'visitor';
+  text: string;
+  signals?: BehaviourSignals;
+}
+
+export type RequestBody =
+  | { start: true }
+  | { token: string; history: WireTurn[]; answer: { text: string; signals?: BehaviourSignals } };
+
+const wire = ({ role, text, signals }: Message): WireTurn => (signals ? { role, text, signals } : { role, text });
+
+/**
+ * The body of POST /api/guard: `{start:true}` before the first question; then the last token, the transcript it
+ * covers (as the server sent it) and the new answer with its measurements.
+ */
+export function requestBody(s: Session): RequestBody {
+  const last = s.messages.at(-1);
+  if (!s.token || !last || last.role !== 'visitor') return { start: true };
   return {
-    history: s.messages.map(({ role, text, signals, tactic }) => ({ role, text, signals, tactic })),
-    fallbackAnnounced: s.fallbackAnnounced,
+    token: s.token,
+    history: s.messages.slice(0, -1).map(wire),
+    answer: last.signals ? { text: last.text, signals: last.signals } : { text: last.text },
   };
 }

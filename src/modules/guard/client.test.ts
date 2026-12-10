@@ -65,27 +65,36 @@ describe('pass', () => {
 
 describe('session', () => {
   const signals = { ms: 1000, keystrokes: 4, pasted: false, edits: 0, length: 4 };
-  const reply = (r: Partial<GuardResponse>): GuardResponse => ({ reply: 'Suivante ?', answers: 1, done: false, mode: 'llm', tactic: 'here-now', ...r });
-  const started = sessionReducer(initialSession, { type: 'start' });
-
-  it('starts on the opening question', () => {
-    expect(started.phase).toBe('chat');
-    expect(started.messages).toEqual([expect.objectContaining({ role: 'guard', tactic: 'three-words' })]);
+  const reply = (r: Partial<GuardResponse>): GuardResponse => ({ reply: 'Suivante ?', answers: 1, done: false, mode: 'llm', tactic: 'here-now', token: 't2', ...r });
+  const pending = sessionReducer(initialSession, { type: 'start' });
+  const started = sessionReducer(pending, {
+    type: 'reply',
+    response: { reply: 'Trois mots ?', answers: 0, done: false, mode: 'llm', tactic: 'three-words', token: 't1' },
   });
 
-  it('sends one answer at a time and ignores empty ones', () => {
+  it('asks the server for the opening question, then shows it', () => {
+    expect(pending).toMatchObject({ phase: 'chat', pending: true, messages: [] });
+    expect(requestBody(pending)).toEqual({ start: true });
+    expect(started.messages).toEqual([expect.objectContaining({ role: 'guard', text: 'Trois mots ?', tactic: 'three-words' })]);
+    expect(started.token).toBe('t1');
+  });
+
+  it('sends one answer at a time and ignores empty ones, or answers without a token', () => {
     const s = sessionReducer(started, { type: 'answer', text: ' café ', signals });
     expect(s.pending).toBe(true);
     expect(s.messages.at(-1)).toMatchObject({ role: 'visitor', text: 'café', signals });
     expect(sessionReducer(s, { type: 'answer', text: 'encore', signals })).toBe(s);
     expect(sessionReducer(started, { type: 'answer', text: '   ', signals })).toBe(started);
     expect(sessionReducer(initialSession, { type: 'answer', text: 'x', signals })).toBe(initialSession);
+    const noToken = { ...started, token: null };
+    expect(sessionReducer(noToken, { type: 'answer', text: 'x', signals })).toBe(noToken);
   });
 
-  it('adds the guard reply and remembers the fallback notice', () => {
-    let s = sessionReducer(started, { type: 'answer', text: 'café', signals });
-    s = sessionReducer(s, { type: 'reply', response: reply({ mode: 'fallback' }) });
-    expect(s).toMatchObject({ pending: false, mode: 'fallback', fallbackAnnounced: true, phase: 'chat' });
+  it('adds the guard reply, keeps the server’s copy of the answer and the new token', () => {
+    let s = sessionReducer(started, { type: 'answer', text: 'caf​é', signals });
+    s = sessionReducer(s, { type: 'reply', response: reply({ mode: 'fallback', answer: 'café' }) });
+    expect(s).toMatchObject({ pending: false, mode: 'fallback', fallbackAnnounced: true, phase: 'chat', token: 't2' });
+    expect(s.messages.at(-2)).toMatchObject({ role: 'visitor', text: 'café' });
     expect(s.messages.at(-1)).toMatchObject({ role: 'guard', text: 'Suivante ?', tactic: 'here-now' });
     expect(answersOf(s)).toBe(1);
     expect(sessionReducer(s, { type: 'reply', response: reply({}) })).toBe(s);
@@ -94,9 +103,10 @@ describe('session', () => {
   it('moves to the verdict when the guard is done', () => {
     let s = sessionReducer(started, { type: 'answer', text: 'café', signals });
     const verdict: Verdict = { kind: 'human', confidence: 80, score: 20, signalScore: 20, llmScore: 20, closing: 'Entrez.', clues: [], uncertain: '', answers: 5 };
-    s = sessionReducer(s, { type: 'reply', response: reply({ done: true, verdict, tactic: undefined }) });
+    s = sessionReducer(s, { type: 'reply', response: reply({ done: true, verdict, tactic: undefined, token: undefined }) });
     expect(s.phase).toBe('verdict');
     expect(s.verdict).toEqual(verdict);
+    expect(s.token).toBeNull();
   });
 
   it('keeps the answer on failure so it can be retried', () => {
@@ -112,14 +122,12 @@ describe('session', () => {
     expect(sessionReducer(started, { type: 'restart' })).toBe(initialSession);
   });
 
-  it('builds the request body from the messages', () => {
+  it('sends the token, the transcript it covers and only the new answer', () => {
     const s = sessionReducer(started, { type: 'answer', text: 'café', signals });
     expect(requestBody(s)).toEqual({
-      history: [
-        { role: 'guard', text: started.messages[0].text, tactic: 'three-words', signals: undefined },
-        { role: 'visitor', text: 'café', signals, tactic: undefined },
-      ],
-      fallbackAnnounced: false,
+      token: 't1',
+      history: [{ role: 'guard', text: 'Trois mots ?' }],
+      answer: { text: 'café', signals },
     });
   });
 });

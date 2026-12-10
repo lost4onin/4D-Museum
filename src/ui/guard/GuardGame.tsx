@@ -1,12 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { finishTracking, pastedTag, startTracking, trackInput, trackPaste, type KeyTracker } from '@/modules/guard/keystrokes';
 import { createPass, type VisitorPass } from '@/modules/guard/pass';
-import { MAX_ANSWERS } from '@/modules/guard/questions';
+import { MAX_ANSWERS, MIN_ANSWERS } from '@/modules/guard/questions';
 import { answersOf, initialSession, requestBody, sessionReducer, type Message, type Session } from '@/modules/guard/session';
 import type { GuardResponse, Verdict } from '@/modules/guard/types';
 import { VERDICT_LABEL } from '@/modules/guard/verdict';
+import { museumEvents } from '@/lib/events';
+import { getOptOut, hasGlobalPrivacyControl, PRIVACY_EVENT, setOptOut, telemetryHeaders } from '@/lib/telemetry';
 import { Icon } from '../icons';
 import { PassCard, VerdictLozenge } from './VisitorPass';
 
@@ -32,7 +34,7 @@ export type GuardGameProps = Readonly<{
 async function askGuard(session: Session, signal: AbortSignal): Promise<GuardResponse> {
   const res = await fetch('/api/guard', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...telemetryHeaders() },
     body: JSON.stringify(requestBody(session)),
     signal,
   });
@@ -43,9 +45,16 @@ async function askGuard(session: Session, signal: AbortSignal): Promise<GuardRes
   return (await res.json()) as GuardResponse;
 }
 
+/** Dots for the questions: at least 5 (the shortest game), one more for each question past the fifth, up to 8. */
+export function progressDots(answers: number, phase: Session['phase']): number {
+  const reached = phase === 'chat' ? answers + 1 : answers;
+  return Math.min(MAX_ANSWERS, Math.max(MIN_ANSWERS, reached));
+}
+
 function GuardHeader({ titleId, session, onQuit, quitLabel }: Readonly<{ titleId: string; session: Session; onQuit: () => void; quitLabel: string }>) {
   const answers = answersOf(session);
-  const turn = Math.min(MAX_ANSWERS, answers + (session.phase === 'chat' ? 1 : 0));
+  const question = Math.min(MAX_ANSWERS, answers + 1);
+  const dots = progressDots(answers, session.phase);
   return (
     <header className="guard__header">
       <span className="guard__niche" aria-hidden="true">
@@ -55,23 +64,24 @@ function GuardHeader({ titleId, session, onQuit, quitLabel }: Readonly<{ titleId
         <h2 id={titleId} className="guard__title">
           Le Gardien
         </h2>
-        <span className="guard__subtitle">CONTRÔLE D’ENTRÉE 2046</span>
+        <span className="guard__subtitle">Contrôle d’entrée 2046</span>
       </div>
       {session.phase !== 'intro' && (
         <div className="guard__turns">
           <span className="guard__turn-label">
             {session.phase === 'verdict' ? (
               <>
-                TERMINÉ / <strong>{answers} RÉPONSE{answers > 1 ? 'S' : ''}</strong>
+                Terminé, <strong>{answers} réponse{answers > 1 ? 's' : ''}</strong>
               </>
             ) : (
               <>
-                TOUR <strong>{turn} / {MAX_ANSWERS}</strong>
+                Question <strong>{question}</strong>
+                <span className="sr-only"> (5 à 8 questions)</span>
               </>
             )}
           </span>
           <span className="guard__segments" aria-hidden="true">
-            {Array.from({ length: MAX_ANSWERS }, (_, i) => (
+            {Array.from({ length: dots }, (_, i) => (
               <span key={i} className={i < answers ? 'guard__segment guard__segment--on' : 'guard__segment'} />
             ))}
           </span>
@@ -114,9 +124,56 @@ function Intro({ onStart, onSkip, note }: Readonly<{ onStart: () => void; onSkip
   );
 }
 
-function Bubble({ message }: Readonly<{ message: Message }>) {
+/** True when the visitor asked for less motion. */
+function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(true);
+  useEffect(() => {
+    const mq = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    if (!mq) return;
+    const update = () => setReduced(mq.matches);
+    update();
+    mq.addEventListener?.('change', update);
+    return () => mq.removeEventListener?.('change', update);
+  }, []);
+  return reduced;
+}
+
+/** Characters revealed per frame so a reply takes at most ~0.7 s to appear. */
+export const typewriterStep = (length: number) => Math.max(1, Math.ceil(length / 45));
+
+/**
+ * The guard's newest line, revealed quickly letter by letter (instant under reduced motion). Screen readers get the
+ * whole line at once; the animated copy is hidden from them.
+ */
+function Typewriter({ text, animate }: Readonly<{ text: string; animate: boolean }>) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (!animate) return;
+    let i = 0;
+    const step = typewriterStep(text.length);
+    const id = window.setInterval(() => {
+      i = Math.min(text.length, i + step);
+      setShown(i);
+      if (i >= text.length) window.clearInterval(id);
+    }, 16);
+    return () => window.clearInterval(id);
+  }, [text, animate]);
+  if (!animate) return <>{text}</>;
+  return (
+    <>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">{text.slice(0, shown)}</span>
+    </>
+  );
+}
+
+function Bubble({ message, animate }: Readonly<{ message: Message; animate: boolean }>) {
   if (message.role === 'guard') {
-    return <div className="guard__bubble guard__bubble--guard">{message.text}</div>;
+    return (
+      <div className="guard__bubble guard__bubble--guard">
+        <Typewriter text={message.text} animate={animate} />
+      </div>
+    );
   }
   const pasted = message.signals?.pasted;
   return (
@@ -132,12 +189,62 @@ function Bubble({ message }: Readonly<{ message: Message }>) {
   );
 }
 
+/** « Ce que nous gardons »: the point-of-input notice, with the opt-out (src/server/telemetry/README.md). */
+export function KeepNotice() {
+  const [optedOut, setOpted] = useState(false);
+  const [gpc, setGpc] = useState(false);
+  useEffect(() => {
+    const read = () => {
+      setOpted(getOptOut());
+      setGpc(hasGlobalPrivacyControl());
+    };
+    read();
+    window.addEventListener(PRIVACY_EVENT, read);
+    return () => window.removeEventListener(PRIVACY_EVENT, read);
+  }, []);
+  const toggle = () => setOptOut(!optedOut);
+  let body: ReactNode;
+  if (gpc) {
+    body = <>votre navigateur demande de ne rien conserver : vos réponses ne sont pas gardées. Elles passent par Groq (États-Unis) pour l’analyse. </>;
+  } else if (optedOut) {
+    body = (
+      <>
+        rien de vos réponses, à votre demande, seulement des chiffres. Elles passent par Groq (États-Unis) pour l’analyse.{' '}
+        <button type="button" className="guard__keep-btn" onClick={toggle}>
+          Annuler
+        </button>{' '}
+      </>
+    );
+  } else {
+    body = (
+      <>
+        vos réponses, 90 jours, pour améliorer le Gardien ; elles passent par Groq (États-Unis) pour l’analyse.{' '}
+        <button type="button" className="guard__keep-btn" onClick={toggle}>
+          Ne pas conserver
+        </button>{' '}
+      </>
+    );
+  }
+  return (
+    <p className="guard__keep">
+      <strong>Ce que nous gardons :</strong> {body}
+      <a href="/confidentialite" className="guard__keep-link">
+        En savoir plus
+      </a>
+    </p>
+  );
+}
+
 function Chat({ session, onAnswer, onRetry }: Readonly<{ session: Session; onAnswer: (text: string, t: KeyTracker) => void; onRetry: () => void }>) {
   const [text, setText] = useState('');
   const tracker = useRef<KeyTracker>(startTracking(0));
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const guardTurns = session.messages.filter((m) => m.role === 'guard').length;
+  const reduced = useReducedMotion();
+  // Only a line that arrived while the conversation is on screen is typed out.
+  const [seenGuardTurns] = useState(guardTurns);
+  const lastId = session.messages.at(-1)?.id;
 
   // Each new question restarts the clock and the counters, and gives the focus back to the answer box.
   useEffect(() => {
@@ -153,7 +260,7 @@ function Chat({ session, onAnswer, onRetry }: Readonly<{ session: Session; onAns
   }, [session.messages.length, session.pending]);
 
   const submit = () => {
-    if (!text.trim() || session.pending) return;
+    if (!text.trim() || session.pending || !session.token) return;
     onAnswer(text, tracker.current);
     setText('');
   };
@@ -172,10 +279,10 @@ function Chat({ session, onAnswer, onRetry }: Readonly<{ session: Session; onAns
     <>
       <div ref={log} className="guard__log" role="log" aria-live="polite" aria-label="Conversation avec le Gardien">
         {session.messages.map((m) => (
-          <Bubble key={m.id} message={m} />
+          <Bubble key={m.id} message={m} animate={!reduced && m.role === 'guard' && m.id === lastId && guardTurns > seenGuardTurns} />
         ))}
-        {session.pending && (
-          <div className="guard__bubble guard__bubble--guard guard__typing">
+        {session.pending && !session.error && (
+          <div className="guard__bubble guard__bubble--guard guard__typing" role="status">
             <span className="sr-only">Le Gardien écrit…</span>
             <span className="guard__dots" aria-hidden="true">
               <span />
@@ -221,13 +328,14 @@ function Chat({ session, onAnswer, onRetry }: Readonly<{ session: Session; onAns
             onKeyDown={onKeyDown}
             aria-describedby="guard-hint"
           />
-          <button type="submit" className="guard__send" aria-label="Envoyer la réponse" disabled={session.pending || !text.trim()}>
+          <button type="submit" className="guard__send" aria-label="Envoyer la réponse" disabled={session.pending || !session.token || !text.trim()}>
             <Icon name="send" size={22} />
           </button>
         </div>
         <span id="guard-hint" className="guard__hint">
           Entrée pour envoyer / Maj + Entrée pour aller à la ligne
         </span>
+        <KeepNotice />
       </form>
     </>
   );
@@ -268,7 +376,10 @@ function VerdictView({ verdict, pass, onEnter, onReplay }: Readonly<{ verdict: V
           <ul>
             {verdict.clues.map((c) => (
               <li key={c.text}>
-                <span className={`guard__clue-tag guard__clue-tag--${c.side}`}>{c.side === 'human' ? '＋ POUR' : '− CONTRE'}</span>
+                <span className={`guard__clue-tag guard__clue-tag--${c.side}`}>
+                  <Icon name={c.side === 'human' ? 'human' : 'bot'} size={14} />
+                  {c.side === 'human' ? 'Signe humain' : 'Signe machine'}
+                </span>
                 <span>{c.text}</span>
               </li>
             ))}
@@ -311,7 +422,11 @@ export function GuardGame({ titleId, onQuit, onSkip, quitLabel = 'Quitter', onPa
     if (!session.pending) return;
     const ctrl = new AbortController();
     askGuard(latest.current, ctrl.signal)
-      .then((response) => dispatch({ type: 'reply', response }))
+      .then((response) => {
+        dispatch({ type: 'reply', response });
+        if (response.answers > 0) museumEvents.emit({ type: 'guard.answered', n: response.answers });
+        if (response.verdict) museumEvents.emit({ type: 'guard.verdict', kind: response.verdict.kind, confidence: response.verdict.confidence });
+      })
       .catch((err: Error) => {
         if (!ctrl.signal.aborted) dispatch({ type: 'failed', message: err.message || 'Le Gardien n’a pas entendu.' });
       });
@@ -324,6 +439,11 @@ export function GuardGame({ titleId, onQuit, onSkip, quitLabel = 'Quitter', onPa
     if (pass) onPass(pass);
   }, [pass, onPass]);
 
+  const start = useCallback(() => {
+    dispatch({ type: 'start' });
+    museumEvents.emit({ type: 'guard.started' });
+  }, []);
+
   const onAnswer = useCallback((text: string, t: KeyTracker) => {
     dispatch({ type: 'answer', text, signals: finishTracking(t, text, Date.now()) });
   }, []);
@@ -331,10 +451,10 @@ export function GuardGame({ titleId, onQuit, onSkip, quitLabel = 'Quitter', onPa
   return (
     <div className="guard">
       <GuardHeader titleId={titleId} session={session} onQuit={onQuit} quitLabel={quitLabel} />
-      {session.phase === 'intro' && <Intro onStart={() => dispatch({ type: 'start' })} onSkip={onSkip} note={introNote} />}
+      {session.phase === 'intro' && <Intro onStart={start} onSkip={onSkip} note={introNote} />}
       {session.phase === 'chat' && <Chat session={session} onAnswer={onAnswer} onRetry={() => dispatch({ type: 'retry' })} />}
       {session.phase === 'verdict' && verdict && pass && (
-        <VerdictView verdict={verdict} pass={pass} onEnter={onEnter} onReplay={() => dispatch({ type: 'start' })} />
+        <VerdictView verdict={verdict} pass={pass} onEnter={onEnter} onReplay={start} />
       )}
     </div>
   );
