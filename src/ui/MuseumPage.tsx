@@ -27,7 +27,7 @@ import { MuseumMap } from './MuseumMap';
 import { Onboarding } from './Onboarding';
 import { clearVisited, trackVisits } from './visited';
 import { dispatchFlight, flightStore, reducedMotion, scrollStore, spinStore, useStore, viewportStore } from './stores';
-import { useVitrineDrag } from './useVitrineDrag';
+import { addSpin, useVitrineDrag } from './useVitrineDrag';
 import { TravelLayer } from './travel/TravelLayer';
 import { cameraStore, startTravel, travelStore } from './travel/travelStore';
 import Link from 'next/link';
@@ -201,7 +201,10 @@ export default function MuseumPage() {
   const vitrineRef = useRef<HTMLDivElement>(null);
   const flight = useStore(flightStore);
   const exhibit = flight.status === 'idle' ? undefined : EXHIBITS.find((e) => e.id === flight.id);
-  const onTurn = useCallback((delta: number) => spinStore.set((s) => s + delta), []);
+  const onTurn = useCallback((delta: number) => {
+    spinStore.set((s) => s + delta);
+    addSpin(delta);
+  }, []);
   // One modal at a time: the dialog queue says which one is on screen, the others wait their turn.
   const active = useActiveDialog();
   const mapOpen = active === 'map';
@@ -271,7 +274,7 @@ export default function MuseumPage() {
       emit({ type: 'exhibit.closed', id: exhibitId });
     };
   }, [exhibitId]);
-  useVitrineDrag(vitrineRef, Boolean(exhibit));
+  useVitrineDrag(vitrineRef, Boolean(exhibit), exhibit?.id);
 
   // The CSS perspective equals the camera's focal length and its origin is the vanishing point,
   // so the falling page's edges slide exactly along the road's lines.
