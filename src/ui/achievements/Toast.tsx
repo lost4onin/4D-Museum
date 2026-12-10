@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { ENDING_DELAY_MS, ENDING_FROM_P, ENDING_REARM_P } from '../ending/ending';
+import { scrollStore } from '../stores';
 import { definitionOf, TIER_LABEL } from '@/lib/achievements/definitions';
 import { on } from '@/lib/events';
 import { useActiveDialog } from '../flow/dialogs';
@@ -18,13 +20,45 @@ interface Shown {
 }
 
 /**
+ * True for the first seconds after the visitor arrives at the final item (until the closing card's own delay has
+ * passed): the lit finale is seen first, toasts wait. Walking back re-arms it.
+ */
+function useArrivalHold(): boolean {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    let timer: number | undefined;
+    let at = false;
+    const check = () => {
+      const { p } = scrollStore.get();
+      if (p < ENDING_REARM_P) {
+        at = false;
+        window.clearTimeout(timer);
+        timer = undefined;
+        setHeld(false);
+      } else if (p >= ENDING_FROM_P && !at) {
+        at = true;
+        setHeld(true);
+        timer = window.setTimeout(() => setHeld(false), ENDING_DELAY_MS + 200);
+      }
+    };
+    const off = scrollStore.subscribe(check);
+    return () => {
+      off();
+      window.clearTimeout(timer);
+    };
+  }, []);
+  return held;
+}
+
+/**
  * Toasts for new achievements, top left under the brand row. One at a time, queued; it is a polite live region and
  * never takes focus. Clicking the toast opens the panel.
  */
 export function ToastHost() {
   const [shown, setShown] = useState<Shown>({ queue: [], current: null, leaving: false });
   // A dialog (the cartel, the map...) has the floor: the toast waits, its timer paused, and comes back after.
-  const paused = useActiveDialog() !== null;
+  const held = useArrivalHold();
+  const paused = useActiveDialog() !== null || held;
 
   useEffect(() => on('achievement.unlocked', ({ id }) => setShown((s) => ({ ...s, queue: [...s.queue, id] }))), []);
 
@@ -49,7 +83,7 @@ export function ToastHost() {
     openAchievements();
   }, []);
 
-  const def = shown.current ? definitionOf(shown.current) : undefined;
+  const def = shown.current && !held ? definitionOf(shown.current) : undefined;
   return (
     <div className="ach-toasts" data-paused={paused || undefined} role="status" aria-live="polite" data-testid="ach-toasts">
       {def && (

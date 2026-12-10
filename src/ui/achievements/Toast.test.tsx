@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { emit } from '@/lib/events';
 import { closeDialog, openDialog } from '../flow/dialogs';
+import { ENDING_DELAY_MS } from '../ending/ending';
+import { scrollStore } from '../stores';
 import { achievementsStore, panelStore } from './achievementsStore';
 import { AchievementsPanel } from './Panel';
 import { TOAST_EXIT_MS, TOAST_MS, ToastHost } from './Toast';
@@ -44,6 +46,17 @@ describe('ToastHost', () => {
     act(() => void vi.advanceTimersByTime(TOAST_MS + 10));
     act(() => void vi.advanceTimersByTime(TOAST_EXIT_MS + 10));
     expect(screen.queryByText('Le plan, enfin')).not.toBeInTheDocument();
+  });
+
+  it('holds toasts for a few seconds after arriving at the final item, so the finale is seen first', () => {
+    scrollStore.set({ p: 0.5 });
+    render(<ToastHost />);
+    act(() => scrollStore.set({ p: 1 }));
+    act(() => emit({ type: 'achievement.unlocked', id: 'plan' }));
+    expect(screen.queryByText('Le plan, enfin')).not.toBeInTheDocument();
+    act(() => void vi.advanceTimersByTime(ENDING_DELAY_MS + 300));
+    expect(screen.getByText('Le plan, enfin')).toBeInTheDocument();
+    act(() => scrollStore.set({ p: 0.2 }));
   });
 
   it('opens the panel when clicked', async () => {

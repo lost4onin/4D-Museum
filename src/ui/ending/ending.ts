@@ -1,7 +1,7 @@
 /** The closing card's logic: when it shows, how the time reads, what is shared. */
 export const ENDING_FROM_P = 0.985;
 /** The card waits a beat after the arrival so the spotlight can be seen first. */
-export const ENDING_DELAY_MS = 2600;
+export const ENDING_DELAY_MS = 3200;
 /** Scrolling back below this re-arms the card for the next arrival. */
 export const ENDING_REARM_P = 0.9;
 
