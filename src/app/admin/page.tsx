@@ -11,7 +11,7 @@ import { ADMIN_COOKIE, adminAccess } from '@/server/telemetry/admin';
  */
 
 export const metadata: Metadata = {
-  title: 'Administration, Musée 2046',
+  title: 'Administration',
   robots: { index: false, follow: false, nocache: true },
 };
 

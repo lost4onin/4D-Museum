@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { fixedPageMetadata } from '@/lib/seo/pages';
 import { BRANDAK } from '@/content/brandak';
 import { EXHIBITS } from '@/content/exhibits';
 import { KIND_LABEL, withCoda } from '@/lib/layout/periods';
@@ -9,10 +10,7 @@ import { PageShell } from '@/ui/chrome/PageShell';
 import { fr } from '@/lib/fr';
 import Link from 'next/link';
 
-export const metadata: Metadata = {
-  title: 'Visite accessible, Musée 2046',
-  description: 'Le Musée 2046 sans 3D : toutes les œuvres de 2006 à 2046, lisibles au clavier et au lecteur d’écran.',
-};
+export const metadata: Metadata = fixedPageMetadata('/visite');
 
 export default function VisitePage() {
   const { periods, coda } = withCoda(EXHIBITS);

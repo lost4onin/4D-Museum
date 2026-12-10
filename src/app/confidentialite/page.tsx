@@ -6,12 +6,7 @@ import { SiteFooter } from '@/ui/chrome/SiteFooter';
 import { VisiteHeader } from '@/ui/visite/VisiteHeader';
 import { PrivacyControls } from './PrivacyControls';
 
-export const metadata: Metadata = {
-  title: 'Confidentialité, Musée 2046',
-  description:
-    'Ce que le Musée 2046 conserve de votre visite, pourquoi, combien de temps, qui le traite, et comment refuser ou tout effacer.',
-  alternates: { canonical: '/confidentialite' },
-};
+export const metadata: Metadata = fixedPageMetadata('/confidentialite');
 
 const REPO_URL = 'https://github.com/lost4onin/4D-Museum';
 

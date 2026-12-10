@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import RootLayout, { metadata } from './layout';
 
+vi.mock('@/lib/telemetry/TelemetryRoot', () => ({ TelemetryRoot: () => null }));
+
 vi.mock('next/font/google', () => {
   const font = (name: string) => (options: { variable: string }) => ({
     variable: `${name}-${options.variable.slice(2)}`,
@@ -31,13 +33,30 @@ describe('RootLayout', () => {
   });
 
   it('renders the page inside the body', () => {
-    expect(renderLayout().body.innerHTML).toBe('<main>Musée</main>');
+    expect(renderLayout().body.firstElementChild?.outerHTML).toBe('<main>Musée</main>');
+  });
+});
+
+describe('hidden briefing and data', () => {
+  it('adds one hidden French and English briefing with the MCP URL', () => {
+    const doc = renderLayout();
+    const blocks = doc.querySelectorAll('div[hidden]#pour-les-ia');
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0].textContent).toContain('/api/mcp');
+    expect(blocks[0].querySelector('[lang="en"]')).not.toBeNull();
+  });
+
+  it('adds the WebSite JSON-LD', () => {
+    const ld = renderLayout().querySelector('script[type="application/ld+json"]');
+    expect(JSON.parse(ld?.textContent ?? '{}')['@type']).toBe('WebSite');
   });
 });
 
 describe('metadata', () => {
-  it('names the museum and the event', () => {
-    expect(metadata.title).toBe("Musée 2046, Nuit de l'Info 2026");
-    expect(metadata.description).toBe("Le musée des réussites de l'Humanité, de 2006 à 2046.");
+  it('has a search-oriented title with a template, a description and the llms.txt alternate', () => {
+    expect(metadata.title).toMatchObject({ template: '%s | Musée 2046' });
+    expect(String((metadata.title as { default: string }).default)).toMatch(/musée virtuel 3D/i);
+    expect(metadata.description).toMatch(/fake news/);
+    expect(metadata.alternates?.types).toEqual({ 'text/markdown': '/llms.txt' });
   });
 });

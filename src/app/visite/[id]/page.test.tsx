@@ -19,8 +19,8 @@ describe('cartel page', () => {
   });
 
   it('names the page after the exhibit', async () => {
-    expect(await generateMetadata(params('2015-odd-climat'))).toMatchObject({ title: 'L’accord de Paris sur le climat (2015), Musée 2046' });
-    expect(await generateMetadata(params('inconnue'))).toEqual({});
+    expect(await generateMetadata(params('2015-odd-climat'))).toMatchObject({ title: 'L’accord de Paris sur le climat (2015)', alternates: { canonical: '/visite/2015-odd-climat' } });
+    expect(await generateMetadata(params('inconnue'))).toEqual({ robots: { index: false, follow: false } });
   });
 
   it('shows the full cartel with a way back and into 3D', async () => {

@@ -1,7 +1,10 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BRANDAK } from '@/content/brandak';
 import { Illustration } from '@/ui/Illustration';
 import { PageShell } from '@/ui/chrome/PageShell';
+
+export const metadata: Metadata = { title: 'Page introuvable', robots: { index: false, follow: false } };
 
 /** 404: a room that does not exist, in the museum's own style. */
 export default function NotFound() {

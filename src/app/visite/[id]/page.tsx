@@ -1,4 +1,7 @@
 import type { Metadata } from 'next';
+import { workMetadata } from '@/lib/seo/pages';
+import { JsonLd } from '@/lib/seo/JsonLdScript';
+import { breadcrumbLd } from '@/lib/seo/jsonld';
 import { notFound } from 'next/navigation';
 import { sourceLabel } from '@/content/cartels';
 import { EXHIBITS } from '@/content/exhibits';
@@ -19,7 +22,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { id } = await params;
   const exhibit = EXHIBITS.find((e) => e.id === id);
-  return exhibit ? { title: `${exhibit.title} (${exhibit.yearLabel ?? exhibit.year}), Musée 2046`, description: exhibit.summary } : {};
+  return exhibit ? workMetadata(exhibit) : { robots: { index: false, follow: false } };
 }
 
 /** One exhibit's cartel as a plain page: the accessible twin of the 3D panel. */
@@ -33,6 +36,7 @@ export default async function CartelPage({ params }: Params) {
   const story = splitStory(exhibit.story || exhibit.summary);
   return (
     <PageShell mainClassName="visite__main visite__main--cartel">
+      <JsonLd data={breadcrumbLd(exhibit)} />
         <Link href="/visite" className="visite__back">
           ← Toutes les œuvres
         </Link>

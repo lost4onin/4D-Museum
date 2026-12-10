@@ -8,5 +8,6 @@ describe('Home', () => {
   it('opens on the museum', () => {
     render(<Home />);
     expect(screen.getByTestId('museum-page')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Le Musée 2046 en quelques lignes', hidden: true })).toBeInTheDocument();
   });
 });
