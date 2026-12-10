@@ -1,37 +1,68 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SCENE } from '@/lib/scene/config';
-import { walkFraction, walkYear } from '@/lib/scroll/scroll';
+import { cameraD } from '@/lib/scroll/scroll';
+import { isFinal } from '@/lib/layout/exhibits';
+import { markerPositions, readingYear, TIMELINE, yearAt, yearFraction } from '@/lib/travel/timeline';
 import { BRAND } from '@/content/brand';
 import { BrandLogo } from './BrandLogo';
 import { Icon } from './icons';
-import { scrollStore } from './stores';
+import { scrollStore, useStore, viewportStore } from './stores';
+import { ANCHORS, cameraStore, hudYearStore, PLACED } from './travel/travelStore';
+import { useVisited } from './visited';
 import Link from 'next/link';
 import { TrophyButton } from './achievements/TrophyButton';
 
+const END_LABEL = 'Fin de la visite';
+
+/** The camera's distance: from the rig when the scene runs, otherwise from the scroll. */
+const camDistance = () => cameraStore.get()?.d ?? cameraD(scrollStore.get().p, viewportStore.get().hinge);
+
+/** One marker per work, at its year; the final work closes the scale at 2046. */
+const MARKS = (() => {
+  const years = PLACED.map((p) => (isFinal(p.exhibit) ? TIMELINE.to : p.exhibit.year));
+  const at = markerPositions(years);
+  return PLACED.map((p, i) => ({ exhibit: p.exhibit, at: at[i] }));
+})();
+
+type Props = Readonly<{ onOpenMap: () => void; onTravel?: (id: string) => void; pass?: ReactNode }>;
+
 /**
- * The hall's heads-up display: the team at top left, the accessible visit and the museum map at top right, and the
- * 2006 → 2046 timeline at bottom centre, and the visitor pass at bottom right. It appears once the landing has dropped.
+ * The hall's heads-up display: the team at top left, the accessible visit and the museum map at top right, the
+ * 2006 → 2046 timeline at bottom centre (its year read from the works around the camera, a marker per work that travels
+ * to it) and the visitor pass at bottom right. It appears once the landing has dropped.
  */
-export function Hud({ onOpenMap, pass }: Readonly<{ onOpenMap: () => void; pass?: ReactNode }>) {
+export function Hud({ onOpenMap, onTravel, pass }: Props) {
   const fill = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLDivElement>(null);
-  const [year, setYear] = useState<number>(SCENE.exhibits.baseYear);
+  const [year, setYear] = useState<number>(() => readingYear(camDistance(), ANCHORS));
+  const [ended, setEnded] = useState(false);
   const [shown, setShown] = useState(false);
+  const counting = useStore(hudYearStore);
+  const visited = useVisited();
+  const seen = useMemo(() => new Set(visited), [visited]);
 
   useEffect(() => {
     const apply = () => {
       const { p } = scrollStore.get();
-      const pct = `${(walkFraction(p) * 100).toFixed(2)}%`;
+      const end = p >= SCENE.scroll.walkEnd;
+      const d = camDistance();
+      const counted = hudYearStore.get();
+      const at = end ? 1 : yearFraction(counted ?? yearAt(d + TIMELINE.readAheadM, ANCHORS));
+      const pct = `${(at * 100).toFixed(2)}%`;
       if (fill.current) fill.current.style.width = pct;
       if (knob.current) knob.current.style.left = pct;
-      setYear(walkYear(p));
+      setYear(counted ?? readingYear(d, ANCHORS));
+      setEnded(end && counted === null);
       setShown(p >= SCENE.drop.fadeFrom);
     };
     apply();
-    return scrollStore.subscribe(apply);
+    const offs = [scrollStore.subscribe(apply), cameraStore.subscribe(apply), hudYearStore.subscribe(apply)];
+    return () => offs.forEach((off) => off());
   }, []);
+
+  const label = ended ? END_LABEL : String(counting ?? year);
 
   return (
     <div className={shown ? 'hud hud--shown' : 'hud'} data-testid="hud">
@@ -53,24 +84,49 @@ export function Hud({ onOpenMap, pass }: Readonly<{ onOpenMap: () => void; pass?
         </button>
         <TrophyButton />
       </nav>
-      <div
-        className="hud__timeline"
-        role="progressbar"
-        aria-label="Avancée dans le temps"
-        aria-valuemin={2006}
-        aria-valuemax={2046}
-        aria-valuenow={year}
-        aria-valuetext={`Année ${year}`}
-      >
-        <div className="hud__years" aria-hidden="true">
-          <span>2006</span>
-          <span className="hud__now">{year}</span>
-          <span>2046</span>
+      <div className="hud__timeline">
+        <span className="hud__end" aria-hidden="true">
+          2006
+        </span>
+        <div className="hud__rail">
+          <div
+            className="hud__track"
+            role="progressbar"
+            aria-label="Avancée dans le temps"
+            aria-valuemin={TIMELINE.from}
+            aria-valuemax={TIMELINE.to}
+            aria-valuenow={ended ? TIMELINE.to : year}
+            aria-valuetext={ended ? END_LABEL : `Année ${label}`}
+          >
+            <div ref={fill} className="hud__fill" />
+          </div>
+          <ol className="hud__marks" aria-label="Œuvres sur la frise">
+            {MARKS.map(({ exhibit, at }) => {
+              const done = seen.has(exhibit.id);
+              return (
+                <li key={exhibit.id} className="hud__mark-slot" style={{ left: `${(at * 100).toFixed(2)}%` }}>
+                  <button
+                    type="button"
+                    className={done ? 'hud__mark hud__mark--seen' : 'hud__mark'}
+                    aria-label={done ? `${exhibit.title}, déjà vue` : exhibit.title}
+                    onClick={() => onTravel?.(exhibit.id)}
+                  >
+                    <span className="hud__tip" aria-hidden="true">
+                      <span className="hud__tip-year">{isFinal(exhibit) ? '2026 → 2046' : exhibit.year}</span>{' '}
+                      {exhibit.title}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          <div ref={knob} className="hud__knob" aria-hidden="true">
+            <span className={ended ? 'hud__now hud__now--end' : 'hud__now'}>{label}</span>
+          </div>
         </div>
-        <div className="hud__track">
-          <div ref={fill} className="hud__fill" />
-          <div ref={knob} className="hud__knob" />
-        </div>
+        <span className={ended ? 'hud__end hud__end--reached' : 'hud__end'} aria-hidden="true">
+          2046
+        </span>
       </div>
       {pass && <div className="hud__pass">{pass}</div>}
     </div>

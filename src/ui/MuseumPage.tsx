@@ -4,10 +4,9 @@ import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { EXHIBITS } from '@/content/exhibits';
 import type { FlightState } from '@/lib/exhibit/flight';
-import { layoutExhibits } from '@/lib/layout/exhibits';
 import { SCENE } from '@/lib/scene/config';
 import { viewportScene } from '@/lib/scene/projection';
-import { dropAngleDeg, landingOpacity, progressForD, progressFromScroll } from '@/lib/scroll/scroll';
+import { dropAngleDeg, landingOpacity, progressFromScroll } from '@/lib/scroll/scroll';
 import { hasWebGL } from '@/lib/webgl';
 import { shouldAutoOpenGuard } from '@/modules/guard/gate';
 import { createPass, type VisitorPass } from '@/modules/guard/pass';
@@ -23,6 +22,8 @@ import { MuseumMap } from './MuseumMap';
 import { Onboarding, useOnboarding } from './Onboarding';
 import { dispatchFlight, flightStore, reducedMotion, scrollStore, spinStore, useStore, viewportStore } from './stores';
 import { useVitrineDrag } from './useVitrineDrag';
+import { TravelLayer } from './travel/TravelLayer';
+import { cameraStore, startTravel, travelStore } from './travel/travelStore';
 import Link from 'next/link';
 
 /** The Brandak splash fills the screen while the 3D chunk loads. */
@@ -52,10 +53,23 @@ function jumpToRequestedProgress() {
   window.scrollTo({ top: Math.min(1, p) * maxScroll(), behavior: 'auto' });
 }
 
-/** `?oeuvre=accord-de-paris` opens that exhibit's panel (shareable link to one piece). */
-function openRequestedExhibit() {
+/**
+ * `?oeuvre=accord-de-paris` (shareable link to one piece) travels to that work once the scene runs, then opens its
+ * cartel: never a cartel over the landing.
+ */
+function openRequestedExhibit(): () => void {
   const id = new URLSearchParams(window.location.search).get('oeuvre');
-  if (id && EXHIBITS.some((e) => e.id === id)) dispatchFlight({ type: 'select', id, now: performance.now() });
+  if (!id || !EXHIBITS.some((e) => e.id === id)) return () => {};
+  if (cameraStore.get()) {
+    startTravel(id);
+    return () => {};
+  }
+  const off = cameraStore.subscribe(() => {
+    if (!cameraStore.get()) return;
+    off();
+    startTravel(id);
+  });
+  return off;
 }
 
 function enterMuseum() {
@@ -111,17 +125,13 @@ function useScrollLock(locked: boolean) {
 
 const closePanel = () => dispatchFlight({ type: 'close', now: performance.now() });
 
-/** Metres between the camera and an exhibit reached from the map: close enough for its plaque to show. */
-const MAP_STOP_M = 7;
-
-/** Walks to an exhibit picked on the map, then opens its cartel once the camera has mostly caught up. */
+/** Travels to a work (map, timeline, previous/next): a glide or a « voyage »; the travel layer opens its cartel. */
 function visitExhibit(id: string) {
-  const placed = layoutExhibits(EXHIBITS).find((x) => x.exhibit.id === id);
-  if (!placed) return;
-  const p = progressForD(placed.d - MAP_STOP_M, viewportStore.get().hinge);
-  window.scrollTo({ top: p * maxScroll(), behavior: 'auto' });
-  window.setTimeout(() => dispatchFlight({ type: 'select', id, now: performance.now() }), reducedMotion() ? 0 : 900);
+  startTravel(id);
 }
+
+/** A travel has arrived: the work's cartel opens. */
+const arriveAt = (id: string) => dispatchFlight({ type: 'select', id, now: performance.now() });
 
 /** Leaving the guard without a verdict still gives a pass: « Visiteur non contrôlé ». */
 function ensurePass() {
@@ -180,7 +190,8 @@ export default function MuseumPage() {
   const [helpOpen, closeHelp] = useOnboarding(webgl !== true || Boolean(exhibit) || mapOpen);
   useFlightTimers(flight);
   useScrollLock(Boolean(exhibit) || mapOpen || helpOpen || Boolean(guard));
-  useGuardAutoOpen(webgl === true, Boolean(exhibit) || mapOpen || Boolean(guard), openGuard);
+  const traveling = useStore(travelStore) !== null;
+  useGuardAutoOpen(webgl === true, Boolean(exhibit) || mapOpen || Boolean(guard) || traveling, openGuard);
   useEffect(loadPass, []);
   useVitrineDrag(vitrineRef, Boolean(exhibit));
 
@@ -203,12 +214,13 @@ export default function MuseumPage() {
   useEffect(() => {
     syncViewport();
     jumpToRequestedProgress();
-    openRequestedExhibit();
+    const offRequest = openRequestedExhibit();
     syncScroll();
     window.addEventListener('scroll', syncScroll, { passive: true });
     window.addEventListener('resize', syncViewport);
     window.addEventListener('resize', syncScroll);
     return () => {
+      offRequest();
       window.removeEventListener('scroll', syncScroll);
       window.removeEventListener('resize', syncViewport);
       window.removeEventListener('resize', syncScroll);
@@ -229,7 +241,7 @@ export default function MuseumPage() {
           <Landing onEnter={enterMuseum} />
         </div>
       </div>
-      {webgl && !exhibit && <Hud onOpenMap={openMap} pass={<MiniPass pass={pass} onOpen={replayGuard} />} />}
+      {webgl && !exhibit && <Hud onOpenMap={openMap} onTravel={visitExhibit} pass={<MiniPass pass={pass} onOpen={replayGuard} />} />}
       {mapOpen && <MuseumMap onClose={closeMap} onPick={pick} />}
       {guard && <GuardDialog autoStart={guard.autoStart} onClose={closeGuard} onSkip={closeGuard} onPass={keepPass} />}
       {/* The guard stands at the entrance: the help waits until it has closed. */}
@@ -243,6 +255,7 @@ export default function MuseumPage() {
           vitrineRef={vitrineRef}
         />
       )}
+      {webgl && <TravelLayer onArrive={arriveAt} />}
       {webgl && <FlightLayer vitrineRef={vitrineRef} />}
     </main>
   );

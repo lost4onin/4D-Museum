@@ -8,7 +8,11 @@ import { flightPose, flightT, vitrineAnchor, type Pose, type Vec3 } from '@/lib/
 import { SCENE } from '@/lib/scene/config';
 import { hoverAngle } from '@/lib/scene/motion';
 import { flightStore, reducedMotion, spinStore, useStore, viewportStore } from '@/ui/stores';
-import { camD } from './CameraRig';
+import { camD, mainRenderer } from './CameraRig';
+import { LookSetup } from './look/LookSetup';
+import { qualityStore } from './look/quality';
+import { LIGHT_BASE } from './Lights';
+import { GL_OPTIONS } from './Scene';
 import { ITEM_TOP, ItemMesh } from './ItemMesh';
 import { itemRefs, sceneRefs } from './registry';
 
@@ -81,15 +85,50 @@ export function FlyingCopy({ vitrineRef }: Props) {
 }
 
 /**
+ * Keeps `window.__museumDebug()` (dev only) on the main canvas: this canvas's own look setup would otherwise replace it.
+ * It adds this canvas's draw calls as `flightCalls`.
+ */
+function MainDebugProbe() {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production') return;
+    const w = window as unknown as { __museumDebug?: () => unknown };
+    w.__museumDebug = () => {
+      const main = mainRenderer.gl;
+      return {
+        calls: main?.info.render.calls ?? 0,
+        triangles: main?.info.render.triangles ?? 0,
+        programs: main?.info.programs?.length ?? 0,
+        dpr: main?.getPixelRatio() ?? 0,
+        tier: qualityStore.get().tier,
+        flightCalls: gl.info.render.calls,
+      };
+    };
+  }, [gl]);
+  return null;
+}
+
+/**
  * A transparent canvas above the exhibit panel that draws the clicked item while it flies into the vitrine, rests
- * there and flies back. It copies the main camera so the flight starts exactly on the column.
+ * there and flies back. It has the museum's look (tone mapping, dusk environment, the same lights) and copies the main
+ * camera so the flight starts exactly on the column. Idle, it stops rendering.
  */
 export default function FlightLayer({ vitrineRef }: Props) {
+  const idle = useStore(flightStore).status === 'idle';
   return (
     <div className="flight-layer" aria-hidden="true">
-      <Canvas flat dpr={[1, 1.5]} gl={{ alpha: true }} style={{ pointerEvents: 'none' }} camera={{ fov: SCENE.vfovLandscapeDeg, near: 0.05, far: 200 }}>
-        <hemisphereLight args={['#FFFFFF', '#DCE9EE', 2.6]} />
-        <directionalLight position={[4, 10, 12]} intensity={0.9} />
+      <Canvas
+        frameloop={idle ? 'demand' : 'always'}
+        dpr={[1, qualityStore.get().dprMax]}
+        gl={{ ...GL_OPTIONS, alpha: true }}
+        style={{ pointerEvents: 'none' }}
+        camera={{ fov: SCENE.vfovLandscapeDeg, near: 0.05, far: 200 }}
+      >
+        <LookSetup />
+        <MainDebugProbe />
+        <hemisphereLight args={['#DDEBFF', '#E9E4DA', LIGHT_BASE.hemi]} />
+        <directionalLight color="#FFE6C4" position={[-6, 9, -5]} intensity={LIGHT_BASE.dir} />
+        <directionalLight color="#E4F0FF" position={[4, 5, 10]} intensity={LIGHT_BASE.fill} />
         <FlyingCopy vitrineRef={vitrineRef} />
       </Canvas>
     </div>

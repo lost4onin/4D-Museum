@@ -8,6 +8,7 @@ import { toThreeZ } from '@/lib/scene/projection';
 import { settle, springStep, springStepCapped } from '@/lib/scene/spring';
 import { cameraD } from '@/lib/scroll/scroll';
 import { reducedMotion, scrollStore, viewportStore } from '@/ui/stores';
+import { cameraStore, frameAt, travelStore } from '@/ui/travel/travelStore';
 import { sceneRefs } from './registry';
 
 const targetZ = () => toThreeZ(cameraD(scrollStore.get().p, viewportStore.get().hinge));
@@ -34,9 +35,19 @@ export function stepCamera(z: number, v: number, goal: number, dt: number, reduc
   return settle(s, goal);
 }
 
+/** The main canvas's renderer, for the dev draw-call probe (the flight layer has its own canvas). */
+export const mainRenderer: { gl: THREE.WebGLRenderer | null } = { gl: null };
+
+/** Publishes the camera's distance for the HUD, only when it moved. */
+function publishD(d: number) {
+  const prev = cameraStore.get();
+  if (!prev || Math.abs(prev.d - d) > 1e-3) cameraStore.set({ d });
+}
+
 /** Level camera at eye height, looking down the road; scroll drives its distance through a spring. */
 export function CameraRig() {
   const camera = useThree((s) => s.camera);
+  const gl = useThree((s) => s.gl);
   const velocity = useRef(0);
   const reduced = useMemo(() => reducedMotion(), []);
 
@@ -47,17 +58,30 @@ export function CameraRig() {
     velocity.current = 0;
     syncFov(camera);
     sceneRefs.camera = camera;
+    mainRenderer.gl = gl;
     return () => {
       sceneRefs.camera = null;
+      mainRenderer.gl = null;
+      cameraStore.set(null);
     };
-  }, [camera]);
+  }, [camera, gl]);
 
   useFrame((state, delta) => {
     const cam = state.camera;
     if (!(cam instanceof THREE.PerspectiveCamera)) return;
-    const s = stepCamera(cam.position.z, velocity.current, targetZ(), Math.min(delta, 0.1), reduced);
-    cam.position.z = s.x;
-    velocity.current = s.v;
+    // A travel under way drives the camera and the exposure; afterwards the spring takes over from where it is.
+    const tr = travelStore.get();
+    const frame = tr ? frameAt(tr, performance.now()) : null;
+    if (frame?.d != null) {
+      cam.position.z = toThreeZ(frame.d);
+      velocity.current = 0;
+    } else {
+      const s = stepCamera(cam.position.z, velocity.current, targetZ(), Math.min(delta, 0.1), reduced);
+      cam.position.z = s.x;
+      velocity.current = s.v;
+    }
+    state.gl.toneMappingExposure = SCENE.render.exposure * (frame?.exposure ?? 1);
+    publishD(camD(cam));
     syncFov(cam);
   });
 

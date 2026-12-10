@@ -103,81 +103,136 @@
   color: var(--ink-muted);
 }
 
-/* Corner pass, 264 × 76: a button that reopens the guard. */
+/* Corner pass: navy glass like the other HUD controls; a 44 px lozenge button on narrow screens. */
 .hud__pass {
   position: absolute;
   right: 32px;
-  bottom: 28px;
+  bottom: 24px;
   pointer-events: auto;
 }
 
-.mini-pass {
+.hud__pass .mini-pass {
+  position: relative;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  width: 264px;
-  min-height: 76px;
-  padding: 0;
-  border: 0;
+  width: auto;
+  min-height: 56px;
+  padding: 8px 16px 8px 10px;
+  border: 1px solid var(--border-glass);
   border-radius: var(--radius-sm);
-  background: var(--color-paper);
-  color: var(--ink);
+  background: rgba(11, 20, 51, 0.8);
+  color: var(--text);
   display: flex;
-  overflow: hidden;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 12px 30px -12px rgba(3, 6, 20, 0.55);
 }
 
-.mini-pass:hover {
-  box-shadow: 0 0 0 3px var(--accent), 0 18px 40px rgba(0, 0, 0, 0.45);
+.hud__pass .mini-pass:hover {
+  background: rgba(11, 20, 51, 0.92);
 }
 
-.mini-pass__strip {
-  width: 64px;
+.mini-pass__lozenge {
+  width: 34px;
+  height: 34px;
+  margin: 0 4px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  transform: rotate(45deg);
+  border-radius: 4px;
   color: var(--ink);
-  border-right: 2px dashed rgba(11, 20, 51, 0.35);
 }
 
-.mini-pass__strip--human {
+.mini-pass__icon {
+  display: flex;
+  transform: rotate(-45deg);
+}
+
+.mini-pass__lozenge--human {
   background: var(--v-human);
 }
-.mini-pass__strip--machine {
+.mini-pass__lozenge--machine {
   background: var(--v-machine);
 }
-.mini-pass__strip--unknown {
+.mini-pass__lozenge--unknown {
   background: var(--v-unknown);
 }
-.mini-pass__strip--none {
-  background: var(--v-none);
+.mini-pass__lozenge--none {
+  background: transparent;
+  color: var(--text);
+  border: 1.5px dashed var(--text-muted);
 }
 
 .mini-pass__body {
-  flex: 1;
-  padding: 10px 14px;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.mini-pass__kicker {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: var(--ink-muted);
-}
-
 .mini-pass__verdict {
-  font-family: var(--font-display);
-  font-size: 22px;
-  letter-spacing: 0.02em;
-  line-height: 1.15;
+  font: 600 14px/1.2 var(--font-body);
 }
 
 .mini-pass__action {
   font-size: 12px;
-  color: var(--ink-muted);
+  color: var(--text-muted);
+}
+
+.mini-pass__tip {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .hud .hud__pass {
+    right: 16px;
+    bottom: 96px;
+  }
+
+  .hud__pass .mini-pass {
+    width: 44px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .hud__pass .mini-pass__lozenge {
+    width: 28px;
+    height: 28px;
+  }
+
+  .hud__pass .mini-pass__body {
+    display: none;
+  }
+
+  .hud__pass .mini-pass__tip {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    padding: 6px 10px;
+    border-radius: var(--radius-xs);
+    background: var(--color-bg);
+    border: 1px solid var(--border-glass);
+    font: 12px var(--font-body);
+    white-space: nowrap;
+    pointer-events: none;
+    display: block;
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .hud__pass .mini-pass:hover .mini-pass__tip,
+  .hud__pass .mini-pass:focus-visible .mini-pass__tip {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+@media (min-width: 760px) and (max-width: 1100px) {
+  .hud .hud__pass {
+    bottom: 24px;
+  }
 }

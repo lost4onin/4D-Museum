@@ -36,11 +36,6 @@ import { itemRefs } from './registry';
 import { glowTexture } from './textures';
 
 const H = SCENE.column.height;
-const SPARKS: [number, number][] = [
-  [-0.22, -0.14],
-  [0.18, -0.2],
-  [0.02, -0.26],
-];
 /** The label's stem ends this far above the item's top. */
 const LABEL_GAP = 0.22;
 
@@ -60,10 +55,12 @@ function stepTurn(obj: THREE.Object3D, hovering: boolean, spin: Spin, dt: number
   if (Math.abs(obj.rotation.y - target) < 1e-3) obj.rotation.y = 0;
 }
 
-/** Sets the opacity of an object's own material (meshes and sprites of this stand each have one). */
+/** Sets the opacity of an object's own material; fully clear, it isn't drawn at all (one draw call less). */
 function setOpacity(obj: THREE.Object3D | null | undefined, opacity: number) {
   const material = (obj as THREE.Mesh | null | undefined)?.material as THREE.Material | undefined;
-  if (material) material.opacity = opacity;
+  if (!obj || !material) return;
+  material.opacity = opacity;
+  obj.visible = opacity > 0.001;
 }
 
 export function clearHover(id: string) {
@@ -110,8 +107,6 @@ export function ExhibitStand({ placed, index = 0 }: Readonly<{ placed: PlacedExh
   const ring = useRef<THREE.Group>(null);
   const contact = useRef<THREE.Mesh>(null);
   const shadow = useRef<THREE.Mesh>(null);
-  const glow = useRef<THREE.Mesh>(null);
-  const sparks = useRef<THREE.Group>(null);
   const shine = useRef<THREE.Sprite>(null);
   const spin = useRef<Spin>({ held: 0 });
   const rise = useRef<Rise>({ x: 0, v: 0, ready: false, lastR: Number.NaN });
@@ -141,14 +136,6 @@ export function ExhibitStand({ placed, index = 0 }: Readonly<{ placed: PlacedExh
         polygonOffset: true,
         polygonOffsetFactor: -2,
       }),
-      glow: new THREE.MeshBasicMaterial({
-        map: glowTexture(),
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        clippingPlanes: FLOOR_CLIP,
-      }),
       glint: new THREE.SpriteMaterial({
         map: glowTexture(),
         color: '#FFC560',
@@ -157,7 +144,6 @@ export function ExhibitStand({ placed, index = 0 }: Readonly<{ placed: PlacedExh
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       }),
-      spark: new THREE.MeshBasicMaterial({ color: '#9ED8EE', transparent: true, opacity: 0, clippingPlanes: FLOOR_CLIP }),
       ice: new THREE.MeshBasicMaterial({
         map: glowTexture(),
         color: '#9ED8EE',
@@ -223,8 +209,6 @@ export function ExhibitStand({ placed, index = 0 }: Readonly<{ placed: PlacedExh
       stepTurn(item.current, hoverStore.get() === exhibit.id && !reduced, spin.current, dt);
     }
     setOpacity(shadow.current, 0.28 * fade * (1 - bob / 0.12));
-    setOpacity(glow.current, 0.55 * fade);
-    sparks.current?.children.forEach((spark) => setOpacity(spark, 0.8 * fade));
     setOpacity(shine.current, reduced ? 0 : 0.95 * glint(v));
 
     labelAnchors.set(exhibit.id, {
@@ -258,16 +242,6 @@ export function ExhibitStand({ placed, index = 0 }: Readonly<{ placed: PlacedExh
           <mesh name="item-hit" material={m.hit} position={[0, top / 2, 0]}>
             <cylinderGeometry args={[0.62, 0.62, top + 0.3, 12]} />
           </mesh>
-          <mesh ref={glow} material={m.glow} position={[0, -0.06, 0]} rotation-x={-Math.PI / 2}>
-            <planeGeometry args={[0.9, 0.9]} />
-          </mesh>
-          <group ref={sparks}>
-            {SPARKS.map(([sx, sy]) => (
-              <mesh key={sx} material={m.spark} position={[sx, sy, 0.1]}>
-                <sphereGeometry args={[0.018, 8, 8]} />
-              </mesh>
-            ))}
-          </group>
         </group>
         {hovered && <HoverOrbit y={H + SCENE.float.height + top / 2} reduced={reduced} />}
         {away && (

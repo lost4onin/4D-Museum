@@ -17,115 +17,48 @@
 
 .hud__brand,
 .hud__nav,
-.hud__timeline {
-  position: absolute;
-  pointer-events: auto;
-}
-
-.hud__brand {
-  left: 32px;
-  top: 28px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.hud__logo {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-xs);
-  border: 1px dashed rgba(158, 216, 238, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font: 9px var(--font-mono);
-  color: var(--text-muted);
-}
-
-.hud__team {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.hud__name {
-  font-family: var(--font-display);
-  font-size: 22px;
-  line-height: 1;
-  letter-spacing: 0.04em;
-  color: var(--text);
-}
-
-.hud__sub {
-  font: 11px var(--font-mono);
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-}
-
-.hud__nav {
-  right: 32px;
-  top: 28px;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-.hud__btn {
-  font: 14px var(--font-body);
-  color: var(--text);
-  text-decoration: none;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  border: 1px solid var(--border-glass);
-  background: rgba(9, 16, 42, 0.5);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  cursor: pointer;
-}
-
-.hud__btn:hover {
-  background: rgba(9, 16, 42, 0.72);
-}
-
-.hud__btn:focus-visible,
-.museum-map__item:focus-visible,
-.museum-map__close:focus-visible,
-.museum-map__access:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
+/* Timeline: a navy-glass pill, the year riding on the knob, a lozenge per work. */
 .hud__timeline {
   left: 50%;
-  bottom: 28px;
+  bottom: 24px;
   transform: translateX(-50%);
-  width: 520px;
+  width: 560px;
   max-width: calc(100vw - 64px);
+  box-sizing: border-box;
+  padding: 30px 18px 12px;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-glass);
+  background: rgba(11, 20, 51, 0.8);
+  box-shadow: 0 12px 30px -12px rgba(3, 6, 20, 0.55);
 }
 
-.hud__years {
-  display: flex;
-  justify-content: space-between;
+.hud__end {
   font: 12px var(--font-mono);
   color: var(--text-muted);
+  flex-shrink: 0;
 }
 
-.hud__now {
+.hud__end--reached {
   color: var(--text);
-  font-weight: 700;
+}
+
+.hud__rail {
+  position: relative;
+  flex: 1;
+  height: 20px;
 }
 
 .hud__track {
-  position: relative;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 8px;
   height: 4px;
   border-radius: 2px;
-  background: rgba(158, 216, 238, 0.18);
+  background: rgba(158, 216, 238, 0.22);
 }
 
 .hud__fill {
@@ -138,14 +71,158 @@
   background: var(--accent);
 }
 
+.hud__marks {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hud__mark-slot {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: 20px;
+}
+
+/* The hit area is 14 × 20 px; the « Plan du musée » offers the same jumps with large targets. */
+.hud__mark {
+  position: absolute;
+  left: -7px;
+  top: 0;
+  width: 14px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.hud__mark::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 6px;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  border: 1.5px solid var(--accent);
+  background: var(--color-bg);
+  transition: transform 0.15s ease;
+}
+
+.hud__mark--seen::before {
+  background: var(--accent);
+}
+
+.hud__mark:hover::before,
+.hud__mark:focus-visible::before {
+  transform: rotate(45deg) scale(1.5);
+}
+
+.hud__mark:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+.hud__tip {
+  position: absolute;
+  bottom: calc(100% + 30px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  border-radius: var(--radius-xs);
+  background: var(--color-bg);
+  border: 1px solid var(--border-glass);
+  color: var(--text);
+  font: 12px/1.3 var(--font-body);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  z-index: 2;
+}
+
+.hud__tip-year {
+  font-family: var(--font-mono);
+  color: var(--accent);
+}
+
+.hud__mark:hover .hud__tip,
+.hud__mark:focus-visible .hud__tip {
+  opacity: 1;
+  visibility: visible;
+}
+
+.hud__mark-slot:first-child .hud__tip {
+  left: 0;
+  transform: none;
+}
+
+.hud__mark-slot:last-child .hud__tip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
 .hud__knob {
   position: absolute;
   left: 0;
-  top: -5px;
+  top: 3px;
   width: 14px;
   height: 14px;
   margin-left: -7px;
   border-radius: 50%;
   background: var(--text);
   box-shadow: 0 0 0 4px rgba(255, 165, 31, 0.35);
+  pointer-events: none;
+}
+
+.hud__now {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  font: 700 13px var(--font-mono);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.hud__now--end {
+  left: auto;
+  right: -4px;
+  transform: none;
+  font: 600 13px var(--font-body);
+  color: var(--accent);
+}
+
+@media (max-width: 639px) {
+  .hud__timeline {
+    bottom: 12px;
+    max-width: calc(100vw - 24px);
+    padding: 28px 14px 10px;
+    gap: 10px;
+  }
+}
+
+/* No chrome over a dialog, whichever opened it. */
+body:has([aria-modal='true']) .hud,
+body:has([aria-modal='true']) .label-layer {
+  visibility: hidden;
+}
+
+/* The light of a long travel (above the scene and labels, under the HUD so the year stays readable). */
+.travel-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 14;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse 60% 50% at 50% 42%, color-mix(in srgb, var(--color-quartz), white 60%) 0%, var(--color-quartz) 70%);
+}
+
+.travel-veil--navy {
+  background: var(--color-bg);
 }
