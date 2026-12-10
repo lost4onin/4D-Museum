@@ -239,3 +239,10 @@
     animation: none;
   }
 }
+
+/* The guard's intro and verdict fit their content; only the chat keeps a fixed height. */
+.guard-dialog:has(.guard__intro) {
+  height: auto;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
