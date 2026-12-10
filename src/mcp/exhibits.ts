@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { EXHIBITS } from '@/content/exhibits';
-import type { Exhibit } from '@/content/types';
-import { KIND_LABEL, PERIODS } from '@/lib/layout/periods';
+import { orderedWorks, workDetail, workEntry } from '@/lib/seo/catalogue';
 
 const FIRST = 2006;
 const LAST = 2046;
@@ -24,51 +23,59 @@ export const getExhibitInput = z.object({
 export type ListExhibitsInput = z.infer<typeof listExhibitsInput>;
 export type GetExhibitInput = z.infer<typeof getExhibitInput>;
 
-type ToolText = { content: { type: 'text'; text: string }[]; isError?: boolean };
-
-const text = (value: unknown, isError = false): ToolText => ({
-  content: [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value, null, 2) }],
-  ...(isError ? { isError } : {}),
+const entrySchema = z.object({
+  id: z.string(),
+  year: z.number(),
+  yearLabel: z.string(),
+  title: z.string(),
+  domain: z.string(),
+  kind: z.string(),
+  period: z.string(),
+  future: z.boolean(),
+  tagline: z.string().nullable(),
+  summary: z.string(),
+  url: z.string(),
 });
 
-const periodOf = (year: number) => PERIODS.find((p) => year >= p.from && year <= p.to)?.name ?? '';
+/** What `list_exhibits` returns as structured content. */
+export const listExhibitsOutput = z.object({ count: z.number(), exhibits: z.array(entrySchema) });
 
-/** The museum's catalogue entry for one exhibit, as the AI reads it. */
-function entry(e: Exhibit) {
-  return {
-    id: e.id,
-    year: e.year,
-    title: e.title,
-    kind: KIND_LABEL[e.kind],
-    period: periodOf(e.year),
-    future: e.future,
-    summary: e.summary,
-    url: `/visite/${e.id}`,
-  };
-}
+/** What `get_exhibit` returns as structured content. */
+export const getExhibitOutput = entrySchema.extend({
+  where: z.string().nullable(),
+  who: z.string().nullable(),
+  story: z.string(),
+  whyItMatters: z.string().nullable(),
+  sources: z.array(z.string()),
+  note: z.string().nullable(),
+  provisional: z.boolean(),
+});
 
-/** `list_exhibits`: every exhibit in time order, optionally within a year range or only the imagined ones. */
+type ToolText = {
+  content: { type: 'text'; text: string }[];
+  structuredContent?: Record<string, unknown>;
+  isError?: boolean;
+};
+
+const failure = (message: string): ToolText => ({ content: [{ type: 'text', text: message }], isError: true });
+
+const success = (value: Record<string, unknown>): ToolText => ({
+  content: [{ type: 'text', text: JSON.stringify(value, null, 2) }],
+  structuredContent: value,
+});
+
+/** `list_exhibits`: every exhibit in time order (the coda last), optionally within a year range or only the imagined ones. */
 export function listExhibits({ fromYear = FIRST, toYear = LAST, futureOnly = false }: ListExhibitsInput): ToolText {
-  if (fromYear > toYear) return text('fromYear doit précéder toYear / fromYear must not be after toYear.', true);
-  const found = [...EXHIBITS]
-    .sort((a, b) => a.year - b.year)
+  if (fromYear > toYear) return failure('fromYear doit précéder toYear / fromYear must not be after toYear.');
+  const found = orderedWorks()
     .filter((e) => e.year >= fromYear && e.year <= toYear && (!futureOnly || e.future))
-    .map(entry);
-  return text({ count: found.length, exhibits: found });
+    .map(workEntry);
+  return success({ count: found.length, exhibits: found });
 }
 
 /** `get_exhibit`: the full cartel of one exhibit. */
 export function getExhibit({ id }: GetExhibitInput): ToolText {
   const e = EXHIBITS.find((x) => x.id === id);
-  if (!e) return text(`Œuvre inconnue « ${id} ». Utilisez list_exhibits pour les identifiants / unknown id, call list_exhibits.`, true);
-  return text({
-    ...entry(e),
-    where: e.where || null,
-    who: e.who || null,
-    story: e.story || e.summary,
-    whyItMatters: e.whyItMatters || null,
-    sources: e.sources ?? [],
-    provisional: !e.story,
-    note: e.future ? 'Souvenir du futur : œuvre imaginée, pas un fait / imagined, not a fact.' : undefined,
-  });
+  if (!e) return failure(`Œuvre inconnue « ${id} ». Utilisez list_exhibits pour les identifiants / unknown id, call list_exhibits.`);
+  return success({ ...workDetail(e), provisional: !e.story });
 }

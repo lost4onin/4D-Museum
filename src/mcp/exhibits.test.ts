@@ -8,8 +8,10 @@ describe('list_exhibits', () => {
   it('lists the whole collection in time order by default', () => {
     const { count, exhibits } = json(listExhibits({}));
     expect(count).toBe(EXHIBITS.length);
-    const years = exhibits.map((e: { year: number }) => e.year);
+    const years = exhibits.slice(0, -1).map((e: { year: number }) => e.year);
     expect(years).toEqual([...years].sort((a, b) => a - b));
+    expect(exhibits.at(-1)).toMatchObject({ yearLabel: '2026 → 2046' });
+    expect(exhibits[0]).toHaveProperty('domain');
     expect(exhibits[0]).toMatchObject({ id: '2007-smartphone', kind: 'Modèle 3D', period: 'LES DÉBUTS' });
     expect(exhibits[0].url).toBe('/visite/2007-smartphone');
   });
@@ -46,8 +48,8 @@ describe('get_exhibit', () => {
     expect(e.provisional).toBe(false);
     expect(e.story).not.toBe(e.summary);
     expect(e.where).toBeTruthy();
-    expect(e.note).toMatch(/imagined/);
-    expect(json(getExhibit({ id: '2015-odd-climat' })).note).toBeUndefined();
+    expect(e.note).toMatch(/imagin/i);
+    expect(json(getExhibit({ id: '2015-odd-climat' })).note).toBeNull();
   });
 
   it('answers an unknown id with an error that points to list_exhibits', () => {

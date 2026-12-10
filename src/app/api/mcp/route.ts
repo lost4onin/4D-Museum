@@ -1,5 +1,6 @@
 import { createMcpHandler } from 'mcp-handler';
-import { registerMuseumTools } from '@/mcp/server';
+import { MCP_INSTRUCTIONS, registerMuseum } from '@/mcp/server';
+import { MCP_VERSION } from '@/lib/site';
 import { jsonError, tooMany } from '@/server/http';
 import { clientKey, createLimiter, crossOriginRejected, installLLMGate, readCapped } from '@/server/security';
 
@@ -16,8 +17,9 @@ const MAX_BYTES = 64 * 1024;
 installLLMGate();
 const limiter = createLimiter({ name: 'mcp', limit: 60, windowMs: 60_000 });
 
-const handler = createMcpHandler(registerMuseumTools, {
-  serverInfo: { name: 'musee-2046', version: '0.1.0' },
+const handler = createMcpHandler(registerMuseum, {
+  serverInfo: { name: 'musee-2046', version: MCP_VERSION },
+  instructions: MCP_INSTRUCTIONS,
 });
 
 async function guarded(request: Request): Promise<Response> {
