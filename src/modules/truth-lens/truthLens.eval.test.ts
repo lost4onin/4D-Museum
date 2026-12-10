@@ -59,7 +59,8 @@ describe.runIf(LIVE)('truth lens, live accuracy', () => {
       }
       (out.sets as Record<string, unknown>)[name] = { summary: scoreRun(rows), rows };
       expect(rows).toHaveLength(SETS[name].length);
+      // Written after each set, so a long run that is cut short still leaves what it measured.
+      if (process.env.EVAL_OUT) writeFileSync(process.env.EVAL_OUT, JSON.stringify(out, null, 2));
     }
-    if (process.env.EVAL_OUT) writeFileSync(process.env.EVAL_OUT, JSON.stringify(out, null, 2));
   }, 3_600_000);
 });
