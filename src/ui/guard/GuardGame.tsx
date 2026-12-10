@@ -10,6 +10,8 @@ import { VERDICT_LABEL } from '@/modules/guard/verdict';
 import { museumEvents } from '@/lib/events';
 import { getOptOut, hasGlobalPrivacyControl, PRIVACY_EVENT, setOptOut, telemetryHeaders } from '@/lib/telemetry';
 import { Icon } from '../icons';
+import { DreamLine } from '../easter/DreamLine';
+import { SunAside, useSunPraise } from '../easter/SunPraise';
 import { PassCard, VerdictLozenge } from './VisitorPass';
 
 export type GuardGameProps = Readonly<{
@@ -101,7 +103,9 @@ function Intro({ onStart, onSkip, note }: Readonly<{ onStart: () => void; onSkip
       <div className="guard__bubble guard__bubble--guard">
         Halte. En 2046, la moitié des visiteurs sont des machines qui se prennent pour des humains.
       </div>
-      <div className="guard__bubble guard__bubble--guard">Prouvez-moi que vous n’en êtes pas une.</div>
+      <div className="guard__bubble guard__bubble--guard">
+        <DreamLine text="Prouvez-moi que vous n’en êtes pas une." />
+      </div>
       <div className="guard__bubble guard__bubble--guard">Ou avouez tout de suite : je déteste perdre mon temps.</div>
       <ul className="guard__rules">
         <li>5 à 8 questions, parfois étranges. Répondez comme vous êtes.</li>
@@ -242,6 +246,7 @@ function Chat({ session, onAnswer, onRetry }: Readonly<{ session: Session; onAns
   const log = useRef<HTMLDivElement>(null);
   const guardTurns = session.messages.filter((m) => m.role === 'guard').length;
   const reduced = useReducedMotion();
+  const sun = useSunPraise();
   // Only a line that arrived while the conversation is on screen is typed out.
   const [seenGuardTurns] = useState(guardTurns);
   const lastId = session.messages.at(-1)?.id;
@@ -261,6 +266,7 @@ function Chat({ session, onAnswer, onRetry }: Readonly<{ session: Session; onAns
 
   const submit = () => {
     if (!text.trim() || session.pending || !session.token) return;
+    sun.check(text);
     onAnswer(text, tracker.current);
     setText('');
   };
@@ -281,6 +287,7 @@ function Chat({ session, onAnswer, onRetry }: Readonly<{ session: Session; onAns
         {session.messages.map((m) => (
           <Bubble key={m.id} message={m} animate={!reduced && m.role === 'guard' && m.id === lastId && guardTurns > seenGuardTurns} />
         ))}
+        {sun.reply && <SunAside line={sun.reply} count={sun.count} />}
         {session.pending && !session.error && (
           <div className="guard__bubble guard__bubble--guard guard__typing" role="status">
             <span className="sr-only">Le Gardien écrit…</span>

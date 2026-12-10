@@ -1,0 +1,137 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { EXHIBITS } from '@/content/exhibits';
+import { layoutExhibits } from '@/lib/layout/exhibits';
+import { EGG } from '@/lib/easter';
+import {
+  APPRECIATION_KEY,
+  appreciate,
+  appreciationLabel,
+  parseAppreciations,
+  soapstoneView,
+  soapstoneWorld,
+  SOAPSTONES,
+  type Appreciations,
+  type SoapstoneSpot,
+  type SoapstoneWorld,
+} from '@/lib/easter/soapstone';
+import { emit } from '@/lib/events';
+import { useActiveDialog } from '../flow/dialogs';
+import { viewportStore } from '../stores';
+import { cameraStore, travelStore } from '../travel/travelStore';
+
+interface Placed extends SoapstoneSpot {
+  world: SoapstoneWorld;
+}
+
+const placedSpots = (): Placed[] => {
+  const left = layoutExhibits(EXHIBITS).filter((p) => p.side === -1);
+  return SOAPSTONES.flatMap((s) => {
+    const col = left[s.leftIndex];
+    return col ? [{ ...s, world: soapstoneWorld(col.d, -1) }] : [];
+  });
+};
+
+function readCounts(): Appreciations {
+  if (typeof window === 'undefined') return { counts: {} };
+  try {
+    return parseAppreciations(window.localStorage.getItem(APPRECIATION_KEY));
+  } catch {
+    return { counts: {} };
+  }
+}
+
+function Soapstone({ spot, counts, onRate }: Readonly<{ spot: Placed; counts: Appreciations; onRate: (id: string) => void }>) {
+  const root = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const reveal = useCallback(() => {
+    setOpen(true);
+    emit({ type: 'easter.found', id: EGG.soapstone });
+  }, []);
+
+  // Follows the camera by writing the style directly: no React render per frame.
+  useEffect(() => {
+    const place = () => {
+      const el = root.current;
+      const cam = cameraStore.get();
+      if (!el) return;
+      const v = cam ? soapstoneView(spot.world, cam.d, viewportStore.get().f, window.innerWidth, window.innerHeight) : null;
+      el.style.visibility = v ? 'visible' : 'hidden';
+      if (!v) return;
+      el.style.transform = `translate(${v.x.toFixed(1)}px, ${v.y.toFixed(1)}px)`;
+      el.style.opacity = String(v.opacity);
+    };
+    place();
+    const offs = [cameraStore.subscribe(place), viewportStore.subscribe(place)];
+    window.addEventListener('resize', place);
+    return () => {
+      offs.forEach((off) => off());
+      window.removeEventListener('resize', place);
+    };
+  }, [spot]);
+
+  const n = counts.counts[spot.id] ?? 0;
+  return (
+    <div ref={root} className="soapstone" style={{ visibility: 'hidden' }} onMouseLeave={() => setOpen(false)} onBlur={(e) => {
+      if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+    }}>
+      <div className="soapstone__anchor">
+        <button
+          type="button"
+          className="soapstone__glyph"
+          aria-label="Message laissé sur la route"
+          aria-expanded={open}
+          onMouseEnter={reveal}
+          onFocus={reveal}
+          onClick={() => (open ? setOpen(false) : reveal())}
+        >
+          <span aria-hidden="true">✦</span>
+        </button>
+        {open && (
+          <div className="soapstone__card" role="group" aria-label="Message">
+            <p className="soapstone__text">{spot.text}</p>
+            <div className="soapstone__row">
+              <button type="button" className="soapstone__rate" onClick={() => onRate(spot.id)}>
+                Appréciation
+              </button>
+              <span className="soapstone__count" aria-live="polite">
+                {appreciationLabel(n)}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const subscribeNone = () => () => {};
+
+/** Orange-soapstone messages by two columns on the left of the road. They appear when the camera comes close. */
+export function Soapstones() {
+  const active = useActiveDialog();
+  const traveling = useSyncExternalStore(travelStore.subscribe, () => travelStore.get() !== null, () => false);
+  const client = useSyncExternalStore(subscribeNone, () => true, () => false);
+  const [spots] = useState(placedSpots);
+  const [counts, setCounts] = useState<Appreciations>(readCounts);
+  const rate = useCallback((id: string) => {
+    setCounts((c) => {
+      const next = appreciate(c, id);
+      try {
+        window.localStorage.setItem(APPRECIATION_KEY, JSON.stringify(next));
+      } catch {
+        // Private mode: the count lives for this visit only.
+      }
+      return next;
+    });
+  }, []);
+  if (!client || active !== null || traveling) return null;
+  return (
+    <div className="soapstones">
+      {spots.map((s) => (
+        <Soapstone key={s.id} spot={s} counts={counts} onRate={rate} />
+      ))}
+    </div>
+  );
+}

@@ -1,0 +1,95 @@
+/* Easter eggs: homage only, never blocking. */
+
+/* « VOUS ÊTES DÉMASQUÉ » */
+.unmasked {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: linear-gradient(to bottom, transparent 30%, rgba(0, 0, 0, 0.88) 38%, rgba(0, 0, 0, 0.88) 62%, transparent 70%);
+  opacity: 0;
+}
+.unmasked--in { animation: unmasked-in var(--unmasked-in, 1500ms) ease-out forwards; }
+.unmasked--hold { opacity: 1; }
+.unmasked--out { opacity: 1; animation: unmasked-out var(--unmasked-out, 800ms) ease-in forwards; }
+.unmasked__text {
+  font-size: clamp(30px, 6.2vw, 92px);
+  font-weight: 500;
+  letter-spacing: 0.32em;
+  padding-left: 0.32em;
+  color: #a31219;
+  text-shadow: 0 0 24px rgba(120, 0, 8, 0.55);
+  text-align: center;
+  transform: scale(1.06);
+  animation: unmasked-zoom 5s linear forwards;
+}
+.unmasked--reduced .unmasked__text { animation: none; transform: none; }
+.unmasked--reduced.unmasked--in { animation: unmasked-in var(--unmasked-in, 200ms) linear forwards; }
+@keyframes unmasked-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes unmasked-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes unmasked-zoom { from { transform: scale(1); } to { transform: scale(1.08); } }
+
+/* Orange soapstone messages */
+.soapstones { position: fixed; inset: 0; z-index: 12; pointer-events: none; }
+.soapstone { position: absolute; left: 0; top: 0; will-change: transform; }
+.soapstone__anchor { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
+.soapstone__glyph {
+  pointer-events: auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 150, 50, 0.7);
+  background: rgba(30, 14, 4, 0.55);
+  color: #ff9a3c;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(255, 140, 40, 0.55);
+  animation: soapstone-pulse 3.2s ease-in-out infinite;
+}
+.soapstone__glyph:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 3px; }
+.soapstone__card {
+  pointer-events: auto;
+  position: absolute;
+  left: 50%;
+  bottom: 44px;
+  transform: translateX(-50%);
+  min-width: 220px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--surface-glass-strong);
+  border: 1px solid rgba(255, 150, 50, 0.55);
+  color: #ffb067;
+  box-shadow: 0 0 22px rgba(255, 140, 40, 0.25);
+  text-align: center;
+}
+.soapstone__text { margin: 0 0 10px; font-family: var(--font-body); font-size: 17px; font-weight: 600; letter-spacing: 0.02em; }
+.soapstone__row { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.soapstone__rate {
+  font: 600 13px/1 var(--font-body);
+  color: #ffb067;
+  background: transparent;
+  border: 1px solid rgba(255, 150, 50, 0.7);
+  border-radius: 999px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.soapstone__rate:hover { background: rgba(255, 150, 50, 0.15); }
+.soapstone__rate:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.soapstone__count { font: 400 12px/1.2 var(--font-body); color: var(--text-muted); }
+@keyframes soapstone-pulse { 0%, 100% { box-shadow: 0 0 10px rgba(255, 140, 40, 0.4); } 50% { box-shadow: 0 0 20px rgba(255, 140, 40, 0.8); } }
+
+/* « Louange au soleil » */
+.sun-aside__glyph { display: inline-flex; vertical-align: middle; margin-right: 8px; color: var(--accent); animation: sun-glow 2.4s ease-out 1; }
+@keyframes sun-glow { 0% { filter: drop-shadow(0 0 0 rgba(255, 197, 110, 0)); } 30% { filter: drop-shadow(0 0 10px rgba(255, 197, 110, 1)); } 100% { filter: drop-shadow(0 0 2px rgba(255, 197, 110, 0.4)); } }
+
+/* 3 am */
+.dream-line__word { display: inline-block; animation: dream-wobble 2.1s ease-in-out infinite; }
+@keyframes dream-wobble { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-3px) rotate(2.5deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .unmasked__text, .soapstone__glyph, .sun-aside__glyph, .dream-line__word { animation: none; }
+}

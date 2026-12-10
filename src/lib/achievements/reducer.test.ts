@@ -20,11 +20,11 @@ function run(events: AchievementEvent[], now = noon, from: AchievementState = EM
 }
 
 describe('definitions', () => {
-  it('has unique ids, short names, one platinum and three reserved eggs', () => {
+  it('has unique ids, short names, one platinum and four easter eggs', () => {
     expect(new Set(ACHIEVEMENT_IDS).size).toBe(ACHIEVEMENTS.length);
     for (const a of ACHIEVEMENTS) expect(a.name.split(/\s+/).length).toBeLessThanOrEqual(4);
     expect(ACHIEVEMENTS.filter((a) => a.tier === 'platinum')).toHaveLength(1);
-    expect(ACHIEVEMENTS.filter((a) => a.rule.kind === 'easter')).toHaveLength(3);
+    expect(ACHIEVEMENTS.filter((a) => a.rule.kind === 'easter')).toHaveLength(4);
     expect(ACHIEVEMENTS.filter((a) => a.tier === 'secret').every((a) => a.hidden)).toBe(true);
     expect(Object.keys(TIER_LABEL)).toHaveLength(5);
     expect(definitionOf('plan')?.tier).toBe('bronze');

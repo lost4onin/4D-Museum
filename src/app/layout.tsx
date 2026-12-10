@@ -4,6 +4,7 @@ import { Grenze_Gotisch, Inter } from 'next/font/google';
 import '../styles/tokens.css';
 import './globals.css';
 import { AchievementsRoot } from '@/ui/achievements/AchievementsRoot';
+import { EasterRoot } from '@/ui/easter/EasterRoot';
 import { Suspense } from 'react';
 import { TelemetryRoot } from '@/lib/telemetry/TelemetryRoot';
 import { SITE_NAME, SITE_URL } from '@/lib/site';
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       <body>
         {children}
         <AchievementsRoot />
+        <EasterRoot />
         <AiBriefing />
         <JsonLd data={websiteLd(SITE_URL)} />
         <Suspense fallback={null}>
