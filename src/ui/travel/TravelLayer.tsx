@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { EXHIBITS } from '@/content/exhibits';
 import { emit } from '@/lib/events';
 import { useStore } from '../stores';
@@ -74,9 +74,10 @@ export function TravelLayer({ onArrive }: Readonly<{ onArrive: (id: string) => v
   const tr = useStore(travelStore);
   const veil = useRef<HTMLDivElement>(null);
   const arrive = useRef(onArrive);
-  const [said, setSaid] = useState('');
   const key = tr ? tr.startedAt : null;
   const tint = tr?.plan.tint ?? 'quartz';
+  const work = tr ? EXHIBITS.find((e) => e.id === tr.id) : undefined;
+  const said = work ? `Voyage vers « ${work.title} », ${work.year}.` : '';
 
   useEffect(() => {
     arrive.current = onArrive;
@@ -84,9 +85,6 @@ export function TravelLayer({ onArrive }: Readonly<{ onArrive: (id: string) => v
 
   useEffect(() => {
     if (key === null) return;
-    const current = travelStore.get();
-    const work = EXHIBITS.find((e) => e.id === current?.id);
-    if (work) setSaid(`Voyage vers « ${work.title} », ${work.year}.`);
     let raf = 0;
     const tick = () => {
       if (step(veil.current, arrive.current)) raf = requestAnimationFrame(tick);
