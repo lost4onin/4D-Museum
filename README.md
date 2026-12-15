@@ -1,4 +1,4 @@
-# Musée 2046 · Nuit de l'Info 2026
+# Musée 2046 · Nuit de l'Info 2026 (v2 within development)
 
 Le musée des réussites de l'Humanité, de 2006 à 2046, en un seul site web. La page d'accueil bascule et devient le sol d'une esplanade de quartz à ciel ouvert. On y avance dans le temps, le long d'une allée cramoisie, entre des œuvres en 3D posées sur des colonnes. Au bout de l'allée, seule sous un projecteur, la dernière œuvre est **Prisme-26**, le détecteur de vérité conçu par l'équipe.
 
