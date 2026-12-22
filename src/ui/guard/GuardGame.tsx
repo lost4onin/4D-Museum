@@ -33,6 +33,16 @@ export type GuardGameProps = Readonly<{
   introNote?: string;
 }>;
 
+/** A refusal that a retry cannot fix (the server says `restart`): the game has to begin again. */
+class GuardError extends Error {
+  constructor(
+    message: string,
+    readonly restart: boolean,
+  ) {
+    super(message);
+  }
+}
+
 /** POST /api/guard; any failure becomes a short, in-character error. */
 async function askGuard(session: Session, signal: AbortSignal): Promise<GuardResponse> {
   const res = await fetch('/api/guard', {
@@ -42,8 +52,8 @@ async function askGuard(session: Session, signal: AbortSignal): Promise<GuardRes
     signal,
   });
   if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? 'Le Gardien n’a pas entendu.');
+    const body = (await res.json().catch(() => ({}))) as { error?: string; restart?: boolean };
+    throw new GuardError(body.error ?? 'Le Gardien n’a pas entendu.', body.restart === true);
   }
   return (await res.json()) as GuardResponse;
 }
@@ -240,7 +250,12 @@ export function KeepNotice() {
   );
 }
 
-function Chat({ session, onAnswer, onRetry }: Readonly<{ session: Session; onAnswer: (text: string, t: KeyTracker) => void; onRetry: () => void }>) {
+function Chat({
+  session,
+  onAnswer,
+  onRetry,
+  onRestart,
+}: Readonly<{ session: Session; onAnswer: (text: string, t: KeyTracker) => void; onRetry: () => void; onRestart: () => void }>) {
   const [text, setText] = useState('');
   const tracker = useRef<KeyTracker>(startTracking(0));
   const input = useRef<HTMLTextAreaElement>(null);
@@ -302,9 +317,15 @@ function Chat({ session, onAnswer, onRetry }: Readonly<{ session: Session; onAns
         {session.error && (
           <div className="guard__error" role="alert">
             {session.error}
-            <button type="button" className="btn-secondary guard__retry" onClick={onRetry}>
-              Réessayer
-            </button>
+            {session.restartNeeded ? (
+              <button type="button" className="btn-secondary guard__retry" onClick={onRestart}>
+                Recommencer
+              </button>
+            ) : (
+              <button type="button" className="btn-secondary guard__retry" onClick={onRetry}>
+                Réessayer
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -436,7 +457,7 @@ export function GuardGame({ titleId, onQuit, onSkip, quitLabel = 'Quitter', onPa
         if (response.verdict) museumEvents.emit({ type: 'guard.verdict', kind: response.verdict.kind, confidence: response.verdict.confidence });
       })
       .catch((err: Error) => {
-        if (!ctrl.signal.aborted) dispatch({ type: 'failed', message: err.message || 'Le Gardien n’a pas entendu.' });
+        if (!ctrl.signal.aborted) dispatch({ type: 'failed', message: err.message || 'Le Gardien n’a pas entendu.', restart: err instanceof GuardError && err.restart });
       });
     return () => ctrl.abort();
   }, [session.pending]);
@@ -452,6 +473,12 @@ export function GuardGame({ titleId, onQuit, onSkip, quitLabel = 'Quitter', onPa
     museumEvents.emit({ type: 'guard.started' });
   }, []);
 
+  /** « Recommencer » after an error a retry cannot fix: back to the intro state, then a fresh game. */
+  const restart = useCallback(() => {
+    dispatch({ type: 'restart' });
+    start();
+  }, [start]);
+
   const onAnswer = useCallback((text: string, t: KeyTracker) => {
     dispatch({ type: 'answer', text, signals: finishTracking(t, text, Date.now()) });
   }, []);
@@ -460,7 +487,7 @@ export function GuardGame({ titleId, onQuit, onSkip, quitLabel = 'Quitter', onPa
     <div className="guard">
       <GuardHeader titleId={titleId} session={session} onQuit={onQuit} quitLabel={quitLabel} />
       {session.phase === 'intro' && <Intro onStart={start} onSkip={onSkip} note={introNote} />}
-      {session.phase === 'chat' && <Chat session={session} onAnswer={onAnswer} onRetry={() => dispatch({ type: 'retry' })} />}
+      {session.phase === 'chat' && <Chat session={session} onAnswer={onAnswer} onRetry={() => dispatch({ type: 'retry' })} onRestart={restart} />}
       {session.phase === 'verdict' && verdict && pass && (
         <VerdictView verdict={verdict} pass={pass} onEnter={onEnter} onReplay={start} />
       )}

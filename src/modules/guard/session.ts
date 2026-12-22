@@ -16,6 +16,8 @@ export interface Session {
   messages: Message[];
   pending: boolean;
   error: string | null;
+  /** The error cannot be retried (expired or refused token, transcript mismatch): only a new game helps. */
+  restartNeeded: boolean;
   mode: GuardMode;
   fallbackAnnounced: boolean;
   verdict: Verdict | null;
@@ -27,7 +29,7 @@ export type SessionEvent =
   | { type: 'start' }
   | { type: 'answer'; text: string; signals: BehaviourSignals }
   | { type: 'reply'; response: GuardResponse }
-  | { type: 'failed'; message: string }
+  | { type: 'failed'; message: string; restart?: boolean }
   | { type: 'retry' }
   | { type: 'restart' };
 
@@ -36,6 +38,7 @@ export const initialSession: Session = {
   messages: [],
   pending: false,
   error: null,
+  restartNeeded: false,
   mode: 'llm',
   fallbackAnnounced: false,
   verdict: null,
@@ -58,10 +61,10 @@ export function sessionReducer(s: Session, e: SessionEvent): Session {
       const text = e.text.trim();
       if (!text) return s;
       const msg: Message = { id: s.messages.length, role: 'visitor', text, signals: e.signals };
-      return { ...s, messages: [...s.messages, msg], pending: true, error: null };
+      return { ...s, messages: [...s.messages, msg], pending: true, error: null, restartNeeded: false };
     }
     case 'retry':
-      return s.phase === 'chat' && s.error ? { ...s, pending: true, error: null } : s;
+      return s.phase === 'chat' && s.error && !s.restartNeeded ? { ...s, pending: true, error: null } : s;
     case 'reply': {
       if (!s.pending) return s;
       const r = e.response;
@@ -82,7 +85,7 @@ export function sessionReducer(s: Session, e: SessionEvent): Session {
       };
     }
     case 'failed':
-      return { ...s, pending: false, error: e.message };
+      return { ...s, pending: false, error: e.message, restartNeeded: e.restart === true };
   }
 }
 

@@ -51,7 +51,8 @@ export async function POST(request: Request) {
   const guarded = await guardRequest(request, { maxBytes: MAX_BYTES });
   if (!guarded.ok) return guarded.response;
 
-  if (StartRequestSchema.safeParse(guarded.body).success) return json(startGame());
+  // Without a key the very first reply already says so: no AI is announced that is not there.
+  if (StartRequestSchema.safeParse(guarded.body).success) return json({ ...startGame(), ...(process.env.GROQ_API_KEY ? {} : { mode: 'fallback' as const }) });
 
   const parsed = AnswerRequestSchema.safeParse(guarded.body);
   if (!parsed.success) return jsonError('invalid');
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
   const peek = peekToken(parsed.data.token);
   if (peek) {
     const tries = await perQuestion.check(`${peek.gameId}:${peek.n}`);
-    if (!tries.ok) return jsonError('invalid', 'Vous avez déjà répondu à cette question. Recommencez l’interrogatoire.');
+    if (!tries.ok) return jsonError('invalid', 'Vous avez déjà répondu à cette question. Recommencez l’interrogatoire.', {}, { restart: true });
   }
 
   const started = Date.now();
@@ -82,7 +83,7 @@ export async function POST(request: Request) {
       return jsonError('internal');
     }
   }
-  if (!outcome.ok) return jsonError('invalid', outcome.message);
+  if (!outcome.ok) return jsonError('invalid', outcome.message, {}, outcome.reason === 'empty' ? {} : { restart: true });
 
   record(readPrivacy(request), outcome.record, model, Date.now() - started);
   return json(outcome.response);

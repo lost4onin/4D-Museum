@@ -170,6 +170,18 @@ describe('GuardGame', () => {
     expect(new Set(answerCalls().map(([, init]) => init.body)).size).toBe(1);
   });
 
+  it('offers « Recommencer » instead of « Réessayer » when the server says the game cannot go on', async () => {
+    queue.push(next(new Response(JSON.stringify({ error: 'Votre question a pris la poussière. Recommencez l’interrogatoire.', restart: true }), { status: 400 })));
+    const { user } = renderGame({ autoStart: true });
+    await answer(user, 'café');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Recommencez l’interrogatoire');
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Recommencer' }));
+    expect(await screen.findByText(OPENING)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.filter(([, init]) => JSON.parse((init as RequestInit).body as string).start)).toHaveLength(2);
+  });
+
   it('ends on an argued verdict that becomes the pass', async () => {
     queue.push(next(ok(reply(5, { done: true, reply: verdict.closing, verdict, tactic: undefined, token: undefined }))));
     const { onPass, onEnter, user } = renderGame({ autoStart: true });

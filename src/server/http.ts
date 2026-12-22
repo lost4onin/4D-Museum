@@ -33,8 +33,9 @@ const STATUS: Record<ErrorCode, number> = {
 
 export const NO_STORE = { 'Cache-Control': 'no-store' } as const;
 
-export function jsonError(code: ErrorCode, message: string = MESSAGES[code], headers: Record<string, string> = {}): Response {
-  return Response.json({ error: message, code }, { status: STATUS[code], headers: { ...NO_STORE, ...headers } });
+/** `extra` adds fields next to `error` and `code` (the guard sets `restart: true` when the game cannot go on). */
+export function jsonError(code: ErrorCode, message: string = MESSAGES[code], headers: Record<string, string> = {}, extra: Record<string, unknown> = {}): Response {
+  return Response.json({ error: message, code, ...extra }, { status: STATUS[code], headers: { ...NO_STORE, ...headers } });
 }
 
 export function tooMany(retryAfterS: number, message: string = MESSAGES['rate-limited']): Response {

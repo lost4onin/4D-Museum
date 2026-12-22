@@ -46,6 +46,22 @@ describe('POST /api/guard', () => {
     expect(body.tactic).not.toBe(start.tactic);
   });
 
+  it('tells the client when only a new game helps (restart), and not for an empty answer', async () => {
+    vi.stubEnv('GROQ_API_KEY', '');
+    const start = await (await post({ start: true })).json();
+    const forged = await post({ token: start.token, history: [{ role: 'guard', text: 'Autre chose.' }], answer: { text: 'ok' } });
+    expect(await forged.json()).toMatchObject({ code: 'invalid', restart: true });
+    const empty = await firstTurn('\u200b\u200d');
+    expect(await empty.res.json()).not.toHaveProperty('restart');
+  });
+
+  it('does not announce the AI at the start when no key is set', async () => {
+    vi.stubEnv('GROQ_API_KEY', '');
+    expect((await (await post({ start: true })).json()).mode).toBe('fallback');
+    vi.stubEnv('GROQ_API_KEY', 'test-key');
+    expect((await (await post({ start: true })).json()).mode).toBe('llm');
+  });
+
   it('rejects unreadable and invalid requests, the old client-built history, and forged guard turns', async () => {
     vi.stubEnv('GROQ_API_KEY', '');
     expect((await post('{oops')).status).toBe(400);

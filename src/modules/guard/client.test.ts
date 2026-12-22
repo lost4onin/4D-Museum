@@ -118,6 +118,15 @@ describe('session', () => {
     expect(sessionReducer(started, { type: 'retry' })).toBe(started);
   });
 
+  it('refuses to retry an error that only a new game can fix', () => {
+    let s: Session = sessionReducer(started, { type: 'answer', text: 'café', signals });
+    s = sessionReducer(s, { type: 'failed', message: 'Recommencez l’interrogatoire.', restart: true });
+    expect(s).toMatchObject({ error: 'Recommencez l’interrogatoire.', restartNeeded: true });
+    expect(sessionReducer(s, { type: 'retry' })).toBe(s);
+    expect(sessionReducer(s, { type: 'restart' })).toBe(initialSession);
+    expect(sessionReducer(sessionReducer(s, { type: 'restart' }), { type: 'start' })).toMatchObject({ phase: 'chat', pending: true, error: null, restartNeeded: false });
+  });
+
   it('restarts from the intro', () => {
     expect(sessionReducer(started, { type: 'restart' })).toBe(initialSession);
   });
