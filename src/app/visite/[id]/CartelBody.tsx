@@ -6,6 +6,7 @@ import { DiamondDivider } from '@/ui/icons';
 import { PageShell } from '@/ui/chrome/PageShell';
 import { JsonLd } from '@/lib/seo/JsonLdScript';
 import { breadcrumbLd } from '@/lib/seo/jsonld';
+import { WorkJsonLd } from '@/lib/seo/WorkJsonLd';
 import { fr } from '@/lib/fr';
 import { splitStory } from '@/lib/story';
 import Link from 'next/link';
@@ -24,6 +25,7 @@ export async function CartelBody({ params }: CartelParams) {
   return (
     <PageShell mainClassName="visite__main visite__main--cartel">
       <JsonLd data={breadcrumbLd(exhibit)} />
+      <WorkJsonLd exhibit={exhibit} />
         <Link href="/visite" className="visite__back">
           ← Toutes les œuvres
         </Link>
