@@ -67,6 +67,15 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     rule: { kind: 'event', on: ['detector.analysed'] },
   },
   {
+    id: 'livre-dor',
+    name: 'Une page d’histoire',
+    description: 'Vous avez signé le livre d’or. Votre nom est désormais en bonne compagnie, entre un astronome et un robot poli.',
+    hint: 'Laissez un mot dans le livre d’or, à la fin de la visite.',
+    tier: 'bronze',
+    hidden: false,
+    rule: { kind: 'event', on: ['guestbook.signed'] },
+  },
+  {
     id: 'tour-complet',
     name: 'Tour sur soi-même',
     description: 'Une œuvre a fait un tour complet entre vos doigts. Elle n’a pas protesté, elle a l’habitude.',

@@ -12,6 +12,7 @@ export const MESSAGE_MIN = 3;
 export type GuestbookVerdict = 'human' | 'machine' | 'unknown' | 'none';
 export type GuestbookOrigin = 'human' | 'mcp';
 export type GuestbookStatus = 'pending' | 'approved' | 'rejected';
+export const GUESTBOOK_STATUSES: readonly GuestbookStatus[] = ['pending', 'approved', 'rejected'];
 
 export const GUESTBOOK_VERDICTS: readonly GuestbookVerdict[] = ['human', 'machine', 'unknown', 'none'];
 

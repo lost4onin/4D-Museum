@@ -2,7 +2,7 @@ import { createStore } from '@/lib/store';
 import { useSyncExternalStore } from 'react';
 
 /** Every modal of the museum. Only one is open at a time: the others wait their turn. */
-export type DialogId = 'guard' | 'help' | 'map' | 'cartel' | 'achievements' | 'ending';
+export type DialogId = 'guard' | 'help' | 'map' | 'cartel' | 'achievements' | 'ending' | 'guestbook';
 
 export interface DialogState {
   active: DialogId | null;

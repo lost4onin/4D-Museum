@@ -26,7 +26,8 @@ export type MuseumEvent =
   | { type: 'easter.found'; id: string }
   | { type: 'help.opened' }
   | { type: 'visite.opened'; id?: string }
-  | { type: 'mcp.page.viewed' };
+  | { type: 'mcp.page.viewed' }
+  | { type: 'guestbook.signed' };
 
 export type MuseumEventType = MuseumEvent['type'];
 

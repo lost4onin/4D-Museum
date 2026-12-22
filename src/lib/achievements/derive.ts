@@ -1,7 +1,7 @@
 import type { AchievementEvent } from './types';
 
 /** Pages of the site. Any other path is a room that does not exist. */
-const KNOWN_ROOTS = ['/visite', '/gardien', '/detecteur', '/mcp', '/confidentialite', '/admin', '/api'];
+const KNOWN_ROOTS = ['/visite', '/gardien', '/detecteur', '/mcp', '/livre-dor', '/confidentialite', '/admin', '/api'];
 
 /** A year read from the start of an exhibit id (« 2030-ville-eponge » → 2030). */
 export function yearOfId(id: string): number | undefined {
