@@ -126,7 +126,7 @@ describe('Lights', () => {
     expect(hemi?.intensity).toBeCloseTo(LIGHT_BASE.hemi);
     expect(dir?.intensity).toBeCloseTo(LIGHT_BASE.dir);
     expect(dir?.position.z).toBeLessThan(0);
-    expect(dir?.color.getHexString()).toBe('ffe6c4');
+    expect(dir?.color.getHexString()).toBe('ffddb0');
     expect(lookLights.fill?.intensity).toBeCloseTo(LIGHT_BASE.fill);
     await s.unmount();
     expect(lightsStore.get()).toEqual({ hemi: null, dir: null });

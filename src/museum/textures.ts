@@ -33,7 +33,7 @@ export function quartzTexture(): THREE.CanvasTexture {
       const x = i * TILE_PX;
       const y = j * TILE_PX;
       const inset = TILE_PX * 0.07;
-      g.fillStyle = '#F4F2EE';
+      g.fillStyle = '#EFEBE3';
       g.fillRect(x + 3, y + 3, TILE_PX - 6, TILE_PX - 6);
       g.fillStyle = '#FBFAF7';
       g.fillRect(x + inset, y + inset, TILE_PX - 2 * inset, TILE_PX - 2 * inset);
@@ -50,8 +50,8 @@ export function quartzTexture(): THREE.CanvasTexture {
       g.lineTo(x + TILE_PX - inset, y + TILE_PX - inset);
       g.lineTo(x + inset, y + TILE_PX - inset);
       g.stroke();
-      if (rnd() < 0.35) {
-        g.strokeStyle = 'rgba(154,152,148,.28)';
+      if (rnd() < 0.5) {
+        g.strokeStyle = 'rgba(120,116,108,.42)';
         g.lineWidth = 1.5;
         g.beginPath();
         const ax = x + TILE_PX * (0.15 + rnd() * 0.3);
@@ -64,7 +64,7 @@ export function quartzTexture(): THREE.CanvasTexture {
       }
     }
   }
-  g.strokeStyle = 'rgba(11,20,51,.16)';
+  g.strokeStyle = 'rgba(11,20,51,.27)';
   g.lineWidth = 3;
   for (let k = 0; k <= TILES; k++) {
     g.beginPath();

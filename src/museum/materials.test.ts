@@ -17,7 +17,7 @@ describe('marble', () => {
   it('is opaque white marble cut at the floor', () => {
     const m = marble();
     expect(m).toBeInstanceOf(THREE.MeshStandardMaterial);
-    expect(m.color.getHexString()).toBe('eeece7');
+    expect(m.color.getHexString()).toBe('e9e4d8');
     expect(m.transparent).toBe(false);
     expect(m.opacity).toBe(1);
     expect(m.clippingPlanes).toBe(FLOOR_CLIP);

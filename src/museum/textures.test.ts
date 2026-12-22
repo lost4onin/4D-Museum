@@ -66,9 +66,9 @@ describe('quartzTexture', () => {
 
   it('draws the navy seams between blocks at 9 % opacity', () => {
     quartzTexture();
-    const seams = callsNamed(sketches[0], 'stroke').filter((c) => c.includes('|rgba(11,20,51,.16)'));
+    const seams = callsNamed(sketches[0], 'stroke').filter((c) => c.includes('|rgba(11,20,51,.27)'));
     expect(seams).toHaveLength(5);
-    expect(callsNamed(sketches[0], 'moveTo')).toContain('moveTo #FBFAF7|rgba(11,20,51,.16) 768,0');
+    expect(callsNamed(sketches[0], 'moveTo')).toContain('moveTo #FBFAF7|rgba(11,20,51,.27) 768,0');
   });
 
   it('veins the same blocks on every visit', () => {

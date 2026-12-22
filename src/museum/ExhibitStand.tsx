@@ -205,7 +205,7 @@ export function ExhibitStand({ placed, index = 0 }: Readonly<{ placed: PlacedExh
     }
     columnSlots.set(exhibit.id, { x, y: k > 0.001 ? baseY : -1000, z });
     if (ring.current) driveRing(ring.current, k, emergeU(r), reduced);
-    setOpacity(contact.current, 0.62 * Math.max(0, (k - 0.9) / 0.1));
+    setOpacity(contact.current, 0.72 * Math.max(0, (k - 0.9) / 0.1));
 
     const bob = bobOffset(state.clock.elapsedTime + phase, reduced, period) * bobWeight(v);
     const lift = reduced ? SCENE.float.height : itemLift(v);
@@ -233,7 +233,7 @@ export function ExhibitStand({ placed, index = 0 }: Readonly<{ placed: PlacedExh
     <group position={[x, 0, z]}>
       <GroundRing ref={ring} />
       <mesh ref={contact} material={m.contact} position={[0, SCENE.floorY + 0.006, 0]} rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[1.7, 1.7]} />
+        <planeGeometry args={[2.3, 2.3]} />
       </mesh>
       <group ref={stand}>
         <mesh name="column-hit" material={m.hit} position={[0, H / 2, 0]} onPointerOver={onOver} onPointerOut={onOut} onClick={onClick}>

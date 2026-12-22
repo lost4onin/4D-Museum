@@ -28,7 +28,7 @@ export function Lights() {
   return (
     <>
       <hemisphereLight ref={hemiRef} args={['#DDEBFF', '#E9E4DA', LIGHT_BASE.hemi]} />
-      <directionalLight ref={dirRef} color="#FFE6C4" position={[-6, 9, -5]} intensity={LIGHT_BASE.dir} />
+      <directionalLight ref={dirRef} color="#FFDDB0" position={[-6, 9, -5]} intensity={LIGHT_BASE.dir} />
       <directionalLight ref={fillRef} color="#E4F0FF" position={[4, 5, 10]} intensity={LIGHT_BASE.fill} />
     </>
   );

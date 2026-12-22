@@ -14,7 +14,7 @@ export const ICE = '#9ED8EE';
 
 export const marble = (opacity = 1) =>
   new THREE.MeshStandardMaterial({
-    color: '#EEECE7',
+    color: '#E9E4D8',
     roughness: 0.38,
     metalness: 0,
     clippingPlanes: FLOOR_CLIP,

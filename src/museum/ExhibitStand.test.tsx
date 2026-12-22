@@ -64,7 +64,7 @@ describe('ItemMesh', () => {
     const parts = await item(<ItemMesh kind="sculpture" />);
     expect(parts.map(geometryType)).toEqual(['BoxGeometry', 'CylinderGeometry', 'CylinderGeometry', 'SphereGeometry']);
     expect(materialOf(parts[0]).color.getHexString()).toBe('bebbb5');
-    expect(materialOf(parts[3]).color.getHexString()).toBe('eeece7');
+    expect(materialOf(parts[3]).color.getHexString()).toBe('e9e4d8');
     expect(parts[3].position.y).toBeCloseTo(0.92);
     expect(materialOf(parts[3]).transparent).toBe(false);
   });
