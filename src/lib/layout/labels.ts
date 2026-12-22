@@ -45,7 +45,7 @@ export interface PlacedLabel {
 }
 
 export const DESKTOP_LABELS: LabelOptions = { maxCount: 6, maxPerSide: 3, gap: 14 };
-export const PHONE_LABELS: LabelOptions = { maxCount: 2, maxPerSide: 1, gap: 12 };
+export const PHONE_LABELS: LabelOptions = { maxCount: 2, maxPerSide: 1, gap: 22 };
 
 /** Phones and narrow windows get at most two labels (the nearest per side). */
 export function labelOptionsFor(width: number, coarse: boolean): LabelOptions {
