@@ -1,6 +1,6 @@
 import { GUESTBOOK_STATUSES } from '@/modules/guestbook/entry';
 import { getRepository } from '@/server/db';
-import { ADMIN_HEADERS, adminAccess } from '@/server/telemetry/admin';
+import { ADMIN_COOKIE, ADMIN_HEADERS, adminAccess, adminToken, csrfValid, readCookie, tokenFromHeaders } from '@/server/telemetry/admin';
 import { isSameOrigin } from '../../events/schema';
 
 /**
@@ -8,14 +8,14 @@ import { isSameOrigin } from '../../events/schema';
  * a decision back), as a form from /admin or as JSON. Admin only; answers 303 back to /admin for a form.
  */
 
-async function readFields(request: Request): Promise<{ id: string; status: string } | null> {
+async function readFields(request: Request): Promise<{ id: string; status: string; csrf: string } | null> {
   try {
     if ((request.headers.get('content-type') ?? '').includes('json')) {
-      const body = (await request.json()) as { id?: unknown; status?: unknown };
-      return { id: String(body.id ?? ''), status: String(body.status ?? '') };
+      const body = (await request.json()) as { id?: unknown; status?: unknown; csrf?: unknown };
+      return { id: String(body.id ?? ''), status: String(body.status ?? ''), csrf: String(body.csrf ?? '') };
     }
     const form = await request.formData();
-    return { id: String(form.get('id') ?? ''), status: String(form.get('status') ?? '') };
+    return { id: String(form.get('id') ?? ''), status: String(form.get('status') ?? ''), csrf: String(form.get('csrf') ?? '') };
   } catch {
     return null;
   }
@@ -28,6 +28,11 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return new Response('Forbidden', { status: 403, headers: ADMIN_HEADERS });
 
   const fields = await readFields(request);
+  // A session cookie travels by itself, so it also needs the page's anti-forgery token; a header token does not.
+  const token = adminToken();
+  if (token && !tokenFromHeaders(request.headers) && !csrfValid(fields?.csrf, token, readCookie(request.headers, ADMIN_COOKIE))) {
+    return new Response('Forbidden', { status: 403, headers: ADMIN_HEADERS });
+  }
   const status = GUESTBOOK_STATUSES.find((s) => s === fields?.status);
   if (!fields || !fields.id || fields.id.length > 80 || !status) return Response.json({ error: 'invalid' }, { status: 400, headers: ADMIN_HEADERS });
 

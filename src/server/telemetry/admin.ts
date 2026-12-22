@@ -46,6 +46,16 @@ export function sessionValid(value: string, token: string, now: number = Date.no
   return safeEqual(digest, digestOf(token, expires));
 }
 
+/** The anti-forgery token for one admin session: a keyed digest of the session cookie, put in the page's forms. */
+export function csrfFor(token: string, sessionCookie: string): string {
+  return createHmac('sha256', token).update(`musee-2046/admin-csrf/v1:${sessionCookie}`).digest('base64url');
+}
+
+/** True when `given` is the anti-forgery token of this session cookie. */
+export function csrfValid(given: unknown, token: string, sessionCookie: string | null): boolean {
+  return typeof given === 'string' && sessionCookie !== null && safeEqual(given, csrfFor(token, sessionCookie));
+}
+
 export function tokenFromHeaders(headers: Headers): string | null {
   const auth = headers.get('authorization');
   if (auth?.toLowerCase().startsWith('bearer ')) return auth.slice(7).trim() || null;

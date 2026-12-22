@@ -3,7 +3,7 @@ import { cookies, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { GUESTBOOK_ORIGIN_LABEL, GUESTBOOK_VERDICT_LABEL, type GuestbookEntry, type GuestbookStatus } from '@/modules/guestbook/entry';
 import { type AdminSummary, type Count, EXPORT_TABLES, getRepository, type RecentInput } from '@/server/db';
-import { ADMIN_COOKIE, adminAccess } from '@/server/telemetry/admin';
+import { ADMIN_COOKIE, adminAccess, adminToken, csrfFor } from '@/server/telemetry/admin';
 
 /**
  * /admin: what visitors left in the museum. 404 unless ADMIN_TOKEN is set; then a token form,
@@ -103,7 +103,7 @@ const SIGNATURE_STATUS: Record<GuestbookStatus, { icon: string; label: string }>
 };
 
 /** Moderation of the guestbook: every signature starts « À relire »; only « Publiée » ones reach /livre-dor. */
-function Signatures({ entries, notice }: { entries: GuestbookEntry[]; notice?: string }) {
+function Signatures({ entries, notice, csrf }: { entries: GuestbookEntry[]; notice?: string; csrf: string }) {
   return (
     <section className="admin__card" aria-labelledby="livre-dor">
       <h2 id="livre-dor" className="admin__h2">
@@ -130,6 +130,7 @@ function Signatures({ entries, notice }: { entries: GuestbookEntry[]; notice?: s
               </p>
               <form method="post" action="/api/admin/livre-dor">
                 <input type="hidden" name="id" value={entry.id} />
+                <input type="hidden" name="csrf" value={csrf} />
                 {entry.status !== 'approved' && (
                   <button type="submit" name="status" value="approved" className="admin__button">
                     Publier<span className="sr-only"> la signature de {entry.name}</span>
@@ -168,7 +169,7 @@ function Inputs({ inputs }: { inputs: RecentInput[] }) {
   );
 }
 
-function Dashboard({ summary, inputs, purge, signatures, livre }: { summary: AdminSummary; inputs: RecentInput[]; purge?: string; signatures: GuestbookEntry[]; livre?: string }) {
+function Dashboard({ summary, inputs, purge, signatures, livre, csrf }: { summary: AdminSummary; inputs: RecentInput[]; purge?: string; signatures: GuestbookEntry[]; livre?: string; csrf: string }) {
   const c = summary.counts;
   const figures: [string, number][] = [
     ['Visiteurs', c.visitors],
@@ -210,7 +211,7 @@ function Dashboard({ summary, inputs, purge, signatures, livre }: { summary: Adm
         <Distribution title="Succès" rows={summary.achievements} />
       </div>
 
-      <Signatures entries={signatures} notice={livre} />
+      <Signatures entries={signatures} notice={livre} csrf={csrf} />
 
       <section className="admin__card" aria-labelledby="derniers">
         <h2 id="derniers" className="admin__h2">
@@ -262,9 +263,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
   if (access === 'denied') return <Login error={one(params.erreur)} />;
 
+  const sessionCookie = cookieStore.get(ADMIN_COOKIE)?.value ?? '';
+  const token = adminToken();
+  const csrf = token ? csrfFor(token, sessionCookie) : '';
   const repo = getRepository();
   const data = await Promise.all([repo.summary(), repo.recentInputs(50), repo.listGuestbook({ status: 'all', limit: 50 })]).catch(() => null);
-  if (data) return <Dashboard summary={data[0]} inputs={data[1]} purge={one(params.purge)} signatures={data[2]} livre={one(params.livre)} />;
+  if (data) return <Dashboard summary={data[0]} inputs={data[1]} purge={one(params.purge)} signatures={data[2]} livre={one(params.livre)} csrf={csrf} />;
   return (
     <main id="contenu" className="admin">
       <h1 className="admin__title">Administration</h1>
