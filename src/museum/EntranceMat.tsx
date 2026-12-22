@@ -5,14 +5,15 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { matCanvasScale } from '@/lib/landing/paint';
 import { SCENE } from '@/lib/scene/config';
-import { useStore, viewportStore } from '@/ui/stores';
+import { landingOpacity } from '@/lib/scroll/scroll';
+import { reducedMotion, scrollStore, useStore, viewportStore } from '@/ui/stores';
 import { camD } from './CameraRig';
 import { paintLanding } from './paintLanding';
 
 const MAT_LEN = SCENE.mat.to - SCENE.mat.from;
 
 /** The walked distance (m) over which the page fades out once the walk starts: gone before it reaches the HUD. */
-export const MAT_FADE_M = 1.2;
+export const MAT_FADE_M = SCENE.mat.fadeM;
 
 /** The page's opacity for the camera's distance since the walk began (0 at the drop's end): whole, then a quick fade. */
 export function matOpacity(d: number): number {
@@ -60,7 +61,9 @@ export function EntranceMat() {
     // The walk starts `hinge` metres before the mat: measure the fade from there.
     const o = matOpacity(camD(camera) + viewportStore.get().hinge);
     if (material.current) material.current.opacity = o;
-    if (mesh.current) mesh.current.visible = o > 0.002;
+    // Reduced motion: the DOM page stays until it hands over; the mat shows only once it is gone (no double landing).
+    const domShown = reducedMotion() && landingOpacity(scrollStore.get().p, true) > 0;
+    if (mesh.current) mesh.current.visible = o > 0.002 && !domShown;
   });
 
   useEffect(() => {

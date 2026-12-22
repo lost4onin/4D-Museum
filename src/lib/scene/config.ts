@@ -21,7 +21,8 @@ export const SCENE = {
     near: '#A3203F',
     far: '#3E0716',
   },
-  mat: { from: 0, to: 3.6 },
+  /** The landing mat lies from `from` to `to`; once the walk starts it fades out over `fadeM` metres. */
+  mat: { from: 0, to: 3.6, fadeM: 1.2 },
   floor: { tile: 1.5, color: '#F4F2EE' },
   sky: {
     stops: [

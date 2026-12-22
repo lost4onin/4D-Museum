@@ -51,7 +51,8 @@ describe('landingOpacity', () => {
 
   it('cross-fades over the whole drop with reduced motion', () => {
     expect(landingOpacity(0, true)).toBe(1);
-    expect(landingOpacity(0.06, true)).toBeCloseTo(0.5);
+    expect(landingOpacity(0.025, true)).toBeCloseTo(0.5);
+    expect(landingOpacity(0.06, true)).toBe(0);
     expect(landingOpacity(0.12, true)).toBe(0);
   });
 });

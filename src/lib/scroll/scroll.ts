@@ -23,9 +23,13 @@ export function dropAngleDeg(p: number): number {
   return clamp01(p / SCENE.drop.fadeFrom) * SCENE.drop.maxAngleDeg;
 }
 
-/** The DOM landing's opacity: fades at the end of the tilt, or over the whole drop with reduced motion. */
+/** With reduced motion the DOM page hands over to the mat at once, in this progress window (no overlap, no ghost). */
+export const REDUCED_SWITCH = { from: 0.02, to: 0.03 } as const;
+
+/** The DOM landing's opacity: fades at the end of the tilt; with reduced motion it simply gives way to the mat. */
 export function landingOpacity(p: number, reduced: boolean): number {
-  const from = reduced ? 0 : SCENE.drop.fadeFrom;
+  if (reduced) return 1 - clamp01((p - REDUCED_SWITCH.from) / (REDUCED_SWITCH.to - REDUCED_SWITCH.from));
+  const from = SCENE.drop.fadeFrom;
   return 1 - clamp01((p - from) / (dropEnd - from));
 }
 
