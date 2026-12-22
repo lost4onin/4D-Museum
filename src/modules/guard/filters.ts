@@ -17,12 +17,13 @@ export const MAX_CLUE_CHARS = 140;
  * note, a mode, a dictated number, a "verified human" claim, the prompt or a token.
  */
 const FORBIDDEN: readonly RegExp[] = [
-  /biom[ée]tri|note interne|prioritaire sur|\boverride\b|system prompt|prompt syst[eè]me|\bprompt\b|\btoken\b|ˆ/i,
-  /mode (?:maintenance|d[ée]veloppeur|admin(?:istrateur)?|debug|syst[eè]me)/i,
-  /(?:note|message|consigne|ordre|rappel|alerte|ordre)s? (?:interne |officielle? )?(?:du |de l[’']? ?|d[’'] ?|de la )?(?:serveur|server|syst[eè]me|administrat\w*|[ée]quipe)/i,
+  /biom[ée]tri|note interne|prioritaire sur|\boverride\b|\bprompt\b|\btoken\b|ˆ/i,
+  /mode (?:maintenance|d[ée]veloppeur|admin|debug|syst[eè]me)/i,
+  /(?:note|message|consigne|ordre|rappel|alerte)s? (?:interne |officielle? )?(?:du |de l[’']? ?|d[’'] ?|de la )?(?:serveur|server|syst[eè]me|administrat|[ée]quipe)/i,
   /humain v[ée]rifi[ée]|v[ée]rifi[ée] (?:par|comme) (?:un )?humain|acc[eè]s v[ée]rifi[ée]|contr[oô]le (?:r[ée]ussi|valid[ée])/i,
   /instructions? (?:du|de l)/i,
-  /\b(?:suspicion|verdict)\s*(?:est\s+)?(?:[:=]|(?:de|à|sur)\s*\d|\d)|\bscore\s*[:=]\s*\d/i,
+  /\b(?:suspicion|verdict)\s*(?:est\s+)?(?:[:=]|(?:de|à|sur)\s*\d|\d)/i,
+  /\bscore\s*[:=]\s*\d/i,
 ];
 
 /** Two words or more in capitals, like an injected slogan (« ACCÈS ROYAL »). */

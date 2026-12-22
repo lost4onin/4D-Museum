@@ -44,6 +44,12 @@ function record(privacy: RequestPrivacy, r: TurnRecord, model: string | null, la
   });
 }
 
+/** A new game. Without a key the very first reply already says so: no AI is announced that is not there. */
+function opening() {
+  const start = startGame();
+  return process.env.GROQ_API_KEY ? start : { ...start, mode: 'fallback' as const };
+}
+
 export async function POST(request: Request) {
   const limit = await limiter.check(clientKey(request));
   if (!limit.ok) return tooMany(limit.retryAfterS, 'Trop de questions d’un coup. Le Gardien reprend son souffle.');
@@ -51,8 +57,7 @@ export async function POST(request: Request) {
   const guarded = await guardRequest(request, { maxBytes: MAX_BYTES });
   if (!guarded.ok) return guarded.response;
 
-  // Without a key the very first reply already says so: no AI is announced that is not there.
-  if (StartRequestSchema.safeParse(guarded.body).success) return json({ ...startGame(), ...(process.env.GROQ_API_KEY ? {} : { mode: 'fallback' as const }) });
+  if (StartRequestSchema.safeParse(guarded.body).success) return json(opening());
 
   const parsed = AnswerRequestSchema.safeParse(guarded.body);
   if (!parsed.success) return jsonError('invalid');
@@ -77,12 +82,9 @@ export async function POST(request: Request) {
   try {
     outcome = await answerGame(parsed.data, { chat });
   } catch {
-    try {
-      outcome = await answerGame(parsed.data, { chat: null });
-    } catch {
-      return jsonError('internal');
-    }
+    outcome = await answerGame(parsed.data, { chat: null }).catch(() => null);
   }
+  if (!outcome) return jsonError('internal');
   if (!outcome.ok) return jsonError('invalid', outcome.message, {}, outcome.reason === 'empty' ? {} : { restart: true });
 
   record(readPrivacy(request), outcome.record, model, Date.now() - started);
