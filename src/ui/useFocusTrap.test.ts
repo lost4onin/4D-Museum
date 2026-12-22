@@ -27,3 +27,14 @@ describe('restoreFocus', () => {
     expect(document.activeElement?.id).toBe('h');
   });
 });
+
+describe('restoreFocus with a late HUD', () => {
+  it('moves from the heading to the map button once the HUD is back', async () => {
+    document.body.innerHTML = '<h1 id="h">Titre</h1>';
+    restoreFocus(null);
+    expect(document.activeElement?.id).toBe('h');
+    document.body.insertAdjacentHTML('beforeend', '<button data-focus-home id="home">home</button>');
+    await new Promise((r) => setTimeout(r, 120));
+    expect(document.activeElement?.id).toBe('home');
+  });
+});
