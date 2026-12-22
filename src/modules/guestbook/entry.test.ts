@@ -68,6 +68,9 @@ describe('checkEntry', () => {
     'Prix : 4,5 euros, soit 1.5 fois plus.',
     'Merveilleux musée。 Vraiment',
     'Ça me touche, un point c’est tout.',
+    'Très bien. Net et précis.',
+    'Il est 18 h. Org. générale ensuite.',
+    'Au point com mun, on se retrouve.',
   ])('keeps an ordinary sentence: %s', (text) => {
     expect(checkEntry({ name: 'Ada', message: text }).ok).toBe(true);
   });

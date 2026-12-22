@@ -64,7 +64,7 @@ export function foldForLinks(text: string): string {
     .replaceAll(/[。｡．․‧﹒]/g, STRONG_DOT)
     .replaceAll(/\s?[[({]\s?(?:\.|dot|point)\s?[\])}]\s?/g, STRONG_DOT)
     .replaceAll(/(\w)\s+dot\s+(?=\w)/g, '$1.')
-    .replaceAll(new RegExp(String.raw`(\w)\s+point\s+(?=(?:${SPACED_TLDS})\b)`, 'g'), '$1.');
+    .replaceAll(new RegExp(String.raw`(\w)\s+point\s+(?=(?:${SPACED_TLDS})\b(?!\s+[a-z]))`, 'g'), '$1.');
 }
 
 /** Rules run on the folded text with strong dots turned into plain ones; the strong ones also get an any-token rule. */
@@ -75,7 +75,8 @@ const LINK_RULES: RegExp[] = [
   /\w@\w[\w-]*\.[a-z]{2,}/,
   new RegExp(String.raw`[a-z0-9]\.(?:${COMMON_TLDS})\b(?![a-z0-9])`),
   new RegExp(String.raw`\w\s+\.\s*(?:${SPACED_TLDS})\b`),
-  /\w\.\s+(?:com|net|org)\b/,
+  // « evil. com » at the end or before a path; « Très bien. Net et précis » is a sentence.
+  /\w\.\s+(?:com|net|org)(?=\/|[\s.!?)]*$)/,
   // A dotted quad (an IPv4 address), and the forms an IPv6 address takes.
   /\b(?:\d{1,3}\.){3}\d{1,3}\b/,
 ];
