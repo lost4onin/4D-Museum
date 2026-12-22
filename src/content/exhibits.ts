@@ -1,4 +1,4 @@
-import { MUSEUM_MILESTONES } from '@/models';
+import { MILESTONE_CATALOG } from '@/models/catalog.js';
 import { cartelOf } from './cartels';
 import type { Exhibit } from './types';
 
@@ -9,7 +9,7 @@ const FINAL: Partial<Exhibit> = { challenge: true, final: true };
  * The collection, in the order of `src/models/index.js` (the layout sorts it by year): each milestone's year and
  * procedural 3D model, with its full cartel from `cartels.ts`.
  */
-export const EXHIBITS: Exhibit[] = MUSEUM_MILESTONES.map((m) => {
+export const EXHIBITS: Exhibit[] = MILESTONE_CATALOG.map((m) => {
   const cartel = cartelOf(m.id);
   if (!cartel) throw new Error(`Cartel manquant pour ${m.id}`);
   return {
