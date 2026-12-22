@@ -1,10 +1,10 @@
 import { getRepository } from '@/server/db';
 import { readPrivacy, recordEventBatch } from '@/server/telemetry';
-import { EventBatchSchema, isSameOrigin, readCappedBody } from './schema';
+import { EventBatchSchema, hitIpThenVisitor, isSameOrigin, readCappedBody } from './schema';
 
 /**
  * POST /api/events: a batch of museum events from the browser (src/lib/telemetry).
- * Same-site, size-capped, validated, rate-limited; nothing is stored when the visitor
+ * Same-site (`Sec-Fetch-Site`/`Origin`), size-capped, validated, rate-limited by IP bucket then by visitor id; nothing is stored when the visitor
  * opted out or sends Global Privacy Control. Answers 204 either way.
  */
 
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   if (privacy.optedOut) return noContent();
 
   const batch = parsed.data;
-  const limit = await getRepository().hit(`events:${privacy.ipHmac ?? batch.visitorId}`, WINDOW_MS, LIMIT);
+  const limit = await hitIpThenVisitor(getRepository(), 'events', privacy.ipHmac, batch.visitorId, { windowMs: WINDOW_MS, limit: LIMIT });
   if (!limit.ok) {
     const retry = Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000));
     return Response.json({ error: 'Trop d’événements.' }, { status: 429, headers: { 'retry-after': String(retry) } });

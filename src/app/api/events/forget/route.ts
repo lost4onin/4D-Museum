@@ -1,6 +1,6 @@
 import { getRepository } from '@/server/db';
 import { readPrivacy } from '@/server/telemetry';
-import { ForgetSchema, isSameOrigin, readCappedBody } from '../schema';
+import { ForgetSchema, hitIpThenVisitor, isSameOrigin, readCappedBody } from '../schema';
 
 /** POST /api/events/forget { visitorId }: erases everything stored for this anonymous visitor id. */
 
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
 
   const repo = getRepository();
   const { ipHmac } = readPrivacy(request);
-  const limit = await repo.hit(`forget:${ipHmac ?? parsed.data.visitorId}`, WINDOW_MS, LIMIT);
+  const limit = await hitIpThenVisitor(repo, 'forget', ipHmac, parsed.data.visitorId, { windowMs: WINDOW_MS, limit: LIMIT });
   if (!limit.ok) return json(429, { error: 'Réessayez dans une minute.' });
   try {
     const deleted = await repo.forgetVisitor(parsed.data.visitorId.toLowerCase());

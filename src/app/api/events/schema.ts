@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import type { HitResult, Repository } from '@/server/db';
+import { crossOriginRejected } from '@/server/security';
 
 /** `POST /api/events` body: one batch from `src/lib/telemetry` (sent as JSON or as a text/plain beacon). */
 
@@ -35,15 +37,36 @@ export type EventBatch = z.infer<typeof EventBatchSchema>;
 
 export const ForgetSchema = z.object({ visitorId: z.uuid() });
 
-/** Same-site only: a cross-site page may not write into a visitor's history. */
+/**
+ * Same-site only: a cross-site page may not write into a visitor's history. Same rule as the other POST routes
+ * (`Sec-Fetch-Site: cross-site` and `Origin: null` are refused, an Origin must be the site's own).
+ */
 export function isSameOrigin(request: Request): boolean {
-  const origin = request.headers.get('origin');
-  if (!origin) return true; // same-origin navigations and some beacons omit it
   try {
-    return new URL(origin).host === new URL(request.url).host;
+    return !crossOriginRejected(request);
   } catch {
     return false;
   }
+}
+
+/** Without a trusted IP header every client shares one bucket, so its ceiling is a multiple of one visitor's. */
+export const SHARED_BUCKET_FACTOR = 10;
+
+/**
+ * Two keys, the network first: one bucket per IP (`ipHmac`), then one per visitor id as a second key. A client that
+ * mints fresh visitor ids still meets its IP's ceiling; with no known IP (dev, hosts without a trusted proxy) all
+ * clients share one bucket with a ceiling `SHARED_BUCKET_FACTOR` times higher, never an id the client picks.
+ */
+export async function hitIpThenVisitor(
+  repo: Pick<Repository, 'hit'>,
+  prefix: string,
+  ipHmac: string | null,
+  visitorId: string,
+  { windowMs, limit }: { windowMs: number; limit: number },
+): Promise<HitResult> {
+  const byIp = await repo.hit(`${prefix}:ip:${ipHmac ?? 'unknown'}`, windowMs, ipHmac ? limit : limit * SHARED_BUCKET_FACTOR);
+  if (!byIp.ok) return byIp;
+  return repo.hit(`${prefix}:visitor:${visitorId.toLowerCase()}`, windowMs, limit);
 }
 
 /** Reads at most `max` bytes of body; null when larger or unreadable. */

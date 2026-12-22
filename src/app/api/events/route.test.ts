@@ -60,6 +60,31 @@ describe('POST /api/events', () => {
     expect((await POST(post(batch([{ type: 'a.b', at: 1, data: tooMany }])))).status).toBe(400);
   });
 
+  it('refuses a cross-site fetch even without an Origin header', async () => {
+    expect((await POST(post(batch(), { origin: '', 'sec-fetch-site': 'cross-site' }))).status).toBe(403);
+    expect((await POST(post(batch(), { origin: 'null' }))).status).toBe(403);
+    expect((await forget(post({ visitorId: V }, { origin: '', 'sec-fetch-site': 'cross-site' }))).status).toBe(403);
+  });
+
+  it('rate-limits by network first: fresh visitor ids do not escape the IP bucket', async () => {
+    vi.stubEnv('VERCEL', '1');
+    const from = { 'x-real-ip': '198.51.100.7' };
+    const id = (n: number) => `11111111-1111-4111-8111-${String(n).padStart(12, '0')}`;
+    let last = 0;
+    for (let i = 0; i < 31; i++) last = (await POST(post({ ...batch(), visitorId: id(i) }, from))).status;
+    expect(last).toBe(429);
+    // another network is not affected
+    expect((await POST(post({ ...batch(), visitorId: id(99) }, { 'x-real-ip': '198.51.100.8' }))).status).toBe(204);
+    vi.unstubAllEnvs();
+  });
+
+  it('with no known IP, fresh visitor ids share one ceiling instead of each getting a quota', async () => {
+    const id = (n: number) => `22222222-2222-4222-8222-${String(n).padStart(12, '0')}`;
+    let last = 0;
+    for (let i = 0; i < 301; i++) last = (await POST(post({ ...batch(), visitorId: id(i) }))).status;
+    expect(last).toBe(429);
+  });
+
   it('rate-limits a burst', async () => {
     let last = 0;
     for (let i = 0; i < 31; i++) last = (await POST(post(batch()))).status;
