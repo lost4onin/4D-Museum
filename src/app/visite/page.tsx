@@ -9,6 +9,7 @@ import { Illustration } from '@/ui/Illustration';
 import { PageShell } from '@/ui/chrome/PageShell';
 import { fr } from '@/lib/fr';
 import Link from 'next/link';
+import { SignGuestbookButton } from '@/ui/guestbook/SignGuestbookButton';
 
 export const metadata: Metadata = fixedPageMetadata('/visite');
 
@@ -29,7 +30,8 @@ export default function VisitePage() {
             Cette page s’ouvre automatiquement si votre navigateur n’affiche pas la 3D. <Link href="/">Revenir à la visite 3D</Link>
           </p>
           <p className="visite__note">
-            Les visiteurs laissent un mot dans le <Link href="/livre-dor">livre d’or</Link>.
+            Les visiteurs laissent un mot dans le <Link href="/livre-dor">livre d’or</Link>.{' '}
+            <SignGuestbookButton className="btn-link" label="Signer le livre d’or" />
           </p>
         </div>
         <Illustration src={BRANDAK.onboarding.explore} size={220} className="visite__art" />

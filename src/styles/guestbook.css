@@ -82,6 +82,9 @@
 
 .guestbook__error {
   margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-height: 1.4em;
   font-size: 14px;
   color: var(--light-warm);
@@ -98,9 +101,51 @@
 }
 
 .guestbook-page__empty {
-  margin: 0;
-  font-size: 1.1rem;
+  margin: 8px 0 0;
+  padding: 36px 24px 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
   color: var(--ink-muted);
+  background: var(--navy, #0b1433);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 20px;
+}
+
+.guestbook-page__empty p {
+  margin: 0;
+  max-width: 46ch;
+  color: #dfe5f5;
+}
+
+.guestbook-page__empty-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.7rem;
+  color: var(--accent);
+}
+
+.guestbook-page__sign {
+  margin: 0 0 20px;
+}
+
+.btn-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.guestbook__link {
+  color: var(--accent);
+  text-decoration: underline;
 }
 
 .guestbook-list {

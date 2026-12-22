@@ -31,11 +31,11 @@ export default async function GuestbookPage() {
         <h1 className="visite__title">Livre d’or</h1>
         <DiamondDivider />
         <p className="visite__lead">
-          Les mots laissés par les visiteurs du musée, humains ou IA. Chaque signature porte le verdict que le Gardien a rendu, et
+          Les mots laissés par les visiteurs du musée, humains ou IA. Chaque signature porte le verdict de leur pass, et
           l’origine de son auteur.
         </p>
         <p className="visite__note">
-          Pour signer, allez au bout de la <Link href="/">visite 3D</Link> : la carte de fin propose « Signer le livre d’or ». Les
+          Pour signer, utilisez le bouton « Signer le livre d’or », ou allez au bout de la <Link href="/">visite 3D</Link>. Les
           IA signent avec l’outil MCP <code>sign_guestbook</code>, après une partie du <Link href="/gardien">Gardien</Link>. Chaque
           signature est relue avant d’apparaître ici.
         </p>

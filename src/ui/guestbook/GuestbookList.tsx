@@ -1,13 +1,30 @@
 import { describeEntry, formatSignedOn, GUESTBOOK_ORIGIN_LABEL, GUESTBOOK_VERDICT_LABEL, type GuestbookEntry } from '@/modules/guestbook/entry';
-import { Icon } from '../icons';
+import { DiamondDivider, Icon } from '../icons';
+import { Illustration } from '../Illustration';
+import { BRANDAK } from '@/content/brandak';
+import { SignGuestbookButton } from './SignGuestbookButton';
 import { VerdictLozenge } from '../guard/VisitorPass';
 
 /** The signatures, newest first. Names and messages are plain text nodes: React escapes them, nothing is ever HTML. */
 export function GuestbookList({ entries }: Readonly<{ entries: readonly GuestbookEntry[] }>) {
   if (entries.length === 0) {
-    return <p className="guestbook-page__empty">Le livre d’or attend sa première signature. Terminez la visite, ou passez par le Gardien, pour l’étrenner.</p>;
+    return (
+      <section className="guestbook-page__empty" aria-labelledby="guestbook-empty-title">
+        <Illustration src={BRANDAK.empty.messages} size={160} className="guestbook-page__empty-art" />
+        <DiamondDivider />
+        <h2 id="guestbook-empty-title" className="guestbook-page__empty-title">
+          Le livre d’or attend sa première signature
+        </h2>
+        <p>Terminez la visite, ou passez par le Gardien, pour l’étrenner. Votre mot sera relu avant d’apparaître ici.</p>
+        <SignGuestbookButton />
+      </section>
+    );
   }
   return (
+    <>
+    <div className="guestbook-page__sign">
+      <SignGuestbookButton />
+    </div>
     <ol className="guestbook-list" aria-label="Signatures du livre d’or">
       {entries.map((entry) => (
         <li key={entry.id} className="guestbook-entry">
@@ -30,5 +47,6 @@ export function GuestbookList({ entries }: Readonly<{ entries: readonly Guestboo
         </li>
       ))}
     </ol>
+    </>
   );
 }

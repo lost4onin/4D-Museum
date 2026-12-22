@@ -36,7 +36,7 @@ export const PAGES: Record<PagePath, { title: string; description: string }> = {
   },
   '/livre-dor': {
     title: 'Livre d’or : les signatures des visiteurs du musée',
-    description: 'Le livre d’or du Musée 2046 : les mots laissés par les visiteurs, humains ou IA, chacun avec le verdict du Gardien. Signez-le à la fin de la visite.',
+    description: 'Le livre d’or du Musée 2046 : les mots laissés par les visiteurs, humains ou IA, chacun avec le verdict de son pass. Signez-le depuis la page ou à la fin de la visite.',
   },
   '/confidentialite': {
     title: 'Confidentialité : ce que le musée conserve',
