@@ -17,8 +17,8 @@
 .visite__nav .ach-trophy .ach-count { color: var(--ink); }
 .ach-trophy:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-/* Toast */
-.ach-toasts { position: fixed; z-index: 70; top: 88px; left: 32px; width: min(360px, calc(100vw - 24px)); pointer-events: none; }
+/* Toast: bottom left, clear of the plaque labels that hang over the road; the timeline sits at the bottom centre. */
+.ach-toasts { position: fixed; z-index: 70; bottom: 104px; left: 32px; width: min(360px, calc(100vw - 24px)); pointer-events: none; }
 .ach-toast {
   pointer-events: auto; width: 100%; text-align: left; cursor: pointer; display: flex; gap: 14px; align-items: center;
   padding: 14px 16px; color: var(--text); font: 14px/1.4 var(--font-body);
@@ -28,7 +28,6 @@
   animation: ach-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .ach-toast--out { animation: ach-out 0.32s ease-in both; }
-.ach-toast:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .ach-toast__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .ach-toast__eyebrow { font: 700 11px var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; color: var(--light-warm); }
 .ach-toast__name { font-family: var(--font-display); font-size: 22px; line-height: 1.1; color: var(--text); }
@@ -76,7 +75,7 @@
 html[data-menu-open] .ach-toasts { visibility: hidden; }
 
 @media (max-width: 640px) {
-  .ach-toasts { left: 12px; top: 76px; }
+  .ach-toasts { left: 12px; bottom: 96px; }
   .ach-overlay { padding: 0; align-items: flex-end; }
   .ach-panel { max-height: 92vh; border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
   .ach-panel__header { padding: 18px 18px 10px; }

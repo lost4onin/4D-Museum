@@ -68,10 +68,16 @@ describe('ToastHost', () => {
     expect(screen.getByText('Le plan, enfin')).toBeInTheDocument();
   });
 
+  it('is not a tab stop: no button or link inside the live region', () => {
+    render(<ToastHost />);
+    act(() => emit({ type: 'achievement.unlocked', id: 'plan' }));
+    expect(screen.getByRole('status').querySelector('button, a, [tabindex]')).toBeNull();
+  });
+
   it('opens the panel when clicked', async () => {
     render(<ToastHost />);
     act(() => emit({ type: 'achievement.unlocked', id: 'plan' }));
-    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('button'));
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByText('Le plan, enfin'));
     expect(panelStore.get()).toBe(true);
     expect(screen.queryByText('Le plan, enfin')).not.toBeInTheDocument();
   });
