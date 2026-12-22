@@ -11,7 +11,14 @@ import { toSqlite } from './migrations';
 const dir = mkdtempSync(join(tmpdir(), 'musee-db-'));
 let n = 0;
 
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
+// Windows can keep the database file locked for a moment after close: cleanup is best-effort.
+afterAll(() => {
+  try {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  } catch {
+    // Left in the temp folder; the OS cleans it up.
+  }
+});
 
 repositoryContract('sqlite', () => createSqliteRepository(join(dir, `db-${n++}`, 'musee.db')));
 
