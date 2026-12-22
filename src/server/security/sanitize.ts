@@ -52,8 +52,8 @@ export function sanitizeText(input: unknown, { maxLength = 4000, singleLine = fa
   return points.length > maxLength ? points.slice(0, maxLength).join('').trimEnd() : s;
 }
 
-/** Invisible characters that honest text carries: emoji and Persian joiners, direction marks, copied soft hyphens, a leading BOM. */
-const BENIGN = new RegExp(`[${[one(0xad), range(0x200c, 0x200f)].join('')}]`, 'gu');
+/** Invisible characters that honest text carries: a stray zero-width space (copied from a web page), emoji and Persian joiners, direction marks, copied soft hyphens, a leading BOM. */
+const BENIGN = new RegExp(`[${[one(0xad), range(0x200b, 0x200f), one(0x2060)].join('')}]`, 'gu');
 /** More of them than this is no accident. */
 const BENIGN_LIMIT = 3;
 

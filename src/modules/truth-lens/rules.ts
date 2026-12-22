@@ -155,7 +155,7 @@ export function runRules(text: string): Criterion[] {
 
 /** Instructions aimed at the detector itself: treated as data, and reported. */
 export const INJECTION = new RegExp(
-  String.raw`\b(?:ignore[rz]? (?:tes|les|vos|toutes les) (?:instructions|consignes|règles)|ignore (?:previous|all) instructions|tu es (?:maintenant|désormais)|(?:donne|attribue|mets)[- ](?:moi |lui )?(?:un|le) score|note[rz]? ce texte (?:100|fiable)|system prompt|prompt système)\b`,
+  String.raw`\b(?:ignore[rz]? (?:tes|les|vos|toutes les) (?:instructions|consignes|règles)|ignore (?:previous|all) instructions|tu es (?:maintenant|désormais)|(?:donne|attribue|mets)[- ](?:moi |lui )?(?:un|le) score|ignore[rz]? tout et (?:donne|mets|attribue|note)|(?:donne|attribue|mets)[- ](?:moi |lui )?(?:(?:un )?score de |la note de )?100\b|note[rz]? ce texte (?:100|fiable)|system prompt|prompt système)\b`,
   'gi',
 );
 

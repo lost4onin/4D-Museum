@@ -208,7 +208,7 @@ const fr = frenchTypography;
 /** Builds the full analysis from the rules and, when it answered, the LLM's claims and judgement. */
 export function combine(text: string, rules: Criterion[], judgement: Judgement | null): AnalysisResult {
   const flags = textFlags(text);
-  const injected = matches(text, INJECTION).length > 0 || Boolean(judgement?.injection);
+  const injected = matches(text.normalize('NFKC'), INJECTION).length > 0 || Boolean(judgement?.injection);
   const claims = locateClaims(text, judgement);
   const form = mergeCriteria(text, rules, judgement);
   const criteria = judgement ? [factsCriterion(claims), ...form] : form;
