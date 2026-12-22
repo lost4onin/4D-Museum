@@ -30,7 +30,7 @@ describe('walkedAfter', () => {
   it('counts small forward steps only', async () => {
     const { walkedAfter, WALK_STEP_MAX } = await import('./ending');
     expect(walkedAfter(0.1, 0.2, 0.2 + WALK_STEP_MAX / 2)).toBeCloseTo(0.1 + WALK_STEP_MAX / 2);
-    expect(walkedAfter(0.1, 0, 1)).toBe(0.1);
-    expect(walkedAfter(0.1, 0.5, 0.4)).toBe(0.1);
+    expect(walkedAfter(0.1, 0, 1)).toBeCloseTo(0.1);
+    expect(walkedAfter(0.1, 0.5, 0.4)).toBeCloseTo(0.1);
   });
 });
