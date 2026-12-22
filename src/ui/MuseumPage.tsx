@@ -80,13 +80,28 @@ function jumpToRequestedProgress() {
   window.scrollTo({ top: Math.min(1, p) * maxScroll(), behavior: 'auto' });
 }
 
+/** A short status message at the bottom of the screen (same look as the hints); returns its cleanup. */
+function showNotice(text: string): () => void {
+  const el = document.createElement('div');
+  el.className = 'coach coach--hall';
+  el.setAttribute('role', 'status');
+  el.textContent = text;
+  document.body.appendChild(el);
+  const t = window.setTimeout(() => el.remove(), 5000);
+  return () => {
+    window.clearTimeout(t);
+    el.remove();
+  };
+}
+
 /**
- * `?oeuvre=accord-de-paris` (shareable link to one piece) travels to that work once the scene runs, then opens its
+ * `?oeuvre=2015-odd-climat` (shareable link to one piece) travels to that work once the scene runs, then opens its
  * cartel: never a cartel over the landing.
  */
 function openRequestedExhibit(): () => void {
   const id = new URLSearchParams(window.location.search).get('oeuvre');
-  if (!id || !EXHIBITS.some((e) => e.id === id)) return () => {};
+  if (!id) return () => {};
+  if (!EXHIBITS.some((e) => e.id === id)) return showNotice('Œuvre introuvable');
   if (cameraStore.get()) {
     startTravel(id);
     return () => {};
