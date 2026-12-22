@@ -26,14 +26,19 @@ export async function POST(request: Request) {
   if (!parsed.success) return jsonError('invalid');
 
   const privacy = readPrivacy(request);
-  const result = await signGuestbook({
-    name: parsed.data.name,
-    message: parsed.data.message,
-    verdict: parsed.data.verdict as (typeof GUESTBOOK_VERDICTS)[number],
-    origin: 'human',
-    ipKey: clientKey(request),
-    who: privacy.visitorId,
-  });
+  let result;
+  try {
+    result = await signGuestbook({
+      name: parsed.data.name,
+      message: parsed.data.message,
+      verdict: parsed.data.verdict as (typeof GUESTBOOK_VERDICTS)[number],
+      origin: 'human',
+      ipKey: clientKey(request),
+      who: privacy.visitorId,
+    });
+  } catch {
+    return jsonError('internal');
+  }
   if (!result.ok) {
     if (result.reason === 'rate-limited') return tooMany(result.retryAfterS, 'Vous avez déjà beaucoup signé aujourd’hui. Revenez demain.');
     return jsonError('invalid', result.text);

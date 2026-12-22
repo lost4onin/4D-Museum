@@ -61,6 +61,10 @@ export function makeResilient(inner: Repository, logger: Logger = console, fallb
     recordDetectorRun: write('recordDetectorRun', (r) => inner.recordDetectorRun(r)),
     recordMcpCall: write('recordMcpCall', (c) => inner.recordMcpCall(c)),
     recordAchievement: write('recordAchievement', (a) => inner.recordAchievement(a)),
+    // The guestbook is the visitor's explicit act: a failure must show, not vanish into memory.
+    addGuestbookEntry: (e) => inner.addGuestbookEntry(e),
+    listGuestbook: (q) => inner.listGuestbook(q),
+    setGuestbookStatus: (id, status) => inner.setGuestbookStatus(id, status),
     summary: () => inner.summary(),
     recentInputs: (limit) => inner.recentInputs(limit),
     exportRows: (table, limit) => inner.exportRows(table, limit),

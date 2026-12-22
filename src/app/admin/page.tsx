@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { cookies, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
+import { GUESTBOOK_ORIGIN_LABEL, GUESTBOOK_VERDICT_LABEL, type GuestbookEntry, type GuestbookStatus } from '@/modules/guestbook/entry';
 import { type AdminSummary, type Count, EXPORT_TABLES, getRepository, type RecentInput } from '@/server/db';
 import { ADMIN_COOKIE, adminAccess } from '@/server/telemetry/admin';
 
@@ -95,6 +96,59 @@ function Login({ error }: { error?: string }) {
   );
 }
 
+const SIGNATURE_STATUS: Record<GuestbookStatus, { icon: string; label: string }> = {
+  pending: { icon: '…', label: 'À relire' },
+  approved: { icon: '✓', label: 'Publiée' },
+  rejected: { icon: '✕', label: 'Refusée' },
+};
+
+/** Moderation of the guestbook: every signature starts « À relire »; only « Publiée » ones reach /livre-dor. */
+function Signatures({ entries, notice }: { entries: GuestbookEntry[]; notice?: string }) {
+  return (
+    <section className="admin__card" aria-labelledby="livre-dor">
+      <h2 id="livre-dor" className="admin__h2">
+        Livre d’or ({entries.filter((e) => e.status === 'pending').length} à relire)
+      </h2>
+      {notice && <p role="status">{notice === 'absent' ? 'Signature introuvable.' : 'Décision enregistrée.'}</p>}
+      {entries.length === 0 ? (
+        <p className="admin__muted">Aucune signature.</p>
+      ) : (
+        <ol className="admin__inputs">
+          {entries.map((entry) => (
+            <li key={entry.id} className="admin__input">
+              <p className="admin__input-meta">
+                <span>
+                  <span aria-hidden="true">{SIGNATURE_STATUS[entry.status].icon} </span>
+                  {SIGNATURE_STATUS[entry.status].label}
+                </span>
+                <span>{dateFormat.format(new Date(entry.createdAt))}</span>
+                <span>{GUESTBOOK_VERDICT_LABEL[entry.verdict]}</span>
+                <span>{GUESTBOOK_ORIGIN_LABEL[entry.origin]}</span>
+              </p>
+              <p className="admin__input-text">
+                <strong>{entry.name}</strong> : {entry.message}
+              </p>
+              <form method="post" action="/api/admin/livre-dor">
+                <input type="hidden" name="id" value={entry.id} />
+                {entry.status !== 'approved' && (
+                  <button type="submit" name="status" value="approved" className="admin__button">
+                    Publier<span className="sr-only"> la signature de {entry.name}</span>
+                  </button>
+                )}{' '}
+                {entry.status !== 'rejected' && (
+                  <button type="submit" name="status" value="rejected" className="admin__button admin__button--quiet">
+                    Refuser<span className="sr-only"> la signature de {entry.name}</span>
+                  </button>
+                )}
+              </form>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
 function Inputs({ inputs }: { inputs: RecentInput[] }) {
   if (inputs.length === 0) return <p className="admin__muted">Aucun texte conservé.</p>;
   return (
@@ -114,7 +168,7 @@ function Inputs({ inputs }: { inputs: RecentInput[] }) {
   );
 }
 
-function Dashboard({ summary, inputs, purge }: { summary: AdminSummary; inputs: RecentInput[]; purge?: string }) {
+function Dashboard({ summary, inputs, purge, signatures, livre }: { summary: AdminSummary; inputs: RecentInput[]; purge?: string; signatures: GuestbookEntry[]; livre?: string }) {
   const c = summary.counts;
   const figures: [string, number][] = [
     ['Visiteurs', c.visitors],
@@ -155,6 +209,8 @@ function Dashboard({ summary, inputs, purge }: { summary: AdminSummary; inputs: 
         <Distribution title="Outils MCP" rows={summary.mcpTools} />
         <Distribution title="Succès" rows={summary.achievements} />
       </div>
+
+      <Signatures entries={signatures} notice={livre} />
 
       <section className="admin__card" aria-labelledby="derniers">
         <h2 id="derniers" className="admin__h2">
@@ -207,8 +263,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (access === 'denied') return <Login error={one(params.erreur)} />;
 
   const repo = getRepository();
-  const data = await Promise.all([repo.summary(), repo.recentInputs(50)]).catch(() => null);
-  if (data) return <Dashboard summary={data[0]} inputs={data[1]} purge={one(params.purge)} />;
+  const data = await Promise.all([repo.summary(), repo.recentInputs(50), repo.listGuestbook({ status: 'all', limit: 50 })]).catch(() => null);
+  if (data) return <Dashboard summary={data[0]} inputs={data[1]} purge={one(params.purge)} signatures={data[2]} livre={one(params.livre)} />;
   return (
     <main id="contenu" className="admin">
       <h1 className="admin__title">Administration</h1>
