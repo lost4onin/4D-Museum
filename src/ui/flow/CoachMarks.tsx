@@ -70,8 +70,10 @@ export function CoachMarks({ enabled }: Readonly<{ enabled: boolean }>) {
   const [startP, setStartP] = useState(0);
   const done = useCallback(() => setShown(null), []);
 
-  const entered = p >= SCENE.scroll.dropEnd;
-  const up = columnIsUp(cameraD(p, viewport.hinge), firstD());
+  // The hint waits until the painted landing mat has faded: it would sit on the mat's title.
+  const camD = cameraD(p, viewport.hinge);
+  const entered = p >= SCENE.scroll.dropEnd && camD + viewport.hinge >= SCENE.mat.fadeM;
+  const up = columnIsUp(camD, firstD());
   let wanted: CoachId | null = null;
   if (enabled && entered && dialog === null && guardSeen()) {
     if (!coachSeen('scroll')) wanted = 'scroll';
