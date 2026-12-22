@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GUARD_SEEN_KEY } from '@/modules/guard/pass';
 import { passStore } from './guard/passStore';
 import { resetCoach } from './flow/coach';
@@ -19,15 +19,20 @@ const setWindow = (props: Record<string, number>) => {
 };
 
 /** Scrolls into the hall; the guard opens 1.5 s after the drop has settled. */
-function enterHall() {
+async function enterHall() {
   setWindow({ scrollY: 1300 });
   act(() => {
     window.dispatchEvent(new Event('scroll'));
   });
-  act(() => {
-    vi.advanceTimersByTime(1600);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1600);
   });
 }
+
+/** The guard dialog is a lazy chunk: warm the module cache so it resolves within the fake clock. */
+beforeAll(async () => {
+  await import('./guard/GuardDialog');
+});
 
 const userWithTimers = () => userEvent.setup({ delay: null });
 
@@ -48,10 +53,10 @@ afterEach(() => {
 });
 
 describe('MuseumPage guard', () => {
-  it('opens the guard once on entering the hall and pauses scrolling', () => {
+  it('opens the guard once on entering the hall and pauses scrolling', async () => {
     render(<MuseumPage />);
     expect(screen.queryByRole('dialog')).toBeNull();
-    enterHall();
+    await enterHall();
     expect(screen.getByRole('dialog', { name: 'Le Gardien' })).toBeInTheDocument();
     expect(document.documentElement.style.overflow).toBe('hidden');
     expect(localStorage.getItem(GUARD_SEEN_KEY)).toBe('1');
@@ -60,7 +65,7 @@ describe('MuseumPage guard', () => {
   it('skipping gives the « Visiteur non contrôlé » pass, which reopens the guard', async () => {
     userWithTimers();
     render(<MuseumPage />);
-    enterHall();
+    await enterHall();
     fireEvent.click(screen.getByRole('button', { name: 'Plus tard' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.documentElement.style.overflow).toBe('');
@@ -69,10 +74,10 @@ describe('MuseumPage guard', () => {
     expect(screen.getByRole('button', { name: /Commencer l’interrogatoire/ })).toBeInTheDocument();
   });
 
-  it('does not open by itself a second time', () => {
+  it('does not open by itself a second time', async () => {
     localStorage.setItem(GUARD_SEEN_KEY, '1');
     render(<MuseumPage />);
-    enterHall();
+    await enterHall();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -84,14 +89,14 @@ describe('MuseumPage guard', () => {
     );
     userWithTimers();
     render(<MuseumPage />);
-    enterHall();
+    await enterHall();
     fireEvent.click(screen.getByRole('button', { name: 'Pass visiteur : Machine suspectée. Rejouer contre le Gardien' }));
     expect(screen.getByLabelText('Votre réponse')).toBeInTheDocument();
   });
 
-  it('puts the focus on the primary action and has a single exit', () => {
+  it('puts the focus on the primary action and has a single exit', async () => {
     render(<MuseumPage />);
-    enterHall();
+    await enterHall();
     expect(screen.getByRole('button', { name: /Commencer l’interrogatoire/ })).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Passer' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Quitter' })).toBeNull();
@@ -100,7 +105,7 @@ describe('MuseumPage guard', () => {
   it('shows the scroll coach mark after the guard has closed, never over it', async () => {
     userWithTimers();
     render(<MuseumPage />);
-    enterHall();
+    await enterHall();
     expect(screen.queryByText('Défilez pour avancer')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Plus tard' }));
     expect(screen.getByText('Défilez pour avancer').closest('[role="status"]')).not.toBeNull();

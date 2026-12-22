@@ -13,7 +13,6 @@ import { oeuvreUrl } from '@/lib/oeuvreUrl';
 import { shouldAutoOpenGuard } from '@/modules/guard/gate';
 import { createPass, type VisitorPass } from '@/modules/guard/pass';
 import { ExhibitPanel } from './ExhibitPanel';
-import { GuardDialog } from './guard/GuardDialog';
 import { guardSeen, loadPass, markGuardSeen, passStore, savePass } from './guard/passStore';
 import { MiniPass } from './guard/VisitorPass';
 import { Hud } from './Hud';
@@ -21,11 +20,9 @@ import { Landing } from './Landing';
 import { LoadingSplash } from './LoadingSplash';
 import { BRANDAK } from '@/content/brandak';
 import { Illustration } from './Illustration';
-import { EndingCard } from './ending/EndingCard';
 import { useEnding } from './ending/useEnding';
 import { CoachMarks } from './flow/CoachMarks';
 import { closeDialog, openDialog, useActiveDialog } from './flow/dialogs';
-import { MuseumMap } from './MuseumMap';
 import { Onboarding } from './Onboarding';
 import { clearVisited, trackVisits } from './visited';
 import { dispatchFlight, flightStore, reducedMotion, scrollStore, spinStore, useStore, viewportStore } from './stores';
@@ -37,6 +34,10 @@ import Link from 'next/link';
 /** The Brandak splash fills the screen while the 3D chunk loads. */
 const Scene = dynamic(() => import('@/museum/Scene'), { ssr: false, loading: () => <LoadingSplash /> });
 const FlightLayer = dynamic(() => import('@/museum/FlightLayer'), { ssr: false });
+/** Dialogs are only mounted on demand: their code stays out of the first load and is fetched when the browser is idle. */
+const GuardDialog = dynamic(() => import('./guard/GuardDialog').then((m) => m.GuardDialog), { ssr: false });
+const MuseumMap = dynamic(() => import('./MuseumMap').then((m) => m.MuseumMap), { ssr: false });
+const EndingCard = dynamic(() => import('./ending/EndingCard').then((m) => m.EndingCard), { ssr: false });
 
 let webglCache: boolean | null = null;
 const noopSubscribe = () => () => {};
@@ -275,6 +276,15 @@ export default function MuseumPage() {
   useGuardAutoOpen(webgl === true, active !== null || traveling, openGuard);
   useEffect(loadPass, []);
   useEffect(() => (webgl ? whenIdle(() => import('@/museum/FlightLayer').catch(() => undefined)) : undefined), [webgl]);
+  useEffect(
+    () =>
+      whenIdle(() => {
+        void import('./guard/GuardDialog').catch(() => undefined);
+        void import('./MuseumMap').catch(() => undefined);
+        void import('./ending/EndingCard').catch(() => undefined);
+      }),
+    [],
+  );
   useEffect(() => trackVisits(), []);
   // The cartel is a dialog like the others: it takes the turn when the visitor opens it.
   useEffect(() => {
