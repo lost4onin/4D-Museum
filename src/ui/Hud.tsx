@@ -94,7 +94,7 @@ export function Hud({ onOpenMap, onTravel, pass }: Props) {
           <Icon name="access" size={18} />
           <span className="hud__btn-label">Visite accessible</span>
         </Link>
-        <button type="button" className="hud__btn" aria-haspopup="dialog" onClick={onOpenMap}>
+        <button type="button" className="hud__btn" aria-haspopup="dialog" data-focus-home onClick={onOpenMap}>
           <Icon name="map" size={18} />
           <span className="hud__btn-label">Plan du musée</span>
         </button>

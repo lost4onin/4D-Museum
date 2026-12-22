@@ -23,6 +23,21 @@ function wrapTab(root: HTMLElement, e: KeyboardEvent) {
   }
 }
 
+/** Where focus goes when the dialog had no trigger (opened by a link): the HUD's map button, else the main heading. */
+export const FOCUS_HOME = ['[data-focus-home]', 'h1'];
+
+/** Gives focus back to the element that had it, or to a sensible home when that was the page body or is gone. */
+export function restoreFocus(before: HTMLElement | null, doc: Document = document) {
+  if (before && before !== doc.body && before.isConnected) {
+    before.focus();
+    return;
+  }
+  const home = FOCUS_HOME.map((q) => doc.querySelector<HTMLElement>(q)).find(Boolean);
+  if (!home) return;
+  if (!home.matches('button, a, [tabindex]')) home.setAttribute('tabindex', '-1');
+  home.focus({ preventScroll: true });
+}
+
 /**
  * Dialog focus handling: focus starts on the first focusable element, Tab and Shift+Tab stay inside, Escape closes,
  * and focus goes back to where it was when the dialog closes.
@@ -49,7 +64,7 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, onClose: () => 
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      before?.focus();
+      restoreFocus(before);
     };
   }, [ref]);
 }
