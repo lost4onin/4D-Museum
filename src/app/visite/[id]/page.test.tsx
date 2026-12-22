@@ -48,7 +48,7 @@ describe('cartel page', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Pourquoi ça compte pour 2046' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^ARPA-H\s?\(nouvel onglet\)$/ })).toHaveAttribute(
       'href',
-      'https://arpa-h.gov/research-and-funding/programs/print',
+      'https://arpa-h.gov/explore-funding/programs/print',
     );
   });
 

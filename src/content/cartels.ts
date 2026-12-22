@@ -45,7 +45,7 @@ export const CARTELS = {
     domain: 'Physique',
     summary: 'Le CERN trouve la particule qui manquait pour expliquer la masse de la matière.',
     story:
-      'Le 4 juillet 2012, au CERN, près de Genève, les expériences ATLAS et CMS annoncent la découverte d’une nouvelle particule dans les collisions du Grand collisionneur de hadrons. C’est le boson de Higgs, prédit dès 1964 pour expliquer comment les particules élémentaires acquièrent leur masse. Des milliers de chercheurs de plus de cent pays ont contribué à le traquer, et François Englert et Peter Higgs reçoivent le prix Nobel de physique dès 2013. La même année 2012, un autre basculement a lieu à Toronto : le réseau de neurones AlexNet, de l’équipe de Geoffrey Hinton, remporte haut la main un concours de reconnaissance d’images et lance l’apprentissage profond, base de l’IA moderne. Hinton recevra pour ces travaux le prix Nobel de physique 2024, avec John Hopfield.',
+      'Le 4 juillet 2012, au CERN, près de Genève, les expériences ATLAS et CMS annoncent la découverte d’une nouvelle particule dans les collisions du Grand collisionneur de hadrons. C’est le boson de Higgs, prédit dès 1964 pour expliquer comment les particules élémentaires acquièrent leur masse. Des milliers de chercheurs venus de dizaines de pays ont contribué à le traquer, et François Englert et Peter Higgs reçoivent le prix Nobel de physique dès 2013. La même année 2012, un autre basculement a lieu à Toronto : le réseau de neurones AlexNet, de l’équipe de Geoffrey Hinton, remporte haut la main le concours de reconnaissance d’images ImageNet et lance l’apprentissage profond, base de l’IA moderne.',
     where: 'CERN, à la frontière franco-suisse, près de Genève',
     who: 'Les collaborations ATLAS et CMS ; François Englert et Peter Higgs pour la théorie',
     whyItMatters:
@@ -53,7 +53,8 @@ export const CARTELS = {
     sources: [
       'https://home.cern/science/physics/higgs-boson',
       'https://www.nobelprize.org/prizes/physics/2013/summary/',
-      'https://www.nobelprize.org/prizes/physics/2024/summary/',
+      'https://physicstoday.aip.org/news/cerns-higgs-boson-discovery-the-pinnacle-of-international-scientific-collaboration',
+      'https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html',
     ],
   },
   '2012-crispr': {
@@ -66,7 +67,10 @@ export const CARTELS = {
     who: 'Emmanuelle Charpentier et Jennifer Doudna, avec leurs équipes',
     whyItMatters:
       'Soigner une maladie génétique en corrigeant sa cause est devenu possible. En 2046, la question n’est plus seulement « peut-on ? » mais « doit-on ? », et elle se tranche ensemble.',
-    sources: ['https://www.nobelprize.org/prizes/chemistry/2020/summary/'],
+    sources: [
+      'https://www.nobelprize.org/prizes/chemistry/2020/summary/',
+      'https://www.gov.uk/government/news/mhra-authorises-world-first-gene-therapy-that-aims-to-cure-sickle-cell-disease-and-transfusion-dependent-thalassemia',
+    ],
   },
   '2015-odd-climat': {
     title: 'L’accord de Paris sur le climat',
@@ -79,7 +83,7 @@ export const CARTELS = {
     whyItMatters:
       'L’accord a donné au monde un cap commun et un calendrier vérifiable. En 2046, chaque dixième de degré évité se compte encore en vies, en récoltes et en villes protégées.',
     sources: [
-      'https://www.unfccc.int/most-requested/key-aspects-of-the-paris-agreement',
+      'https://unfccc.int/most-requested/key-aspects-of-the-paris-agreement',
       'https://sdgs.un.org/2030agenda',
     ],
   },
@@ -88,8 +92,8 @@ export const CARTELS = {
     domain: 'Espace',
     summary: 'Huit radiotélescopes reliés à travers la Terre photographient l’ombre d’un trou noir.',
     story:
-      'Le 10 avril 2019, la collaboration Event Horizon Telescope dévoile la première image d’un trou noir : un anneau de lumière autour d’une ombre, au cœur de la galaxie M87, à 55 millions d’années-lumière. Ce trou noir, M87*, pèse environ 6,5 milliards de fois la masse du Soleil. Les mesures avaient été prises en avril 2017 par huit radiotélescopes, du Chili au pôle Sud et de Hawaï à l’Espagne, synchronisés pour former un télescope virtuel de la taille de la Terre. Plus de 200 chercheurs ont ensuite mis deux ans à reconstruire l’image, avec plusieurs équipes indépendantes pour la vérifier.',
-    where: 'Huit observatoires, du Chili au pôle Sud et de Hawaï à l’Espagne',
+      'Le 10 avril 2019, la collaboration Event Horizon Telescope dévoile la première image d’un trou noir : un anneau de lumière autour d’une ombre, au cœur de la galaxie M87, à 55 millions d’années-lumière. Ce trou noir, M87*, pèse environ 6,5 milliards de fois la masse du Soleil. Les mesures avaient été prises en avril 2017 par huit radiotélescopes répartis du pôle Sud à Hawaï, en passant par le Chili, le Mexique, l’Arizona et l’Espagne, synchronisés pour former un télescope virtuel de la taille de la Terre. Plus de 200 chercheurs ont ensuite mis deux ans à reconstruire l’image, avec plusieurs équipes indépendantes pour la vérifier.',
+    where: 'Huit radiotélescopes sur six sites, du Chili au pôle Sud, d’Hawaï à l’Espagne, au Mexique et en Arizona',
     who: 'La collaboration Event Horizon Telescope, plus de 200 chercheurs',
     whyItMatters:
       'En reliant ses instruments, l’humanité voit ce qu’aucun pays ne verrait seul. En 2046, c’est aussi une leçon de preuve : une image extraordinaire, confirmée par des équipes indépendantes avant d’être publiée.',
@@ -101,7 +105,7 @@ export const CARTELS = {
     summary: 'Trente ans de recherche patiente deviennent un vaccin en moins d’un an.',
     story:
       'En décembre 2020, moins d’un an après l’apparition de la Covid-19, les premiers vaccins à ARN messager sont autorisés, d’abord au Royaume-Uni le 2 décembre. Au lieu d’injecter un virus affaibli, on transmet aux cellules une notice qui leur fait fabriquer une protéine du virus, que le système immunitaire apprend à reconnaître. Cette percée repose sur les travaux de Katalin Karikó et Drew Weissman, qui avaient montré en 2005 comment rendre l’ARN tolérable pour l’organisme. BioNTech avec Pfizer, puis Moderna, produisent des milliards de doses, et Karikó et Weissman reçoivent le prix Nobel de médecine en 2023.',
-    where: 'Philadelphie, à l’université de Pennsylvanie ; Mayence, chez BioNTech ; Cambridge, chez Moderna',
+    where: 'Philadelphie, à l’université de Pennsylvanie ; Mayence, chez BioNTech ; Cambridge (Massachusetts), chez Moderna',
     who: 'Katalin Karikó et Drew Weissman ; BioNTech, Pfizer et Moderna',
     whyItMatters:
       'Un vaccin se conçoit désormais en quelques semaines dès que la séquence d’un virus est connue. En 2046, cette rapidité est notre meilleure assurance contre les prochaines pandémies.',
@@ -124,7 +128,7 @@ export const CARTELS = {
     domain: 'Espace',
     summary: 'Un premier étage géant revient se poser entre les bras de sa tour de lancement.',
     story:
-      'Le 13 octobre 2024, à Starbase, au Texas, SpaceX lance le cinquième vol d’essai de Starship, la plus grande fusée jamais construite. Sept minutes après le décollage, le premier étage Super Heavy revient vers son pas de tir et se fait saisir en vol par les deux bras mécaniques de la tour. Au lieu d’être perdu en mer, l’étage est récupéré pour revoler : la réutilisation, ouverte par les atterrissages de Falcon 9 depuis 2015, change d’échelle. Starship est aussi l’atterrisseur retenu par la NASA pour ramener des astronautes sur la Lune avec le programme Artemis.',
+      'Le 13 octobre 2024, à Starbase, au Texas, SpaceX lance le cinquième vol d’essai de Starship, la plus grande fusée jamais construite. Sept minutes après le décollage, le premier étage Super Heavy revient vers son pas de tir et se fait saisir en vol par les deux bras mécaniques de la tour. Au lieu d’être perdu en mer, l’étage est récupéré pour être réutilisé : la réutilisation, ouverte par les atterrissages de Falcon 9 depuis 2015, change d’échelle. Starship est aussi l’atterrisseur retenu par la NASA pour ramener des astronautes sur la Lune avec le programme Artemis.',
     where: 'Starbase, près de Boca Chica, au Texas',
     who: 'SpaceX et ses équipes d’ingénieurs',
     whyItMatters:
@@ -169,13 +173,14 @@ export const CARTELS = {
     domain: 'Ville',
     summary: 'Les villes boivent la pluie au lieu de la rejeter dans les égouts.',
     story:
-      'En 2030, année butoir des objectifs de développement durable de l’ONU, de nombreuses métropoles ont adopté le modèle de la ville-éponge. Parcs inondables, sols perméables, noues et toits végétalisés retiennent la pluie là où elle tombe, la filtrent et la rendent aux nappes. Les rues y gagnent aussi de l’ombre et de la fraîcheur pendant les canicules. Ce souvenir du futur prolonge une idée bien réelle : celle de l’architecte paysagiste chinois Kongjian Yu, dont la Chine a tiré seize villes pilotes dès 2015. Le bilan des objectifs reste contrasté, mais la ville-éponge compte parmi leurs réussites.',
+      'En 2030, année butoir des objectifs de développement durable de l’ONU, de nombreuses métropoles ont adopté le modèle de la ville-éponge. Parcs inondables, sols perméables, noues et toits végétalisés retiennent la pluie là où elle tombe, la filtrent et la rendent aux nappes. Les rues y gagnent aussi de l’ombre et de la fraîcheur pendant les canicules. Ce souvenir du futur prolonge une idée bien réelle : celle de l’architecte paysagiste chinois Kongjian Yu, sur laquelle la Chine a lancé seize villes pilotes dès 2015. Le bilan des objectifs reste contrasté, mais la ville-éponge compte parmi leurs réussites.',
     where: 'Des métropoles du monde entier, sur le modèle des villes pilotes chinoises',
     who: 'Urbanistes, paysagistes et habitants, dans la lignée de Kongjian Yu',
     whyItMatters:
       'Les pluies extrêmes et les canicules se multiplient avec le réchauffement. En 2046, une ville qui absorbe l’eau est une ville qui protège ses habitants.',
     sources: [
       'https://www.scientificamerican.com/article/sponge-cities-can-limit-urban-floods-and-droughts/',
+      'https://pmc.ncbi.nlm.nih.gov/articles/PMC7061963',
       'https://sdgs.un.org/goals/goal11',
     ],
   },
@@ -191,6 +196,7 @@ export const CARTELS = {
       'Concevoir un médicament ou une batterie en simulant chaque atome change le rythme de la découverte. En 2046, c’est aussi un défi pour la cryptographie qui protège nos échanges.',
     sources: [
       'https://www.ibm.com/quantum/blog/large-scale-ftqc',
+      'https://www.ibm.com/roadmaps/quantum/2033+',
       'https://www.microsoft.com/en-us/research/project/dna-storage/',
     ],
   },
@@ -218,7 +224,7 @@ export const CARTELS = {
       'Une énergie sans CO₂ en fonctionnement, au combustible abondant, et qui s’éteint d’elle-même en cas de problème. En 2046, elle commence à peine à compter : les renouvelables ont fait l’essentiel du chemin, la fusion vient s’y ajouter.',
     sources: [
       'https://www.iter.org/sites/default/files/media/2024-07/baseline_press_conference_summary_july-2024_b.pdf',
-      'https://lasers.llnl.gov/science/pursuit-of-ignition',
+      'https://lmf.llnl.gov/science/achieving-fusion-ignition',
     ],
   },
   '2042-bio-impression': {
@@ -231,19 +237,23 @@ export const CARTELS = {
     who: 'Chirurgiens, biologistes des cellules souches et ingénieurs en bio-impression',
     whyItMatters:
       'Chaque année, des dizaines de milliers de patients attendent une greffe qui ne vient pas. En 2046, les listes d’attente commencent enfin à fondre.',
-    sources: ['https://arpa-h.gov/research-and-funding/programs/print'],
+    sources: ['https://arpa-h.gov/explore-funding/programs/print'],
   },
   '2045-textile': {
     title: 'Le textile thermo-cinétique',
     domain: 'Matériaux',
     summary: 'Une veste qui transforme la chaleur du corps et la marche en électricité.',
     story:
-      'En 2045, une veste en textile thermo-cinétique remporte le grand prix du concours Lépine, à Paris. Ses fibres thermoélectriques convertissent l’écart de température entre la peau et l’air en courant, et ses fils triboélectriques récupèrent l’énergie de chaque pas. De quoi alimenter des capteurs de santé ou recharger un téléphone sans prise. Ce souvenir du futur prolonge des travaux réels : en 2020, la revue Nature Communications décrivait un tissu étirable, tissé de fibres thermoélectriques, qui produit du courant à partir de la chaleur du corps.',
+      'En 2045, une veste en textile thermo-cinétique remporte le grand prix du concours Lépine, à Paris. Ses fibres thermoélectriques convertissent l’écart de température entre la peau et l’air en courant, et ses fils triboélectriques, une piste réelle mais ici imaginée, récupéreraient l’énergie de chaque pas. De quoi alimenter des capteurs de santé ou recharger un téléphone sans prise. Ce souvenir du futur prolonge des travaux réels : en 2020, la revue Nature Communications décrivait un tissu étirable, tissé de fibres thermoélectriques, qui produit du courant à partir de la chaleur du corps.',
     where: 'Le concours Lépine, à Paris',
     who: 'Une équipe d’inventeurs en textiles intelligents',
     whyItMatters:
       'Chaque appareil qui se recharge en marchant, c’est une batterie et une prise de moins. En 2046, l’énergie la plus propre est celle qu’on ne gaspille pas.',
-    sources: ['https://www.nature.com/articles/s41467-020-14399-6', 'https://www.concours-lepine.com/'],
+    sources: [
+      'https://www.nature.com/articles/s41467-020-14399-6',
+      'https://www.nature.com/articles/s41467-019-08846-2',
+      'https://www.concours-lepine.com/',
+    ],
   },
 } satisfies Record<string, Cartel>;
 
@@ -256,6 +266,10 @@ export function cartelOf(id: string): Cartel | undefined {
 
 const SOURCE_NAMES: [host: string, name: string][] = [
   ['nobelprize.org', 'Prix Nobel'],
+  ['physicstoday.aip.org', 'Physics Today'],
+  ['papers.nips.cc', 'NeurIPS'],
+  ['gov.uk', 'Gouvernement britannique'],
+  ['ncbi.nlm.nih.gov', 'PubMed Central'],
   ['home.cern', 'CERN'],
   ['unfccc.int', 'ONU Climat'],
   ['un.org', 'Nations unies'],

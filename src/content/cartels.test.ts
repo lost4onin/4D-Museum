@@ -12,7 +12,7 @@ describe('CARTELS', () => {
         expect(c[field].trim().length).toBeGreaterThan(0);
       }
       expect(c.sources.length).toBeGreaterThanOrEqual(1);
-      expect(c.sources.length).toBeLessThanOrEqual(3);
+      expect(c.sources.length).toBeLessThanOrEqual(4);
       for (const url of c.sources) expect(url).toMatch(/^https:\/\//);
     }
   });
@@ -81,6 +81,8 @@ describe('sourceLabel', () => {
     expect(sourceLabel('https://www.nobelprize.org/prizes/chemistry/2020/summary/')).toBe('Prix Nobel');
     expect(sourceLabel('https://science.nasa.gov/mission/webb/')).toBe('NASA');
     expect(sourceLabel('https://sdgs.un.org/goals')).toBe('Nations unies');
+    expect(sourceLabel('https://lmf.llnl.gov/science/achieving-fusion-ignition')).toBe('Lawrence Livermore');
+    expect(sourceLabel('https://papers.nips.cc/paper_files/paper/2012/hash/x.html')).toBe('NeurIPS');
   });
 
   it('falls back to the bare host, or the raw text when it is not a URL', () => {
