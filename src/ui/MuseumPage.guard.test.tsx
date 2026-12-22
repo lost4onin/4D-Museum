@@ -108,6 +108,8 @@ describe('MuseumPage guard', () => {
     await enterHall();
     expect(screen.queryByText('Défilez pour avancer')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Plus tard' }));
+    // The hint waits until the painted landing mat has faded, a little past the end of the drop.
+    act(() => scrollStore.set({ p: 0.15 }));
     expect(screen.getByText('Défilez pour avancer').closest('[role="status"]')).not.toBeNull();
   });
 });
