@@ -2,16 +2,19 @@
 
 import { PerformanceMonitor } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SCENE } from '@/lib/scene/config';
-import { reducedMotion } from '@/ui/stores';
+import { reducedMotion, sceneReadyStore } from '@/ui/stores';
 import { lookUniforms } from '../materials';
 import { skyUniforms } from '../Sky';
 import { litFactor } from './dim';
 import { bakeDuskEnvironment } from './environment';
 import { dprFor, qualityFor, detectDevice, qualityStore } from './quality';
 
-type Debug = { calls: number; triangles: number; programs: number; dpr: number; tier: string };
+type Debug = { calls: number; triangles: number; programs: number; dpr: number; tier: string; firstFrameMs: number | null; envBakeMs: number | null };
+
+/** Time the environment bake took (ms), for the probe. */
+let envBakeMs: number | null = null;
 
 /**
  * The scene's look, once per canvas (`adaptive` = false leaves the pixel ratio alone, for a secondary canvas): the baked dusk environment, the shared shader clock, and the adaptive pixel
@@ -23,17 +26,29 @@ export function LookSetup({ adaptive = true }: Readonly<{ adaptive?: boolean }>)
   const get = useThree((s) => s.get);
   const setDpr = useThree((s) => s.setDpr);
 
+  // The first frame is drawn before the environment is baked: the bake (PMREM) is deferred to the next idle moment.
+  const [drawn, setDrawn] = useState(false);
+  const first = useRef(false);
+
   useEffect(() => {
-    if (typeof gl.capabilities === 'undefined') return;
-    const env = bakeDuskEnvironment(gl);
+    if (!drawn || typeof gl.capabilities === 'undefined') return;
+    let env: ReturnType<typeof bakeDuskEnvironment> | null = null;
     const { scene } = get();
-    scene.environment = env;
-    scene.environmentIntensity = SCENE.render.envIntensity;
+    const bake = () => {
+      const t0 = performance.now();
+      env = bakeDuskEnvironment(gl);
+      envBakeMs = performance.now() - t0;
+      scene.environment = env;
+      scene.environmentIntensity = SCENE.render.envIntensity;
+    };
+    const id = window.setTimeout(bake, 120);
     return () => {
+      window.clearTimeout(id);
+      if (!env) return;
       scene.environment = null;
       env.dispose();
     };
-  }, [gl, get]);
+  }, [drawn, gl, get]);
 
   useEffect(() => {
     if (process.env.NODE_ENV === 'production' || typeof window === 'undefined') return;
@@ -44,6 +59,8 @@ export function LookSetup({ adaptive = true }: Readonly<{ adaptive?: boolean }>)
       programs: gl.info.programs?.length ?? 0,
       dpr: gl.getPixelRatio(),
       tier: qualityStore.get().tier,
+      firstFrameMs: sceneReadyStore.get().firstFrameMs,
+      envBakeMs,
     });
     return () => {
       delete w.__museumDebug;
@@ -52,6 +69,11 @@ export function LookSetup({ adaptive = true }: Readonly<{ adaptive?: boolean }>)
 
   const reduced = reducedMotion();
   useFrame((state) => {
+    if (!first.current) {
+      first.current = true;
+      if (adaptive) sceneReadyStore.set({ ready: true, firstFrameMs: Math.round(performance.now()) });
+      setDrawn(true);
+    }
     lookUniforms.uTime.value = reduced ? 0 : state.clock.elapsedTime;
     state.scene.environmentIntensity = SCENE.render.envIntensity * litFactor(skyUniforms.uDim.value * 0.85);
   });

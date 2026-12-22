@@ -40,3 +40,6 @@ export function dispatchFlight(e: FlightEvent, win?: Window) {
   const reduced = reducedMotion(win);
   flightStore.set((s) => flightReducer(s, e, reduced));
 }
+
+/** Set when the main canvas has drawn its first frame (ms since navigation start); the loading card shows until then. */
+export const sceneReadyStore = createStore<{ ready: boolean; firstFrameMs: number | null }>({ ready: false, firstFrameMs: null });

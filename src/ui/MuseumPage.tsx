@@ -26,15 +26,22 @@ import { CoachMarks } from './flow/CoachMarks';
 import { closeDialog, openDialog, useActiveDialog } from './flow/dialogs';
 import { Onboarding } from './Onboarding';
 import { clearVisited, trackVisits } from './visited';
-import { dispatchFlight, flightStore, reducedMotion, scrollStore, spinStore, useStore, viewportStore } from './stores';
+import { dispatchFlight, flightStore, reducedMotion, sceneReadyStore, scrollStore, spinStore, useStore, viewportStore } from './stores';
 import { addSpin, useVitrineDrag } from './useVitrineDrag';
 import { TravelLayer } from './travel/TravelLayer';
 import { cameraStore, startTravel, travelStore } from './travel/travelStore';
 import Link from 'next/link';
 
 /** The Brandak splash fills the screen while the 3D chunk loads. */
-const Scene = dynamic(() => import('@/museum/Scene'), { ssr: false, loading: () => <LoadingSplash /> });
+const loadScene = () => import('@/museum/Scene');
+const Scene = dynamic(loadScene, { ssr: false });
 const FlightLayer = dynamic(() => import('@/museum/FlightLayer'), { ssr: false });
+/** The loading card sits under the canvas, so it shows from the first scroll until the first frame is drawn. */
+function SceneSplash() {
+  const { ready } = useStore(sceneReadyStore);
+  return ready ? null : <LoadingSplash />;
+}
+
 /** Dialogs are only mounted on demand: their code stays out of the first load and is fetched when the browser is idle. */
 const GuardDialog = dynamic(() => import('./guard/GuardDialog').then((m) => m.GuardDialog), { ssr: false });
 const MuseumMap = dynamic(() => import('./MuseumMap').then((m) => m.MuseumMap), { ssr: false });
@@ -280,6 +287,8 @@ export default function MuseumPage() {
   const traveling = useStore(travelStore) !== null;
   useGuardAutoOpen(webgl === true, active !== null || traveling, openGuard);
   useEffect(loadPass, []);
+  // The 3D chunk starts loading as soon as the page is interactive, not when the first scroll asks for it.
+  useEffect(() => (webgl ? whenIdle(() => void loadScene().catch(() => undefined)) : undefined), [webgl]);
   useEffect(() => (webgl ? whenIdle(() => import('@/museum/FlightLayer').catch(() => undefined)) : undefined), [webgl]);
   useEffect(
     () =>
@@ -358,6 +367,7 @@ export default function MuseumPage() {
       {webgl === false && <NoWebGL />}
       {webgl && (
         <div className="museum-canvas" aria-hidden="true">
+          <SceneSplash />
           <Scene />
         </div>
       )}
