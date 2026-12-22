@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
-import { clientIp, clientKey, expandIPv6, ipBucket } from './ip';
+import { describe, expect, it, vi } from 'vitest';
+import { clientIp, clientKey, expandIPv6, ipBucket, resetUntrustedWarning } from './ip';
 
 // Addresses are assembled from parts: documentation ranges only, and no literal IPs in the source.
 const v4 = (...p: number[]) => p.join('.');
@@ -60,5 +60,21 @@ describe('expandIPv6 and ipBucket', () => {
 
   it('gives a bucketed key from a request', () => {
     expect(clientKey(req({ 'x-real-ip': v6('2001', 'db8', '1', '2', '3', '4', '5', '6') }), vercel)).toBe('2001:db8:1:2::/64');
+  });
+});
+
+describe('untrusted deployments', () => {
+  it('warns once in production when no trusted proxy header is configured, and never trusts a spoofed header', () => {
+    resetUntrustedWarning();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const spoofed = req({ 'x-forwarded-for': A, 'user-agent': 'a', 'accept-language': 'fr' });
+    expect(clientIp(spoofed, { NODE_ENV: 'production' })).toBe('unknown');
+    expect(clientIp(req({ 'x-forwarded-for': B, 'user-agent': 'b' }), { NODE_ENV: 'production' })).toBe('unknown');
+    expect(warn).toHaveBeenCalledOnce();
+    expect(clientIp(spoofed, { NODE_ENV: 'production', VERCEL: '1' })).toBe(A);
+    resetUntrustedWarning();
+    clientIp(spoofed, { NODE_ENV: 'development' });
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
   });
 });

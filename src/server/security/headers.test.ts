@@ -31,6 +31,13 @@ describe('contentSecurityPolicy', () => {
   });
 });
 
+describe('CSP reporting', () => {
+  it('points violations at the report endpoint, with both reporting mechanisms', () => {
+    expect(contentSecurityPolicy({ NODE_ENV: 'production' })).toContain('report-uri /api/csp-report; report-to csp');
+    expect(byKey({})['Reporting-Endpoints']).toBe('csp="/api/csp-report"');
+  });
+});
+
 describe('securityHeaders', () => {
   it('ships the CSP report-only until CSP_ENFORCE=1', () => {
     expect(byKey({})['Content-Security-Policy-Report-Only']).toBeDefined();

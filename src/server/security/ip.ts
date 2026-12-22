@@ -53,6 +53,26 @@ export function expandIPv6(ip: string): number[] | null {
   return groups.map((g) => parseInt(g, 16));
 }
 
+let warned = false;
+
+/**
+ * Says once, in production, that no trusted proxy header is configured: every client then shares the "unknown" bucket,
+ * so one noisy client uses up the rate limits for all. This is the safe default (a spoofable `x-forwarded-for` would
+ * let anyone dodge the limits), and it is why per-client bucketing from `User-Agent` + `Accept-Language` is NOT done:
+ * both are chosen by the caller, so rotating them would hand an attacker a fresh bucket each time. Behind your own
+ * reverse proxy, set `TRUST_PROXY_HEADERS=1` (the proxy must overwrite `x-forwarded-for`/`x-real-ip`).
+ */
+function warnUntrusted(env: Env): void {
+  if (warned || env.NODE_ENV !== 'production') return;
+  warned = true;
+  console.warn('[security] no trusted client IP: set VERCEL=1 (automatic on Vercel) or TRUST_PROXY_HEADERS=1 behind a proxy; all clients share one rate-limit bucket.');
+}
+
+/** Tests only. */
+export function resetUntrustedWarning(): void {
+  warned = false;
+}
+
 /** The client IP, or "unknown" when no trusted header carries one. */
 export function clientIp(request: Request, env: Env = process.env): string {
   const h = request.headers;
@@ -62,6 +82,7 @@ export function clientIp(request: Request, env: Env = process.env): string {
   if (env.TRUST_PROXY_HEADERS === '1') {
     return clean(h.get('x-real-ip')) ?? clean(h.get('x-forwarded-for')) ?? 'unknown';
   }
+  warnUntrusted(env);
   return 'unknown';
 }
 

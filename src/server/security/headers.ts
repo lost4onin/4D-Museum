@@ -10,6 +10,11 @@
  *   self-hosts them); workers from the site and `blob:`; fetch and WebSocket to the site only (`ws:` in development
  *   for hot reload);
  * - on Vercel preview deployments only, the Vercel toolbar (vercel.live).
+ * Violations are reported to `/api/csp-report` (`report-uri` for every browser, `report-to` where supported); see
+ * `cspReport.ts`. Scripts keep `'unsafe-inline'` on purpose: a nonce needs dynamic rendering of every page and Next 16
+ * documents Partial Prerendering (`cacheComponents`, which the museum uses) as incompatible with nonce-based CSP; the
+ * hash-based alternative (experimental `sri`) is webpack-only and still experimental. So the policy stays report-only
+ * until a clean report run, then `CSP_ENFORCE=1`; revisit nonces if the pages stop being prerendered.
  * Framing is refused twice: `frame-ancestors 'none'` (ignored by browsers in report-only mode) and
  * `X-Frame-Options: DENY` (always enforced).
  */
@@ -21,6 +26,7 @@ export interface HeaderEntry {
   value: string;
 }
 
+export const CSP_REPORT_PATH = '/api/csp-report';
 const VERCEL_LIVE = 'https://vercel.live';
 
 export function contentSecurityPolicy(env: Env = process.env): string {
@@ -43,6 +49,8 @@ export function contentSecurityPolicy(env: Env = process.env): string {
     'base-uri': "'self'",
     'form-action': "'self'",
     'frame-ancestors': "'none'",
+    'report-uri': CSP_REPORT_PATH,
+    'report-to': 'csp',
   };
   return Object.entries(directives)
     .map(([k, v]) => `${k} ${v}`)
@@ -54,6 +62,7 @@ export function securityHeaders(env: Env = process.env): HeaderEntry[] {
   const cspKey = env.CSP_ENFORCE === '1' ? 'Content-Security-Policy' : 'Content-Security-Policy-Report-Only';
   return [
     { key: cspKey, value: contentSecurityPolicy(env) },
+    { key: 'Reporting-Endpoints', value: `csp="${CSP_REPORT_PATH}"` },
     { key: 'X-Frame-Options', value: 'DENY' },
     { key: 'X-Content-Type-Options', value: 'nosniff' },
     { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
