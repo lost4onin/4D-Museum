@@ -76,7 +76,12 @@ async function write(token: string, request?: Request): Promise<ToolText> {
   if (await isPassSpent(pass.gameId)) return failure('Cette partie a déjà signé le livre d’or. / This game has already signed.');
 
   const key = request ? clientKey(request) : 'mcp-anonymous';
-  const result = await signGuestbook({ name: preview.name, message: preview.message, verdict: pass.kind, origin: 'mcp', ipKey: key, who: key });
+  let result;
+  try {
+    result = await signGuestbook({ name: preview.name, message: preview.message, verdict: pass.kind, origin: 'mcp', ipKey: key, who: key });
+  } catch {
+    return failure('Le livre d’or est indisponible pour le moment : réessayez avec le même jeton de confirmation. / The guestbook is unavailable: retry with the same confirmation token.');
+  }
   if (!result.ok) {
     return failure(
       result.reason === 'rate-limited'
