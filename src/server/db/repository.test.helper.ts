@@ -156,6 +156,26 @@ export function repositoryContract(name: string, make: () => Promise<Repository>
       await repo.close();
     });
 
+    it('keeps the guestbook: pending until approved, newest first, visitor hash erased after 7 days', async () => {
+      const repo = await make();
+      const a = await repo.addGuestbookEntry({ name: 'Ada', message: 'Bravo.', verdict: 'human', origin: 'human', visitorHash: 'h1', at: T0 });
+      const b = await repo.addGuestbookEntry({ name: 'Claude', message: 'Salut.', verdict: 'machine', origin: 'mcp', at: T0 + 10 });
+      expect(a).toMatchObject({ name: 'Ada', status: 'pending', origin: 'human', createdAt: T0 });
+      expect(a).not.toHaveProperty('visitorHash');
+      expect(await repo.listGuestbook({ status: 'approved', limit: 10 })).toEqual([]);
+      expect((await repo.listGuestbook({ status: 'all', limit: 10 })).map((e) => e.name)).toEqual(['Claude', 'Ada']);
+      expect(await repo.setGuestbookStatus(a.id, 'approved')).toBe(true);
+      expect(await repo.setGuestbookStatus(b.id, 'rejected')).toBe(true);
+      expect(await repo.setGuestbookStatus('absent', 'approved')).toBe(false);
+      const open = await repo.listGuestbook({ status: 'approved', limit: 10 });
+      expect(open).toHaveLength(1);
+      expect(open[0]).toMatchObject({ id: a.id, status: 'approved', verdict: 'human' });
+      expect(await repo.listGuestbook({ status: 'all', limit: 1 })).toHaveLength(1);
+      const report = await repo.purge(T0 + 8 * DAY_MS);
+      expect(report.ipHashes).toBe(1);
+      expect(await repo.listGuestbook({ status: 'all', limit: 10 })).toHaveLength(2);
+    });
+
     it('counts hits in fixed windows', async () => {
       const repo = await make();
       const now = 10_500;

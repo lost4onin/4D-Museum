@@ -4,6 +4,8 @@
  * (`src/server/telemetry`), and are null when the visitor opted out.
  */
 
+import type { GuestbookEntry, GuestbookOrigin, GuestbookStatus, GuestbookVerdict } from '@/modules/guestbook/entry';
+
 export type RepositoryKind = 'postgres' | 'sqlite' | 'memory';
 export type GuardVerdict = 'human' | 'machine' | 'unknown';
 export type DetectorSource = 'web' | 'mcp';
@@ -90,6 +92,23 @@ export interface AchievementRecord {
   at?: number;
 }
 
+/** A signature to store. It starts `pending` until the admin approves it. */
+export interface GuestbookInput {
+  name: string;
+  message: string;
+  verdict: GuestbookVerdict;
+  origin: GuestbookOrigin;
+  /** Keyed hash of the visitor (or of the AI client); erased after 7 days. */
+  visitorHash?: string | null;
+  at?: number;
+}
+
+export interface GuestbookQuery {
+  /** One status, or every one (the admin list). */
+  status: GuestbookStatus | 'all';
+  limit: number;
+}
+
 export interface Count {
   key: string;
   count: number;
@@ -158,6 +177,13 @@ export interface Repository {
   recordDetectorRun(run: DetectorRunRecord): Promise<void>;
   recordMcpCall(call: McpCallRecord): Promise<void>;
   recordAchievement(unlock: AchievementRecord): Promise<void>;
+
+  /** Stores a signature as `pending`. */
+  addGuestbookEntry(entry: GuestbookInput): Promise<GuestbookEntry>;
+  /** Newest first. */
+  listGuestbook(query: GuestbookQuery): Promise<GuestbookEntry[]>;
+  /** Moderation; false when there is no such entry. */
+  setGuestbookStatus(id: string, status: GuestbookStatus): Promise<boolean>;
 
   summary(): Promise<AdminSummary>;
   recentInputs(limit: number): Promise<RecentInput[]>;

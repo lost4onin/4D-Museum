@@ -122,6 +122,23 @@ export const MIGRATIONS: Migration[] = [
       'create index if not exists counter_expires_idx on counter (expires_at)',
     ],
   },
+  {
+    id: 3,
+    name: 'guestbook',
+    statements: [
+      `create table if not exists guestbook_entry (
+        id text primary key,
+        created_at bigint not null,
+        name text not null,
+        message text not null,
+        verdict text not null,
+        origin text not null,
+        status text not null default 'pending',
+        visitor_hash text
+      )`,
+      'create index if not exists guestbook_status_idx on guestbook_entry (status, created_at)',
+    ],
+  },
 ];
 
 export const MIGRATIONS_TABLE = `create table if not exists schema_migration (

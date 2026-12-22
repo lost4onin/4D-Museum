@@ -29,7 +29,7 @@ describe('sqlite adapter', () => {
 
   it('runs migrations once', async () => {
     const driver = createSqliteDriver(openSqliteDatabase(':memory:'));
-    expect(await migrate(driver)).toBe(2);
+    expect(await migrate(driver)).toBe(3);
     expect(await migrate(driver)).toBe(0);
     await driver.close();
   });

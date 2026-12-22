@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import type { GuestbookEntry } from '@/modules/guestbook/entry';
 import {
   type AchievementRecord,
   type AdminSummary,
@@ -31,6 +33,7 @@ type StoredTurn = GuardTurnRecord & Stamped & { id: number };
 type StoredRun = DetectorRunRecord & Stamped & { id: number };
 type StoredCall = McpCallRecord & Stamped & { id: number };
 type StoredUnlock = AchievementRecord & Stamped;
+type StoredSignature = GuestbookEntry & { visitorHash: string | null };
 
 /** Keeps the newest `MAX_ROWS` rows so a long-lived instance can't grow without bound. */
 function pushCapped<T>(rows: T[], row: T): void {
@@ -82,6 +85,10 @@ export function tally(values: Iterable<string | null | undefined>, top = 50): Co
     .slice(0, top);
 }
 
+function publicEntry({ visitorHash: _hash, ...entry }: StoredSignature): GuestbookEntry {
+  return { ...entry };
+}
+
 export function createMemoryRepository(clock: () => number = Date.now): Repository {
   const visitors = new Map<string, Visitor>();
   const events: StoredEvent[] = [];
@@ -89,6 +96,7 @@ export function createMemoryRepository(clock: () => number = Date.now): Reposito
   const runs: StoredRun[] = [];
   const calls: StoredCall[] = [];
   const unlocks: StoredUnlock[] = [];
+  const signatures: StoredSignature[] = [];
   const counters = new Map<string, { start: number; count: number; expiresAt: number }>();
   const budgets = new Map<string, number>();
   const shared = new Map<string, { value: number; expiresAt: number }>();
@@ -150,6 +158,35 @@ export function createMemoryRepository(clock: () => number = Date.now): Reposito
       if (!known) pushCapped(unlocks, { ...unlock, createdAt: unlock.at ?? clock() });
     },
 
+    async addGuestbookEntry(entry) {
+      const stored: StoredSignature = {
+        id: randomUUID(),
+        createdAt: entry.at ?? clock(),
+        name: entry.name,
+        message: entry.message,
+        verdict: entry.verdict,
+        origin: entry.origin,
+        status: 'pending',
+        visitorHash: entry.visitorHash ?? null,
+      };
+      signatures.push(stored);
+      return publicEntry(stored);
+    },
+
+    async listGuestbook({ status, limit }) {
+      return signatures
+        .filter((s) => status === 'all' || s.status === status)
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .slice(0, limit)
+        .map(publicEntry);
+    },
+
+    async setGuestbookStatus(id, status) {
+      const found = signatures.find((s) => s.id === id);
+      if (found) found.status = status;
+      return Boolean(found);
+    },
+
     async summary(): Promise<AdminSummary> {
       return {
         kind: 'memory',
@@ -199,13 +236,19 @@ export function createMemoryRepository(clock: () => number = Date.now): Reposito
     async purge(now = clock()) {
       const cut = retentionCutoffs(now);
       const texts = clearOld(turns, 'answer', cut.text) + clearOld(runs, 'text', cut.text);
-      const ipHashes =
+      let ipHashes =
         clearOld(turns, 'ipHmac', cut.ip) +
         clearOld(runs, 'ipHmac', cut.ip) +
         clearOld(calls, 'ipHmac', cut.ip) +
         clearOld([...visitors.values()].map((v) => ({ ...v, createdAt: v.lastSeen, ref: v })), 'ipHmac', cut.ip, (row) => {
           row.ref.ipHmac = null;
         });
+      for (const s of signatures) {
+        if (s.createdAt < cut.ip && s.visitorHash !== null) {
+          s.visitorHash = null;
+          ipHashes++;
+        }
+      }
       const rows =
         dropOld(events, cut.rows) +
         dropOld(turns, cut.rows) +

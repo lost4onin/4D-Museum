@@ -45,7 +45,7 @@ describe('postgres adapter', () => {
     await repo.summary();
     await repo.summary();
     const locks = pg.log.filter((entry) => entry.query.includes(`pg_advisory_xact_lock(${MIGRATION_LOCK})`));
-    expect(locks).toHaveLength(2); // one per migration
+    expect(locks).toHaveLength(3); // one per migration
     expect(pg.log.filter((entry) => entry.query.startsWith('create table if not exists visitor'))).toHaveLength(1);
     expect(repo.kind).toBe('postgres');
     await repo.close();

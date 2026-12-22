@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import type { GuestbookEntry, GuestbookOrigin, GuestbookStatus, GuestbookVerdict } from '@/modules/guestbook/entry';
 import { MIGRATIONS, MIGRATIONS_TABLE } from './migrations';
 import {
   type AdminSummary,
@@ -40,6 +42,18 @@ const TABLES: Record<ExportTable, { table: string; order: string }> = {
 const json = (value: unknown): string | null => (value === undefined || value === null ? null : JSON.stringify(value));
 const num = (value: unknown): number => Number(value ?? 0);
 const str = (value: unknown): string | null => (value === null || value === undefined ? null : String(value));
+
+function toEntry(row: Row): GuestbookEntry {
+  return {
+    id: String(row.id),
+    createdAt: num(row.created_at),
+    name: String(row.name),
+    message: String(row.message),
+    verdict: String(row.verdict) as GuestbookVerdict,
+    origin: String(row.origin) as GuestbookOrigin,
+    status: String(row.status) as GuestbookStatus,
+  };
+}
 
 function counts(rows: Row[]): Count[] {
   return rows.map((row) => ({ key: String(row.key), count: num(row.count) }));
@@ -181,6 +195,32 @@ export function createSqlRepository(driver: SqlDriver, clock: () => number = Dat
       );
     },
 
+    async addGuestbookEntry(entry) {
+      const id = randomUUID();
+      const createdAt = entry.at ?? clock();
+      await run(
+        `insert into guestbook_entry (id, created_at, name, message, verdict, origin, status, visitor_hash)
+         values ($1, $2, $3, $4, $5, $6, 'pending', $7)`,
+        [id, createdAt, entry.name, entry.message, entry.verdict, entry.origin, entry.visitorHash ?? null],
+      );
+      return { id, createdAt, name: entry.name, message: entry.message, verdict: entry.verdict, origin: entry.origin, status: 'pending' };
+    },
+
+    async listGuestbook({ status, limit }) {
+      const where = status === 'all' ? '' : 'where status = $2';
+      const params = status === 'all' ? [limit] : [limit, status];
+      const rows = await all(
+        `select id, created_at, name, message, verdict, origin, status from guestbook_entry ${where}
+         order by created_at desc limit $1`,
+        params,
+      );
+      return rows.map(toEntry);
+    },
+
+    async setGuestbookStatus(id, status) {
+      return (await run('update guestbook_entry set status = $2 where id = $1', [id, status])) > 0;
+    },
+
     async summary(): Promise<AdminSummary> {
       const [visitors, events, guardTurns, guardGames, detectorRuns, mcpCalls, achievements] = await Promise.all([
         countOf('select count(*) as count from visitor'),
@@ -260,6 +300,7 @@ export function createSqlRepository(driver: SqlDriver, clock: () => number = Dat
       for (const table of ['guard_turn', 'detector_run', 'mcp_call']) {
         ipHashes += await run(`update ${table} set ip_hmac = null where created_at < $1 and ip_hmac is not null`, [cut.ip]);
       }
+      ipHashes += await run('update guestbook_entry set visitor_hash = null where created_at < $1 and visitor_hash is not null', [cut.ip]);
       let rows = 0;
       for (const table of ['museum_event', 'guard_turn', 'detector_run', 'mcp_call']) {
         rows += await run(`delete from ${table} where created_at < $1`, [cut.rows]);
