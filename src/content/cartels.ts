@@ -45,7 +45,7 @@ export const CARTELS = {
     domain: 'Physique',
     summary: 'Le CERN trouve la particule qui manquait pour expliquer la masse de la matière.',
     story:
-      'Le 4 juillet 2012, au CERN, près de Genève, les expériences ATLAS et CMS annoncent la découverte d’une nouvelle particule dans les collisions du Grand collisionneur de hadrons. C’est le boson de Higgs, prédit dès 1964 pour expliquer comment les particules élémentaires acquièrent leur masse. Des milliers de chercheurs venus de dizaines de pays ont contribué à le traquer, et François Englert et Peter Higgs reçoivent le prix Nobel de physique dès 2013. La même année 2012, un autre basculement a lieu à Toronto : le réseau de neurones AlexNet, de l’équipe de Geoffrey Hinton, remporte haut la main le concours de reconnaissance d’images ImageNet et lance l’apprentissage profond, base de l’IA moderne.',
+      'Le 4 juillet 2012, au CERN, près de Genève, les expériences ATLAS et CMS annoncent la découverte d’une nouvelle particule dans les collisions du Grand collisionneur de hadrons. C’est le boson de Higgs, prédit dès 1964 pour expliquer comment les particules élémentaires acquièrent leur masse. Des milliers de chercheurs venus de dizaines de pays ont contribué à le traquer, et François Englert et Peter Higgs reçoivent le prix Nobel de physique dès 2013.',
     where: 'CERN, à la frontière franco-suisse, près de Genève',
     who: 'Les collaborations ATLAS et CMS ; François Englert et Peter Higgs pour la théorie',
     whyItMatters:
@@ -54,7 +54,6 @@ export const CARTELS = {
       'https://home.cern/science/physics/higgs-boson',
       'https://www.nobelprize.org/prizes/physics/2013/summary/',
       'https://physicstoday.aip.org/news/cerns-higgs-boson-discovery-the-pinnacle-of-international-scientific-collaboration',
-      'https://papers.nips.cc/paper_files/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html',
     ],
   },
   '2012-crispr': {
