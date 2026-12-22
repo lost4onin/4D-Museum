@@ -34,6 +34,8 @@
 
 /* Orange soapstone messages */
 .soapstones { position: fixed; inset: 0; z-index: 12; pointer-events: none; }
+/* On phones the messages would sit on the column bases and the labels: they stay desktop-only. */
+@media (max-width: 639px) { .soapstones { display: none; } }
 .soapstone { position: absolute; left: 0; top: 0; will-change: transform; }
 .soapstone__anchor { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
 .soapstone__glyph {
