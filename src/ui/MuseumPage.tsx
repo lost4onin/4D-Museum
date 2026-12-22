@@ -101,7 +101,7 @@ function showNotice(text: string): () => void {
 function openRequestedExhibit(): () => void {
   const id = new URLSearchParams(window.location.search).get('oeuvre');
   if (!id) return () => {};
-  if (!EXHIBITS.some((e) => e.id === id)) return showNotice('Œuvre introuvable');
+  if (!EXHIBITS.some((e) => e.id === id)) return showNotice('Å’uvre introuvable');
   if (cameraStore.get()) {
     startTravel(id);
     return () => {};
