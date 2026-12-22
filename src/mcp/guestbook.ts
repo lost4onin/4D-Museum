@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { GUESTBOOK_VERDICT_LABEL, MESSAGE_MAX, NAME_MAX, checkEntry } from '@/modules/guestbook/entry';
 import { signGuestbook } from '@/server/guestbook/service';
-import { isPassSpent, issueConfirmToken, readConfirmToken, readPassToken, spendPass } from '@/server/guestbook/tokens';
-import { clientKey } from '@/server/security';
+import { PASS_SPENT_TEXT, claimPass, isPassSpent, issueConfirmToken, readConfirmToken, readPassToken, releasePass } from '@/server/guestbook/tokens';
+import { getRepository } from '@/server/db';
+import { clientKey, createLimiter } from '@/server/security';
 
 /**
  * `sign_guestbook`: an AI signs the museum's guestbook (« Livre d’or »), in two steps.
@@ -51,14 +52,23 @@ const success = (value: z.infer<typeof signGuestbookOutput>): ToolText => ({
 const NEED_PASS =
   'Il faut le laissez-passer d’une partie finie : jouez guard_start puis guard_answer jusqu’à done: true, et envoyez guestbookToken. / A finished guard game is required: play guard_start and guard_answer until done: true, then send guestbookToken.';
 
+/** Step 1 costs nothing to write but should not be spammable: a few previews per game, more per client an hour. */
+const previewsPerGame = createLimiter({ name: 'guestbook-preview-game', limit: 5, windowMs: 3_600_000 });
+const previewsPerClient = createLimiter({ name: 'guestbook-preview-client', limit: 30, windowMs: 3_600_000 });
+const TOO_MANY_PREVIEWS = 'Trop d’aperçus : attendez un peu avant de recommencer. / Too many previews: wait a little before trying again.';
+
 export async function signGuestbookTool(input: SignGuestbookInput, request?: Request): Promise<ToolText> {
+  getRepository(); // plugs the shared counters before any pass is read
   if (input.confirmationToken) return write(input.confirmationToken, request);
 
   const pass = readPassToken(input.guestbookToken);
   if (!pass) return failure(NEED_PASS);
-  if (await isPassSpent(pass.gameId)) return failure('Cette partie a déjà signé le livre d’or : une signature par partie. / This game has already signed: one signature per game.');
+  if (await isPassSpent(pass.gameId)) return failure(`${PASS_SPENT_TEXT} / This game has already signed: one signature per game.`);
   const checked = checkEntry(input);
   if (!checked.ok) return failure(`${checked.text} / Name and message are required (name ≤ ${NAME_MAX}, message ≤ ${MESSAGE_MAX} characters), with no links or markup.`);
+
+  const [game, client] = await Promise.all([previewsPerGame.check(pass.gameId), previewsPerClient.check(request ? clientKey(request) : 'mcp-anonymous')]);
+  if (!game.ok || !client.ok) return failure(TOO_MANY_PREVIEWS);
 
   return success({
     status: 'preview',
@@ -73,23 +83,25 @@ async function write(token: string, request?: Request): Promise<ToolText> {
   const preview = readConfirmToken(token);
   if (!preview) return failure('Jeton de confirmation inconnu ou expiré : recommencez l’étape 1. / Unknown or expired confirmation token: start again at step 1.');
   const { pass } = preview;
-  if (await isPassSpent(pass.gameId)) return failure('Cette partie a déjà signé le livre d’or. / This game has already signed.');
+  // Spend first, so two parallel confirmations cannot both write; hand it back only if the write fails.
+  if (!(await claimPass(pass.gameId))) return failure(`${PASS_SPENT_TEXT} / This game has already signed.`);
 
   const key = request ? clientKey(request) : 'mcp-anonymous';
   let result;
   try {
     result = await signGuestbook({ name: preview.name, message: preview.message, verdict: pass.kind, origin: 'mcp', ipKey: key, who: key });
   } catch {
+    await releasePass(pass.gameId);
     return failure('Le livre d’or est indisponible pour le moment : réessayez avec le même jeton de confirmation. / The guestbook is unavailable: retry with the same confirmation token.');
   }
   if (!result.ok) {
+    await releasePass(pass.gameId);
     return failure(
       result.reason === 'rate-limited'
         ? `Trop de signatures aujourd’hui : réessayez dans ${Math.ceil(result.retryAfterS / 60)} min. / Too many signatures today.`
         : result.text,
     );
   }
-  await spendPass(pass.gameId);
   return success({
     status: 'pending',
     name: result.entry.name,

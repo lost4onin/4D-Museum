@@ -44,6 +44,31 @@ describe('sign_guestbook', () => {
     expect(await repo.listGuestbook({ status: 'all', limit: 5 })).toHaveLength(1);
   });
 
+  it('writes once when two confirmations race, and hands the pass back if the write fails', async () => {
+    const req = request();
+    const preview = await signGuestbookTool({ guestbookToken: pass('game-race', 'human'), name: 'Ada', message: 'Course de confirmations' }, req);
+    const token = out(preview).confirmationToken;
+    const both = await Promise.all([signGuestbookTool({ confirmationToken: token }, req), signGuestbookTool({ confirmationToken: token }, req)]);
+    expect(both.filter((r) => r.isError)).toHaveLength(1);
+    expect(await repo.listGuestbook({ status: 'all', limit: 5 })).toHaveLength(1);
+
+    const retry = await signGuestbookTool({ guestbookToken: pass('game-fail', 'human'), name: 'Ada', message: 'Écriture qui échoue' }, req);
+    const add = repo.addGuestbookEntry.bind(repo);
+    repo.addGuestbookEntry = () => Promise.reject(new Error('down'));
+    expect((await signGuestbookTool({ confirmationToken: out(retry).confirmationToken }, req)).isError).toBe(true);
+    repo.addGuestbookEntry = add;
+    expect((await signGuestbookTool({ confirmationToken: out(retry).confirmationToken }, req)).isError).toBeUndefined();
+  });
+
+  it('limits previews per game', async () => {
+    const t = pass('game-previews', 'human');
+    const req = request();
+    const results = [];
+    for (let i = 0; i < 6; i++) results.push((await signGuestbookTool({ guestbookToken: t, name: 'Ada', message: `Aperçu numéro ${i}` }, req)).isError);
+    expect(results.slice(0, 5).every((e) => e === undefined)).toBe(true);
+    expect(results[5]).toBe(true);
+  });
+
   it('needs a genuine pass: none, forged, or minted for another purpose', async () => {
     for (const guestbookToken of [undefined, 'x'.repeat(30), sign('guard-game', { g: 'x', k: 'human', c: 5 })]) {
       const r = await signGuestbookTool({ guestbookToken, name: 'Ada', message: 'Bonjour' }, request());

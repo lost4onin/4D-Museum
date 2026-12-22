@@ -63,7 +63,21 @@ export async function isPassSpent(gameId: string, now = Date.now()): Promise<boo
   return (await counterStore().get(spentKey(gameId), now)) > 0;
 }
 
-/** Marks the game's signature as used. */
-export async function spendPass(gameId: string, now = Date.now()): Promise<void> {
-  await counterStore().incr(spentKey(gameId), 1, PASS_TTL_S * 1000 * 2, now);
+/**
+ * Spends the game's one signature, atomically: the first caller gets `true`, every other one (a replay, a parallel
+ * call, the website after MCP) gets `false`. Hand it back with `releasePass` if the write then fails.
+ */
+export async function claimPass(gameId: string, now = Date.now()): Promise<boolean> {
+  const store = counterStore();
+  const ttl = PASS_TTL_S * 1000 * 2;
+  if ((await store.incr(spentKey(gameId), 1, ttl, now)) === 1) return true;
+  await store.incr(spentKey(gameId), -1, ttl, now); // the loser undoes its own count, so the owner's release still frees the pass
+  return false;
 }
+
+/** Gives the signature back after a failed write, so the same pass can try again. */
+export async function releasePass(gameId: string, now = Date.now()): Promise<void> {
+  await counterStore().incr(spentKey(gameId), -1, PASS_TTL_S * 1000 * 2, now);
+}
+
+export const PASS_SPENT_TEXT = 'Cette partie a déjà signé le livre d’or : une signature par partie.';
