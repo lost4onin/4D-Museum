@@ -85,8 +85,10 @@ export function tally(values: Iterable<string | null | undefined>, top = 50): Co
     .slice(0, top);
 }
 
-function publicEntry({ visitorHash: _hash, ...entry }: StoredSignature): GuestbookEntry {
-  return { ...entry };
+function publicEntry(stored: StoredSignature): GuestbookEntry {
+  const entry: Partial<StoredSignature> = { ...stored };
+  delete entry.visitorHash;
+  return entry as GuestbookEntry;
 }
 
 export function createMemoryRepository(clock: () => number = Date.now): Repository {

@@ -177,6 +177,17 @@ export async function guardStartTool(request?: Request): Promise<ToolText> {
   });
 }
 
+type AnswerRequest = Parameters<typeof answerGame>[0];
+
+/** One turn with the model, then without it if that throws; null when even the rules-only turn fails. */
+async function playTurn(req: AnswerRequest, chat: ChatJSON | null) {
+  try {
+    return await answerGame(req, { chat });
+  } catch {
+    return answerGame(req, { chat: null }).catch(() => null);
+  }
+}
+
 /** `guard_answer`: one turn. The LLM goes through the shared budget gate; without it the guard plays by its rules. */
 export async function guardAnswerTool({ token, answer }: GuardAnswerInput, privacy: RequestPrivacy | null, request?: Request): Promise<ToolText> {
   const limit = await limiter.check(request ? clientKey(request) : 'mcp-anonymous');
@@ -201,16 +212,8 @@ export async function guardAnswerTool({ token, answer }: GuardAnswerInput, priva
     : null;
 
   const req = { token: unpacked.gameToken, history: unpacked.history, answer: { text: answer } };
-  let outcome;
-  try {
-    outcome = await answerGame(req as Parameters<typeof answerGame>[0], { chat });
-  } catch {
-    try {
-      outcome = await answerGame(req as Parameters<typeof answerGame>[0], { chat: null });
-    } catch {
-      return failure('Le Gardien a eu un malaise. Réessayez ou recommencez avec guard_start. / The guard faltered: retry or start again.');
-    }
-  }
+  const outcome = await playTurn(req as Parameters<typeof answerGame>[0], chat);
+  if (!outcome) return failure('Le Gardien a eu un malaise. Réessayez ou recommencez avec guard_start. / The guard faltered: retry or start again.');
   if (!outcome.ok) return failure(`${outcome.message} / (${outcome.reason})`);
 
   recordTurn(privacy ?? ANONYMOUS, outcome.record, model, Date.now() - started);
