@@ -4,9 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { ENDING_DELAY_MS, ENDING_FROM_P, ENDING_REARM_P } from '../ending/ending';
 import { scrollStore } from '../stores';
 import { definitionOf, TIER_LABEL } from '@/lib/achievements/definitions';
+import { fr } from '@/lib/fr';
 import { on } from '@/lib/events';
 import { useActiveDialog } from '../flow/dialogs';
-import { openAchievements } from './achievementsStore';
+import { openAchievements, panelStore } from './achievementsStore';
+import { useStoreValue } from './useStoreValue';
 import { TierIcon } from './TierIcon';
 
 /** How long a toast stays, then how long it takes to leave before the next one comes. */
@@ -60,7 +62,8 @@ export function ToastHost() {
   const dialog = useActiveDialog();
   // The closing card has the floor on its own: no toast over it, they come back when it closes.
   const held = useArrivalHold() || dialog === 'ending';
-  const paused = dialog !== null || held;
+  const panelOpen = useStoreValue(panelStore);
+  const paused = dialog !== null || held || panelOpen;
 
   useEffect(() => on('achievement.unlocked', ({ id }) => setShown((s) => ({ ...s, queue: [...s.queue, id] }))), []);
 
@@ -99,8 +102,8 @@ export function ToastHost() {
           <TierIcon tier={def.tier} size={40} />
           <span className="ach-toast__body">
             <span className="ach-toast__eyebrow">Succès débloqué · {TIER_LABEL[def.tier]}</span>
-            <span className="ach-toast__name">{def.name}</span>
-            <span className="ach-toast__desc">{def.description}</span>
+            <span className="ach-toast__name">{fr(def.name)}</span>
+            <span className="ach-toast__desc">{fr(def.description)}</span>
           </span>
         </button>
       )}

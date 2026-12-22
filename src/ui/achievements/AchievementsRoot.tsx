@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { startAchievements } from '@/lib/achievements/engine';
-import { emit } from '@/lib/events';
+import { emit, on } from '@/lib/events';
 import { SCENE } from '@/lib/scene/config';
 import { scrollStore } from '../stores';
 import { achievementsStore } from './achievementsStore';
@@ -25,6 +25,7 @@ export function AchievementsRoot() {
     const off = engine.state.subscribe(() => achievementsStore.set(engine.state.get()));
     const signals = startHostSignals({ feed: engine.feed, progress: () => scrollStore.get().p, subscribeScroll: scrollStore.subscribe, scene: SCENE,
       onHome: () => window.location.pathname === '/',
+      subscribeWalked: (listener) => on('museum.walked', ({ year }) => listener(year)),
     });
     return () => {
       signals();

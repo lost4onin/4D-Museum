@@ -1,13 +1,13 @@
 'use client';
 
 import { ACHIEVEMENTS } from '@/lib/achievements/definitions';
-import { unlockedCount } from '@/lib/achievements/reducer';
+import { EMPTY_STATE, unlockedCount } from '@/lib/achievements/reducer';
 import { achievementsStore, openAchievements } from './achievementsStore';
 import { useStoreValue } from './useStoreValue';
 
 /** A small trophy that opens the achievements panel. `className` lets each header style it like its neighbours. */
 export function TrophyButton({ className = 'hud__btn' }: Readonly<{ className?: string }>) {
-  const state = useStoreValue(achievementsStore);
+  const state = useStoreValue(achievementsStore, EMPTY_STATE);
   const count = unlockedCount(state);
   return (
     <button
