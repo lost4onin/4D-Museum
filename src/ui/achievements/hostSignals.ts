@@ -5,6 +5,12 @@ export const KEY_ACTIONS_NEEDED = 5;
 /** Just past the entrance, the walk is « back at 2006 ». */
 export const START_MARGIN = 0.02;
 export const END_FROM = 0.985;
+/** The end only counts for a visitor who walked: this much progress by ordinary scrolling (jumps in the address bar don't count)... */
+export const WALKED_P = 0.3;
+/** ...a single scroll event moving more than this is a jump, not a walk... */
+export const JUMP_P = 0.15;
+/** ...or this many different works passed by the camera (a travel passes them too). */
+export const WORKS_PASSED = 3;
 
 export interface SceneThresholds {
   scroll: { dropEnd: number };
@@ -20,6 +26,8 @@ export interface HostOptions {
   onHome?: () => boolean;
   doc?: Document;
   idleMs?: number;
+  /** Calls the listener with the year of each work the camera passes. */
+  subscribeWalked?: (listener: (year: number) => void) => () => void;
 }
 
 /**
@@ -35,6 +43,10 @@ export function startHostSignals(options: HostOptions): () => void {
   let pointerUsed = false;
   let keyActions = 0;
   let idleTimer: ReturnType<typeof setTimeout> | undefined;
+  let lastP = options.progress();
+  let walkedP = 0;
+  const passed = new Set<number>();
+  const hasWalked = () => walkedP >= WALKED_P || passed.size >= WORKS_PASSED;
 
   const once = (event: AchievementEvent) => {
     if (sent.has(event.type)) return;
@@ -44,10 +56,15 @@ export function startHostSignals(options: HostOptions): () => void {
 
   const onScroll = () => {
     const p = options.progress();
+    const step = Math.abs(p - lastP);
+    if (step <= JUMP_P) walkedP += step;
+    lastP = p;
     if (p >= scene.scroll.dropEnd) once({ type: 'entrance.crossed' });
     if (p >= END_FROM) {
-      reachedEnd = true;
-      once({ type: 'scroll.end' });
+      if (hasWalked()) {
+        reachedEnd = true;
+        once({ type: 'scroll.end' });
+      }
     } else if (reachedEnd && p <= scene.scroll.dropEnd + START_MARGIN) {
       once({ type: 'scroll.start' });
     }
@@ -78,6 +95,11 @@ export function startHostSignals(options: HostOptions): () => void {
     onScroll();
     armIdle();
   });
+  // A visitor who arrived by a jump gets the end once enough works have gone by.
+  const offWalked = options.subscribeWalked?.((year) => {
+    passed.add(year);
+    onScroll();
+  });
   doc.addEventListener('pointerdown', onPointer);
   doc.addEventListener('pointermove', armIdle, { passive: true });
   doc.addEventListener('wheel', armIdle, { passive: true });
@@ -88,6 +110,7 @@ export function startHostSignals(options: HostOptions): () => void {
   return () => {
     clearTimeout(idleTimer);
     offScroll();
+    offWalked?.();
     doc.removeEventListener('pointerdown', onPointer);
     doc.removeEventListener('pointermove', armIdle);
     doc.removeEventListener('wheel', armIdle);

@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AchievementEvent } from '@/lib/achievements/types';
-import { END_FROM, IDLE_MS, KEY_ACTIONS_NEEDED, startHostSignals } from './hostSignals';
+import { END_FROM, IDLE_MS, JUMP_P, KEY_ACTIONS_NEEDED, startHostSignals, WALKED_P, WORKS_PASSED } from './hostSignals';
 
 const scene = { scroll: { dropEnd: 0.12 }, drop: { fadeFrom: 0.1 } };
 
 function setup(onHome = true) {
   let p = 0;
+  const walkers = new Set<(year: number) => void>();
   const listeners = new Set<() => void>();
   const events: AchievementEvent[] = [];
   const stop = startHostSignals({
@@ -17,12 +18,21 @@ function setup(onHome = true) {
     },
     scene,
     onHome: () => onHome,
+    subscribeWalked: (l) => {
+      walkers.add(l);
+      return () => walkers.delete(l);
+    },
   });
   const scrollTo = (next: number) => {
     p = next;
     listeners.forEach((l) => l());
   };
-  return { events, stop, scrollTo, types: () => events.map((e) => e.type) };
+  /** Scrolls in steps of 0.1, the way a visitor walks. */
+  const walkTo = (next: number) => {
+    while (Math.abs(next - p) > 1e-9) scrollTo(Math.abs(next - p) < 0.1 ? next : p + Math.sign(next - p) * 0.1);
+  };
+  const pass = (year: number) => walkers.forEach((l) => l(year));
+  return { events, stop, scrollTo, walkTo, pass, types: () => events.map((e) => e.type) };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -33,20 +43,44 @@ describe('startHostSignals', () => {
     const s = setup();
     s.scrollTo(0.05);
     expect(s.types()).toEqual([]);
-    s.scrollTo(0.3);
-    s.scrollTo(0.4);
-    s.scrollTo(END_FROM);
-    s.scrollTo(0.5);
-    s.scrollTo(0.13);
-    s.scrollTo(0.13);
+    s.walkTo(END_FROM);
+    s.walkTo(0.5);
+    s.walkTo(0.13);
+    s.walkTo(0.13);
     expect(s.types()).toEqual(['entrance.crossed', 'scroll.end', 'scroll.start']);
+    s.stop();
+  });
+
+  it('does not hand out the end to a jump to the last item', () => {
+    const s = setup();
+    s.scrollTo(1);
+    expect(JUMP_P).toBeLessThan(1);
+    expect(s.types()).toEqual(['entrance.crossed']);
+    s.stop();
+  });
+
+  it('gives the end to a jump once enough works have been passed', () => {
+    const s = setup();
+    s.scrollTo(1);
+    for (let year = 2010; year < 2010 + WORKS_PASSED - 1; year += 1) s.pass(year);
+    expect(s.types()).not.toContain('scroll.end');
+    s.pass(2030);
+    expect(s.types()).toContain('scroll.end');
+    s.stop();
+  });
+
+  it('needs a real stretch of walking', () => {
+    const s = setup();
+    s.walkTo(WALKED_P / 2);
+    s.scrollTo(1);
+    expect(s.types()).not.toContain('scroll.end');
     s.stop();
   });
 
   it('does not report a way back before the end was reached', () => {
     const s = setup();
-    s.scrollTo(0.3);
-    s.scrollTo(0.13);
+    s.walkTo(0.3);
+    s.walkTo(0.13);
     expect(s.types()).toEqual(['entrance.crossed']);
     s.stop();
   });
