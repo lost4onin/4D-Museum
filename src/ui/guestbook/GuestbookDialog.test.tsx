@@ -74,3 +74,15 @@ describe('GuestbookDialog without a signed token', () => {
     passStore.set(null);
   });
 });
+
+describe('GuestbookDialog accessibility', () => {
+  it('opens on the name field and focuses the invalid field with a linked error', async () => {
+    render(<GuestbookDialog onClose={vi.fn()} />);
+    const name = screen.getByLabelText('Votre nom ou pseudonyme');
+    expect(name).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'Signer' }));
+    await waitFor(() => expect(name).toHaveAttribute('aria-invalid', 'true'));
+    expect(name).toHaveFocus();
+    expect(document.getElementById(name.getAttribute('aria-describedby') ?? '')).toHaveTextContent(/\S/);
+  });
+});
