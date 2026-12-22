@@ -7,21 +7,14 @@ export function announcement(result: Pick<AnalysisResult, 'score' | 'band'>): st
   return `Score ${result.score} sur 100, ${BAND[result.band].label}`;
 }
 
-/** The staged loader: each step starts after `at` ms. The last one lasts until the answer. */
-export const LOADING_STAGES = [
-  { at: 0, label: 'Lecture du texte…' },
-  { at: 900, label: 'Relevé des affirmations…' },
-  { at: 2600, label: 'Calcul du score' },
-] as const;
+/**
+ * What the analysis does, in order. The server reports no progress while it works, so these steps are shown as a plain
+ * list of what is going on, never as a bar or a checklist that ticks over by itself.
+ */
+export const LOADING_STAGES = [{ label: 'Lecture du texte' }, { label: 'Relevé des affirmations' }, { label: 'Calcul du score' }] as const;
 
-/** Index of the stage shown `elapsed` ms after the request started. */
-export function stageAt(elapsed: number): number {
-  let i = 0;
-  LOADING_STAGES.forEach((s, k) => {
-    if (elapsed >= s.at) i = k;
-  });
-  return i;
-}
+/** The line under the steps: honest about the wait, since nothing tells how far along the server is. */
+export const LOADING_NOTE = 'Le serveur ne signale pas son avancement : comptez de quelques secondes à une trentaine.';
 
 /** The request gives up after this long: the route itself answers within 30 s. */
 export const REQUEST_TIMEOUT_MS = 32_000;

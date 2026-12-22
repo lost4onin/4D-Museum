@@ -85,7 +85,7 @@ describe('DetectorPanel', () => {
     expect(screen.getByLabelText('Texte à analyser')).toHaveFocus();
   });
 
-  it('shows a staged loader that can be cancelled', async () => {
+  it('lists the analysis steps honestly and can be cancelled', async () => {
     let seen: AbortSignal | undefined;
     vi.stubGlobal(
       'fetch',
@@ -102,9 +102,11 @@ describe('DetectorPanel', () => {
     await user.type(screen.getByLabelText('Texte à analyser'), 'Un texte');
     await user.click(screen.getByRole('button', { name: /Analyser/ }));
     expect(screen.getByRole('heading', { name: 'Analyse en cours' })).toBeInTheDocument();
-    expect(screen.getByText('Lecture du texte…')).toBeInTheDocument();
-    expect(screen.getByText('Relevé des affirmations…')).toBeInTheDocument();
+    expect(screen.getByText('Lecture du texte')).toBeInTheDocument();
+    expect(screen.getByText('Relevé des affirmations')).toBeInTheDocument();
     expect(screen.getByText('Calcul du score')).toBeInTheDocument();
+    expect(screen.getByText(/ne signale pas son avancement/)).toBeInTheDocument();
+    expect(document.querySelector('[aria-current="step"]')).toBeNull();
     expect(screen.getByRole('button', { name: /Analyse en cours/ })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Annuler' }));
     expect(seen?.aborted).toBe(true);

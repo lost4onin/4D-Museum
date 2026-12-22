@@ -11,7 +11,7 @@ import { Icon } from '../icons';
 import { Illustration } from '../Illustration';
 import { PrivacyNotice } from './PrivacyNotice';
 import { Advice, Claims, CriteriaList, Highlighted, HowComputed, ScoreCard } from './ResultView';
-import { announcement, LOADING_STAGES, REQUEST_TIMEOUT_MS, stageAt } from './view';
+import { announcement, LOADING_NOTE, LOADING_STAGES, REQUEST_TIMEOUT_MS } from './view';
 
 type Outcome = { result: AnalysisResult } | { error: string } | { cancelled: true };
 
@@ -38,27 +38,21 @@ export async function requestAnalysis(text: string, example: string | null, sign
 
 type Phase = 'idle' | 'loading' | 'result';
 
-function Loader({ stage, onCancel }: Readonly<{ stage: number; onCancel: () => void }>) {
+function Loader({ onCancel }: Readonly<{ onCancel: () => void }>) {
   return (
     <div className="det-side det-loading" aria-busy="true" aria-labelledby="det-loading-title">
       <h2 id="det-loading-title" className="det-kicker">
         Analyse en cours
       </h2>
       <ol className="det-stages">
-        {LOADING_STAGES.map((s, i) => {
-          let state = 'todo';
-          if (i < stage) state = 'done';
-          else if (i === stage) state = 'now';
-          return (
-            <li key={s.label} className={`det-stage det-stage--${state}`} aria-current={state === 'now' ? 'step' : undefined}>
-              <span className="det-stage__dot" aria-hidden="true">
-                {state === 'done' && <Icon name="check" size={14} />}
-              </span>
-              {s.label}
-            </li>
-          );
-        })}
+        {LOADING_STAGES.map((s) => (
+          <li key={s.label} className="det-stage">
+            <span className="det-stage__dot" aria-hidden="true" />
+            {s.label}
+          </li>
+        ))}
       </ol>
+      <p className="det-loading__note">{LOADING_NOTE}</p>
       <div className="det-skeleton" aria-hidden="true">
         <span className="det-skeleton__hero" />
         <span className="det-skeleton__track" />
@@ -93,7 +87,6 @@ export function DetectorPanel() {
   const [phase, setPhase] = useState<Phase>('idle');
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState('');
-  const [stage, setStage] = useState(0);
   const [live, setLive] = useState('');
   const controller = useRef<AbortController | null>(null);
   const scoreHeading = useRef<HTMLHeadingElement>(null);
@@ -110,13 +103,6 @@ export function DetectorPanel() {
     if (phase === 'loading') loader.current?.scrollIntoView?.({ block: 'nearest' });
   }, [phase]);
 
-  useEffect(() => {
-    if (phase !== 'loading') return;
-    const started = Date.now();
-    const timer = window.setInterval(() => setStage(stageAt(Date.now() - started)), 150);
-    return () => window.clearInterval(timer);
-  }, [phase]);
-
   useEffect(() => () => controller.current?.abort('unmount'), []);
 
   const submit = async (e: FormEvent) => {
@@ -128,7 +114,6 @@ export function DetectorPanel() {
     const timeout = window.setTimeout(() => ctrl.abort('timeout'), REQUEST_TIMEOUT_MS);
     setError('');
     setLive('');
-    setStage(0);
     setPhase('loading');
     const outcome = await requestAnalysis(trimmed, example, ctrl.signal);
     window.clearTimeout(timeout);
@@ -261,7 +246,7 @@ export function DetectorPanel() {
             <PrivacyNotice />
           </form>
           <div ref={loader} className="det-side-wrap">
-            {loading ? <Loader stage={stage} onCancel={cancel} /> : <Empty />}
+            {loading ? <Loader onCancel={cancel} /> : <Empty />}
           </div>
         </div>
       )}

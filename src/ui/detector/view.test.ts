@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AnalysisResult, Claim } from '@/modules/truth-lens/contract';
-import { announcement, explainScore, LOADING_STAGES, numberedClaims, segments, stageAt } from './view';
+import { announcement, explainScore, LOADING_NOTE, LOADING_STAGES, numberedClaims, segments } from './view';
 
 const claim = (start: number, end: number, verdict: Claim['verdict']): Claim => ({
   quote: 'q',
@@ -32,9 +32,9 @@ describe('detector view helpers', () => {
     expect(announcement({ score: 25, band: 'trompeur' })).toBe('Score 25 sur 100, Trompeur');
   });
 
-  it('walks through the loading stages', () => {
-    expect(LOADING_STAGES.map((s) => s.label)).toEqual(['Lecture du texte…', 'Relevé des affirmations…', 'Calcul du score']);
-    expect([0, 899, 900, 5000].map(stageAt)).toEqual([0, 0, 1, 2]);
+  it('lists what the analysis does without pretending to report progress', () => {
+    expect(LOADING_STAGES.map((s) => s.label)).toEqual(['Lecture du texte', 'Relevé des affirmations', 'Calcul du score']);
+    expect(LOADING_NOTE).toMatch(/ne signale pas son avancement/);
   });
 
   it('numbers claims in reading order', () => {

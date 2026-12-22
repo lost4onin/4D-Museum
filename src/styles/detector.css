@@ -387,6 +387,12 @@
   animation: det-spin 0.9s linear infinite;
 }
 
+.det-loading__note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
 .det-skeleton {
   display: flex;
   flex-direction: column;
