@@ -11,6 +11,7 @@ import {
   parseAppreciations,
   placeCard,
   type Box,
+  underLabel,
   soapstoneView,
   soapstoneWorld,
   SOAPSTONES,
@@ -69,8 +70,10 @@ function Soapstone({ spot, counts, onRate }: Readonly<{ spot: Placed; counts: Ap
       // Over the landing page (before the drop ends) there is no road to hang a message on.
       const walking = scrollStore.get().p >= SCENE.scroll.dropEnd;
       const v = cam && walking ? soapstoneView(spot.world, cam.d, viewportStore.get().f, window.innerWidth, window.innerHeight) : null;
-      el.style.visibility = v ? 'visible' : 'hidden';
-      if (!v) return;
+      // Never under a plaque label: it waits, hidden, until the label has moved off.
+      const hidden = !v || (!open && underLabel(v, avoidBoxes()));
+      el.style.visibility = hidden ? 'hidden' : 'visible';
+      if (!v || hidden) return;
       el.style.transform = `translate(${v.x.toFixed(1)}px, ${v.y.toFixed(1)}px)`;
       el.style.opacity = String(v.opacity);
       // An open card stays inside the viewport and off the plaques.

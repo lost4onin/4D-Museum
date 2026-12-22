@@ -110,3 +110,9 @@ export function placeCard(
   const room = (b: Box) => (b.top < margin ? b.top - margin : 0) + (b.bottom > view.h - margin ? view.h - margin - b.bottom : 0);
   return { shift, side: room(above) >= room(below) ? 'above' : 'below' };
 }
+
+/** True when the glyph (a disc of `size` px centred on `at`, plus its tag below) would sit under one of the boxes (plaque labels). */
+export function underLabel(at: { x: number; y: number }, boxes: readonly Box[], size = 44): boolean {
+  const glyph: Box = { left: at.x - size / 2, right: at.x + size / 2, top: at.y - size / 2, bottom: at.y + size * 1.2 };
+  return boxes.some((b) => overlaps(b, glyph));
+}
