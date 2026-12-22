@@ -291,6 +291,18 @@ export default function MuseumPage() {
     [],
   );
   useEffect(() => trackVisits(), []);
+  // A travel that has just landed writes its work into the address, so the link reproduces the place.
+  useEffect(() => {
+    let last: string | null = null;
+    return travelStore.subscribe(() => {
+      const tr = travelStore.get();
+      if (tr) last = tr.id;
+      else if (last) {
+        window.history.replaceState(window.history.state, '', oeuvreUrl(window.location.href, last));
+        last = null;
+      }
+    });
+  }, []);
   // The cartel is a dialog like the others: it takes the turn when the visitor opens it.
   useEffect(() => {
     if (!exhibitId) return;
