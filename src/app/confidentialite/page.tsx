@@ -13,6 +13,11 @@ const REPO_URL = 'https://github.com/lost4onin/4D-Museum';
 
 const STORED = [
   {
+    what: 'Votre signature du livre d’or',
+    detail:
+      'Si vous signez le livre d’or, votre nom ou pseudonyme et votre message sont conservés puis, après relecture, affichés publiquement sur la page Livre d’or avec le verdict de votre pass. C’est un geste volontaire, possible même si vous avez refusé la conservation de vos données ; vous pouvez demander le retrait d’une signature.',
+  },
+  {
     what: 'Un identifiant de visite anonyme',
     detail:
       'Un numéro tiré au hasard par votre navigateur et gardé dans son stockage local. Il ne dit rien de vous ni de votre appareil ; il sert à relier les étapes d’une même visite et à tout effacer si vous le demandez.',
