@@ -25,9 +25,25 @@ export function safeEqual(a: string, b: string): boolean {
   return timingSafeEqual(da, db);
 }
 
-/** The cookie value for a valid session: bound to the token, so changing the token ends every session. */
-export function sessionValue(token: string): string {
-  return createHmac('sha256', token).update('musee-2046/admin-session/v1').digest('base64url');
+const digestOf = (token: string, expires: number) => createHmac('sha256', token).update(`musee-2046/admin-session/v2:${expires}`).digest('base64url');
+
+/**
+ * The cookie value for a valid session: `<expiry>.<digest>`, the digest keyed by the token and covering the expiry. The
+ * server refuses it once the expiry has passed (the cookie's `Max-Age` alone only asks the browser to forget it), and
+ * changing the token ends every session.
+ */
+export function sessionValue(token: string, now: number = Date.now()): string {
+  const expires = now + ADMIN_COOKIE_MAX_AGE * 1000;
+  return `${expires.toString(36)}.${digestOf(token, expires)}`;
+}
+
+/** True for a cookie value this token signed whose expiry is still ahead. */
+export function sessionValid(value: string, token: string, now: number = Date.now()): boolean {
+  const [stamp, digest, ...extra] = value.split('.');
+  if (!stamp || !digest || extra.length > 0 || !/^[0-9a-z]{1,12}$/.test(stamp)) return false;
+  const expires = parseInt(stamp, 36);
+  if (!Number.isFinite(expires) || expires <= now || expires - now > ADMIN_COOKIE_MAX_AGE * 1000) return false;
+  return safeEqual(digest, digestOf(token, expires));
 }
 
 export function tokenFromHeaders(headers: Headers): string | null {
@@ -52,14 +68,37 @@ export type AdminAccess = 'disabled' | 'denied' | 'granted';
 export function adminAccess(
   input: { headers: Headers; cookie?: string | null },
   env: Env = process.env,
+  now: number = Date.now(),
 ): AdminAccess {
   const token = adminToken(env);
   if (!token) return 'disabled';
   const given = tokenFromHeaders(input.headers);
   if (given && safeEqual(given, token)) return 'granted';
   const cookie = input.cookie === undefined ? readCookie(input.headers, ADMIN_COOKIE) : input.cookie;
-  if (cookie && safeEqual(cookie, sessionValue(token))) return 'granted';
+  if (cookie && sessionValid(cookie, token, now)) return 'granted';
   return 'denied';
+}
+
+export const ADMIN_AUTH_WINDOW_MS = 15 * 60_000;
+export const ADMIN_AUTH_ATTEMPTS = 20;
+
+/**
+ * `adminAccess` for the API routes, with a limit on token guesses: a request that carries a header token counts as an
+ * attempt (per network, before the token is checked, so a lockout also stops the right guess), and past
+ * `ADMIN_AUTH_ATTEMPTS` in 15 minutes it is refused with 'limited'. Cookie sessions are not counted.
+ */
+export async function adminGate(
+  request: Request,
+  repo: { hit(key: string, windowMs: number, limit: number): Promise<{ ok: boolean }> },
+  ipHmac: string | null,
+  env: Env = process.env,
+): Promise<AdminAccess | 'limited'> {
+  if (!adminToken(env)) return 'disabled';
+  if (tokenFromHeaders(request.headers)) {
+    const attempt = await repo.hit(`admin-auth:${ipHmac ?? 'unknown'}`, ADMIN_AUTH_WINDOW_MS, ADMIN_AUTH_ATTEMPTS);
+    if (!attempt.ok) return 'limited';
+  }
+  return adminAccess({ headers: request.headers }, env);
 }
 
 /** Headers every admin response carries. */

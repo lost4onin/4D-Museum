@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { ADMIN_COOKIE, adminAccess, adminToken, csvCell, readCookie, safeEqual, sessionValue, toCsv, tokenFromHeaders } from './admin';
+import { ADMIN_COOKIE, ADMIN_COOKIE_MAX_AGE, adminAccess, adminToken, csvCell, readCookie, safeEqual, sessionValid, sessionValue, toCsv, tokenFromHeaders } from './admin';
 
 const ENV = { ADMIN_TOKEN: 'secret-token' };
 const h = (init: Record<string, string>) => new Headers(init);
@@ -31,7 +31,23 @@ describe('admin access', () => {
     expect(readCookie(h({ cookie: 'y=2' }), 'x')).toBeNull();
     expect(safeEqual('a', 'a')).toBe(true);
     expect(safeEqual('a', 'ab')).toBe(false);
-    expect(sessionValue('a')).not.toBe(sessionValue('b'));
+    expect(sessionValue('a', 1000)).not.toBe(sessionValue('b', 1000));
+  });
+
+  it('expires a session on the server, not only in the browser', () => {
+    const now = 1_000_000_000_000;
+    const value = sessionValue('secret-token', now);
+    expect(sessionValid(value, 'secret-token', now + 1000)).toBe(true);
+    expect(sessionValid(value, 'secret-token', now + ADMIN_COOKIE_MAX_AGE * 1000 + 1)).toBe(false);
+    expect(sessionValid(value, 'other-token', now + 1000)).toBe(false);
+    const [stamp, digest] = value.split('.');
+    const later = (parseInt(stamp, 36) + 3_600_000).toString(36);
+    expect(sessionValid(`${later}.${digest}`, 'secret-token', now + 1000)).toBe(false); // expiry edited
+    expect(sessionValid('garbage', 'secret-token', now)).toBe(false);
+    expect(sessionValid(`${stamp}.${digest}.x`, 'secret-token', now)).toBe(false);
+    const headers = h({ cookie: `${ADMIN_COOKIE}=${value}` });
+    expect(adminAccess({ headers }, ENV, now + 1000)).toBe('granted');
+    expect(adminAccess({ headers }, ENV, now + 9 * 3600 * 1000)).toBe('denied');
   });
 });
 

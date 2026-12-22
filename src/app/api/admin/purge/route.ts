@@ -1,5 +1,6 @@
 import { getRepository } from '@/server/db';
-import { ADMIN_HEADERS, adminAccess } from '@/server/telemetry/admin';
+import { readPrivacy } from '@/server/telemetry';
+import { ADMIN_HEADERS, adminGate } from '@/server/telemetry/admin';
 import { isSameOrigin } from '../../events/schema';
 
 /**
@@ -9,8 +10,9 @@ import { isSameOrigin } from '../../events/schema';
  */
 
 export async function POST(request: Request) {
-  const access = adminAccess({ headers: request.headers });
+  const access = await adminGate(request, getRepository(), readPrivacy(request).ipHmac);
   if (access === 'disabled') return new Response('Not found', { status: 404, headers: ADMIN_HEADERS });
+  if (access === 'limited') return Response.json({ error: 'too many attempts' }, { status: 429, headers: { ...ADMIN_HEADERS, 'retry-after': '900' } });
   if (access === 'denied') return Response.json({ error: 'unauthorized' }, { status: 401, headers: ADMIN_HEADERS });
   if (!isSameOrigin(request)) return new Response('Forbidden', { status: 403, headers: ADMIN_HEADERS });
 

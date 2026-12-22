@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryRepository, type Repository, setRepositoryForTests } from '@/server/db';
-import { sessionValue } from '@/server/telemetry/admin';
+import { sessionValid, sessionValue } from '@/server/telemetry/admin';
 import { GET as exportRows } from './export/route';
 import { POST as purge } from './purge/route';
 import { POST as session } from './session/route';
@@ -41,7 +41,10 @@ describe('session', () => {
     expect(response.status).toBe(303);
     expect(response.headers.get('location')).toBe('https://musee.test/admin');
     const cookie = response.headers.get('set-cookie') ?? '';
-    expect(cookie).toContain(`musee_admin=${sessionValue(TOKEN)}`);
+    expect(cookie).toMatch(/musee_admin=[0-9a-z]+\.[\w-]+;/);
+    expect(cookie).toContain('Max-Age=28800');
+    const value = /musee_admin=([^;]+)/.exec(cookie)?.[1] ?? '';
+    expect(sessionValid(value, TOKEN)).toBe(true);
     expect(cookie).toContain('HttpOnly');
     expect(cookie).not.toContain(TOKEN);
     expect(response.headers.get('x-robots-tag')).toContain('noindex');
@@ -55,6 +58,19 @@ describe('session', () => {
     let last: Response | null = null;
     for (let i = 0; i < 11; i++) last = await session(form({ token: 'nope' }));
     expect(last?.headers.get('location')).toContain('erreur=trop');
+  });
+
+  it('rate-limits token guesses on the API routes, before checking the token', async () => {
+    const guess = (token: string) => exportRows(new Request('https://musee.test/api/admin/export?table=events', { headers: { 'x-admin-token': token } }));
+    let last = 0;
+    for (let i = 0; i < 20; i++) last = (await guess('nope')).status;
+    expect(last).toBe(401);
+    expect((await guess('nope')).status).toBe(429);
+    // locked out: even the right token waits
+    expect((await guess(TOKEN)).status).toBe(429);
+    // a cookie session is not a guess
+    const cookie = `musee_admin=${sessionValue(TOKEN)}`;
+    expect((await exportRows(new Request('https://musee.test/api/admin/export?table=events', { headers: { cookie } }))).status).toBe(200);
   });
 
   it('logs out', async () => {

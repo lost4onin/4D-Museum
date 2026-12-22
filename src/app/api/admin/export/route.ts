@@ -1,5 +1,6 @@
 import { EXPORT_TABLES, type ExportTable, getRepository } from '@/server/db';
-import { ADMIN_HEADERS, adminAccess, toCsv } from '@/server/telemetry/admin';
+import { readPrivacy } from '@/server/telemetry';
+import { ADMIN_HEADERS, adminGate, toCsv } from '@/server/telemetry/admin';
 
 /**
  * GET /api/admin/export?table=detector_runs&format=csv|json&limit=1000
@@ -9,8 +10,9 @@ import { ADMIN_HEADERS, adminAccess, toCsv } from '@/server/telemetry/admin';
 const MAX_LIMIT = 10_000;
 
 export async function GET(request: Request) {
-  const access = adminAccess({ headers: request.headers });
+  const access = await adminGate(request, getRepository(), readPrivacy(request).ipHmac);
   if (access === 'disabled') return new Response('Not found', { status: 404, headers: ADMIN_HEADERS });
+  if (access === 'limited') return Response.json({ error: 'too many attempts' }, { status: 429, headers: { ...ADMIN_HEADERS, 'retry-after': '900' } });
   if (access === 'denied') return Response.json({ error: 'unauthorized' }, { status: 401, headers: ADMIN_HEADERS });
 
   const url = new URL(request.url);
