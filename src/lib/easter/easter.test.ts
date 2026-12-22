@@ -7,6 +7,8 @@ import {
   appreciate,
   appreciationLabel,
   parseAppreciations,
+  placeCard,
+  SOAPSTONES,
   soapstoneView,
   soapstoneWorld,
   VISIBLE,
@@ -97,9 +99,25 @@ describe('soapstone', () => {
     expect(parseAppreciations('{"counts":{"a":2,"b":"x","c":-1}}')).toEqual({ counts: { a: 2 } });
     const once = appreciate({ counts: {} }, 'a');
     expect(appreciate(once, 'a').counts.a).toBe(2);
-    expect(appreciationLabel(0)).toContain('Aucune');
-    expect(appreciationLabel(1)).toBe('1 appréciation');
-    expect(appreciationLabel(3)).toBe('3 appréciations');
+    expect(appreciationLabel(0)).toContain('cet appareil');
+    expect(appreciationLabel(1)).toBe('Vous l’avez apprécié');
+    expect(appreciationLabel(3)).toBe('Vous l’avez apprécié 3 fois');
+  });
+  it('has several distinct messages on distinct columns', () => {
+    expect(SOAPSTONES.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(SOAPSTONES.map((m) => m.id)).size).toBe(SOAPSTONES.length);
+    expect(new Set(SOAPSTONES.map((m) => m.leftIndex)).size).toBe(SOAPSTONES.length);
+  });
+  it('keeps the card inside the viewport and off plaques', () => {
+    const view = { w: 400, h: 800 };
+    const card = { w: 240, h: 110 };
+    const edge = placeCard({ x: 20, y: 400 }, card, view);
+    expect(edge).toEqual({ shift: 8 - (20 - 120), side: 'above' });
+    expect(placeCard({ x: 395, y: 400 }, card, view).shift).toBeLessThan(0);
+    expect(placeCard({ x: 200, y: 60 }, card, view).side).toBe('below');
+    const plaque = { left: 100, right: 300, top: 250, bottom: 330 };
+    expect(placeCard({ x: 200, y: 400 }, card, view, [plaque]).side).toBe('below');
+    expect(placeCard({ x: 200, y: 400 }, card, view, []).side).toBe('above');
   });
 });
 

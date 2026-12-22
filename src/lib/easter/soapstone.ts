@@ -10,7 +10,11 @@ export interface SoapstoneSpot {
 }
 
 export const SOAPSTONES: readonly SoapstoneSpot[] = [
+  { id: 'murs', text: 'Pas de murs ici : que des idées', leftIndex: 0 },
   { id: 'verite', text: 'Vérité droit devant', leftIndex: 1 },
+  { id: 'source', text: 'Source ? Toujours demander la source', leftIndex: 2 },
+  { id: 'futur', text: 'Attention : futur imaginé, ne pas confondre', leftIndex: 4 },
+  { id: 'courage', text: 'Courage, 2046 n’est plus très loin', leftIndex: 5 },
   { id: 'doute', text: 'Essayez le doute', leftIndex: 6 },
 ];
 
@@ -61,7 +65,48 @@ export function parseAppreciations(raw: string | null): Appreciations {
 
 export const appreciate = (state: Appreciations, id: string): Appreciations => ({ counts: { ...state.counts, [id]: (state.counts[id] ?? 0) + 1 } });
 
+/** Honest wording: the count is this device's own, not a crowd's. */
 export function appreciationLabel(n: number): string {
-  if (n === 0) return 'Aucune appréciation, pour l’instant';
-  return `${n} appréciation${n > 1 ? 's' : ''}`;
+  if (n === 0) return 'Gardé sur cet appareil, juste pour vous';
+  if (n === 1) return 'Vous l’avez apprécié';
+  return `Vous l’avez apprécié ${n} fois`;
+}
+
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+export interface CardPlacement {
+  /** Horizontal shift (px) from centred on the glyph, to keep the card inside the viewport. */
+  shift: number;
+  side: 'above' | 'below';
+}
+
+const overlaps = (a: Box, b: Box) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+/**
+ * Where a message card goes: centred on its glyph, pushed sideways to stay `margin` px inside the viewport, above the glyph
+ * unless that runs off the top or covers one of the `avoid` boxes (plaques, the toast), then below.
+ */
+export function placeCard(
+  glyph: { x: number; y: number },
+  card: { w: number; h: number },
+  view: { w: number; h: number },
+  avoid: readonly Box[] = [],
+  margin = 8,
+  gap = 44,
+): CardPlacement {
+  const centred = glyph.x - card.w / 2;
+  const left = Math.max(margin, Math.min(view.w - margin - card.w, centred));
+  const shift = left - centred;
+  const above: Box = { left, right: left + card.w, top: glyph.y - gap - card.h, bottom: glyph.y - gap };
+  const below: Box = { left, right: left + card.w, top: glyph.y + gap - 14, bottom: glyph.y + gap - 14 + card.h };
+  const fits = (b: Box) => b.top >= margin && b.bottom <= view.h - margin && !avoid.some((a) => overlaps(a, b));
+  if (fits(above)) return { shift, side: 'above' };
+  if (fits(below)) return { shift, side: 'below' };
+  const room = (b: Box) => (b.top < margin ? b.top - margin : 0) + (b.bottom > view.h - margin ? view.h - margin - b.bottom : 0);
+  return { shift, side: room(above) >= room(below) ? 'above' : 'below' };
 }

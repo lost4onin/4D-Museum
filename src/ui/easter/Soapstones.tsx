@@ -9,6 +9,8 @@ import {
   appreciate,
   appreciationLabel,
   parseAppreciations,
+  placeCard,
+  type Box,
   soapstoneView,
   soapstoneWorld,
   SOAPSTONES,
@@ -43,6 +45,13 @@ function readCounts(): Appreciations {
   }
 }
 
+/** Boxes a card must not cover: the exhibits' plaques and the achievement toast. */
+const avoidBoxes = (): Box[] =>
+  [...document.querySelectorAll<HTMLElement>('.item-label, .ach-toast')].map((el) => {
+    const r = el.getBoundingClientRect();
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  });
+
 function Soapstone({ spot, counts, onRate }: Readonly<{ spot: Placed; counts: Appreciations; onRate: (id: string) => void }>) {
   const root = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -64,6 +73,13 @@ function Soapstone({ spot, counts, onRate }: Readonly<{ spot: Placed; counts: Ap
       if (!v) return;
       el.style.transform = `translate(${v.x.toFixed(1)}px, ${v.y.toFixed(1)}px)`;
       el.style.opacity = String(v.opacity);
+      // An open card stays inside the viewport and off the plaques.
+      const card = el.querySelector<HTMLElement>('.soapstone__card');
+      if (card) {
+        const at = placeCard(v, { w: card.offsetWidth, h: card.offsetHeight }, { w: window.innerWidth, h: window.innerHeight }, avoidBoxes());
+        card.style.setProperty('--shift', `${at.shift.toFixed(1)}px`);
+        card.dataset.side = at.side;
+      }
     };
     place();
     const offs = [cameraStore.subscribe(place), viewportStore.subscribe(place), scrollStore.subscribe(place)];
@@ -72,7 +88,7 @@ function Soapstone({ spot, counts, onRate }: Readonly<{ spot: Placed; counts: Ap
       offs.forEach((off) => off());
       window.removeEventListener('resize', place);
     };
-  }, [spot]);
+  }, [spot, open]);
 
   const n = counts.counts[spot.id] ?? 0;
   return (
@@ -101,7 +117,7 @@ function Soapstone({ spot, counts, onRate }: Readonly<{ spot: Placed; counts: Ap
             <p className="soapstone__text">{spot.text}</p>
             <div className="soapstone__row">
               <button type="button" className="soapstone__rate" onClick={() => onRate(spot.id)}>
-                Appréciation
+                Apprécier
               </button>
               <span className="soapstone__count" aria-live="polite">
                 {appreciationLabel(n)}
