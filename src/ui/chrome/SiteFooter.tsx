@@ -11,6 +11,7 @@ export function SiteFooter({ tone = 'light' }: Readonly<{ tone?: 'light' | 'dark
           {BRAND.teamName} · Nuit de l’Info 2026
         </p>
         <nav aria-label="Pied de page">
+          <Link href="/livre-dor">Livre d’or</Link>
           <Link href="/confidentialite">Confidentialité</Link>
           <a href={REPO_URL} rel="noopener noreferrer" target="_blank">
             Dépôt du code<span className="sr-only"> (nouvel onglet)</span>

@@ -20,6 +20,7 @@ import { Landing } from './Landing';
 import { LoadingSplash } from './LoadingSplash';
 import { BRANDAK } from '@/content/brandak';
 import { Illustration } from './Illustration';
+import { GuestbookDialog } from './guestbook/GuestbookDialog';
 import { useEnding } from './ending/useEnding';
 import { CoachMarks } from './flow/CoachMarks';
 import { closeDialog, openDialog, useActiveDialog } from './flow/dialogs';
@@ -269,6 +270,10 @@ export default function MuseumPage() {
     ending.close();
     replayGuard();
   }, [ending, replayGuard]);
+  const closeGuestbook = useCallback(() => {
+    closeDialog('guestbook');
+    if (ending.summary) openDialog('ending', 'now');
+  }, [ending.summary]);
   const exhibitId = exhibit?.id;
   useFlightTimers(flight);
   useScrollLock(active !== null);
@@ -363,6 +368,7 @@ export default function MuseumPage() {
           onRestart={restart}
         />
       )}
+      {active === 'guestbook' && <GuestbookDialog onClose={closeGuestbook} />}
       {webgl && <CoachMarks enabled />}
       {exhibit && (
         <ExhibitPanel

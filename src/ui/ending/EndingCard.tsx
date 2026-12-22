@@ -5,6 +5,7 @@ import { useId, useRef, useState } from 'react';
 import { fr } from '@/lib/fr';
 import { ACHIEVEMENTS } from '@/lib/achievements/definitions';
 import { EMPTY_STATE, unlockedCount } from '@/lib/achievements/reducer';
+import { openDialog } from '../flow/dialogs';
 import { achievementsStore, openAchievements } from '../achievements/achievementsStore';
 import { useStoreValue } from '../achievements/useStoreValue';
 import { DiamondDivider, Icon } from '../icons';
@@ -82,6 +83,9 @@ export function EndingCard({ ms, seen, total, onClose, onReplayGuard, onRestart 
           <div className="ending__more">
             <button type="button" className="btn-secondary" onClick={showAchievements}>
               Succès ({trophies}&nbsp;/&nbsp;{ACHIEVEMENTS.length})
+            </button>
+            <button type="button" className="btn-secondary" onClick={() => openDialog('guestbook', 'now')}>
+              Signer le livre d’or
             </button>
             <button type="button" className="btn-secondary" onClick={onReplayGuard}>
               Revoir le Gardien

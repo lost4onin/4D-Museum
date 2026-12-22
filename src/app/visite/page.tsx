@@ -28,6 +28,9 @@ export default function VisitePage() {
           <p className="visite__note">
             Cette page s’ouvre automatiquement si votre navigateur n’affiche pas la 3D. <Link href="/">Revenir à la visite 3D</Link>
           </p>
+          <p className="visite__note">
+            Les visiteurs laissent un mot dans le <Link href="/livre-dor">livre d’or</Link>.
+          </p>
         </div>
         <Illustration src={BRANDAK.onboarding.explore} size={220} className="visite__art" />
         </div>
