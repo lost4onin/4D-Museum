@@ -5,7 +5,7 @@ import { emit } from '@/lib/events';
 import { scrollStore } from '../stores';
 import { closeDialog, openDialog } from '../flow/dialogs';
 import { visitedStore } from '../visited';
-import { ENDING_DELAY_MS, ENDING_FROM_P, ENDING_REARM_P, shouldShowEnding } from './ending';
+import { ENDING_DELAY_MS, ENDING_FROM_P, ENDING_REARM_P, shouldShowEnding, walkedAfter, WALK_NEEDED } from './ending';
 
 export interface EndingSummary {
   ms: number;
@@ -21,6 +21,7 @@ export function useEnding(enabled: boolean, busy: boolean) {
   const started = useRef(0);
   const armed = useRef(true);
   const timer = useRef<number | undefined>(undefined);
+  const walk = useRef({ prev: scrollStore.get().p, walked: 0 });
   useEffect(() => {
     started.current = Date.now();
   }, []);
@@ -39,8 +40,12 @@ export function useEnding(enabled: boolean, busy: boolean) {
     if (!enabled) return;
     const check = () => {
       const { p } = scrollStore.get();
+      walk.current.walked = walkedAfter(walk.current.walked, walk.current.prev, p);
+      walk.current.prev = p;
       if (p < ENDING_REARM_P) armed.current = true;
-      if (shouldShowEnding(p, armed.current && timer.current === undefined, busy)) {
+      // A deep link or a jump to the end has not walked the museum: no closing card for it (the walk counts once earned).
+      const earned = walk.current.walked >= WALK_NEEDED || visitedStore.get().length > 0;
+      if (earned && shouldShowEnding(p, armed.current && timer.current === undefined, busy)) {
         timer.current = window.setTimeout(() => {
           timer.current = undefined;
           if (scrollStore.get().p < ENDING_FROM_P || busy) return;
