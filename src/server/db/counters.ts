@@ -15,9 +15,9 @@ export function counterStoreFor(repo: Repository): CounterStore {
   };
 }
 
-/** Plugs the repository's counters into the security limits when they are shared (Postgres). Returns whether it did. */
+/** Plugs the repository's counters into the security limits when they are shared (Postgres or SQLite: any database, not the memory fallback). Returns whether it did. */
 export function installSharedCounters(repo: Repository): boolean {
-  if (repo.kind !== 'postgres') return false;
+  if (repo.kind === 'memory') return false;
   setCounterStore(counterStoreFor(repo));
   return true;
 }
