@@ -33,11 +33,11 @@ export const SCENE = {
     ],
     starsUpper: 0.7,
   },
-  haze: ['#9ED8EE', '#EAF4F8'],
+  haze: ['#9ED8EE', '#D2E6EF'],
   /** The fog is the colour of the haze at the horizon, so the floor dissolves into the sky with no band. */
-  fog: { color: '#DCECF2', near: 15, far: 42 },
+  fog: { color: '#C3DCE8', near: 15, far: 42 },
   /** Warm glow of the setting light at the vanishing point, the end of the road. */
-  sun: { color: '#FFE3B8', width: 0.34, heightPx: 70, strength: 0.75 },
+  sun: { color: '#FFE3B8', width: 0.34, heightPx: 70, strength: 0.55 },
   /** Render pipeline: neutral tone mapping, a generated dusk environment, depth range ending inside the fog. */
   render: {
     exposure: 1,

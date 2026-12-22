@@ -3,6 +3,7 @@
 import { PerformanceMonitor } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
+import type * as THREE from 'three';
 import { SCENE } from '@/lib/scene/config';
 import { reducedMotion, sceneReadyStore } from '@/ui/stores';
 import { lookUniforms } from '../materials';
@@ -11,7 +12,14 @@ import { litFactor } from './dim';
 import { bakeDuskEnvironment } from './environment';
 import { dprFor, qualityFor, detectDevice, qualityStore } from './quality';
 
-type Debug = { calls: number; triangles: number; programs: number; dpr: number; tier: string; firstFrameMs: number | null; envBakeMs: number | null };
+type Debug = { calls: number; triangles: number; programs: number; dpr: number; tier: string; firstFrameMs: number | null; envBakeMs: number | null; programNames: Record<string, number> };
+
+/** How many compiled programs share each name, for the probe (a name that repeats means shader variants). */
+function programNames(gl: THREE.WebGLRenderer): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const p of gl.info.programs ?? []) out[p.name] = (out[p.name] ?? 0) + 1;
+  return out;
+}
 
 /** Time the environment bake took (ms), for the probe. */
 let envBakeMs: number | null = null;
@@ -61,6 +69,7 @@ export function LookSetup({ adaptive = true }: Readonly<{ adaptive?: boolean }>)
       tier: qualityStore.get().tier,
       firstFrameMs: sceneReadyStore.get().firstFrameMs,
       envBakeMs,
+      programNames: programNames(gl),
     });
     return () => {
       delete w.__museumDebug;

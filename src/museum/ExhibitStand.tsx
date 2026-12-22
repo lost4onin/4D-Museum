@@ -39,10 +39,10 @@ const H = SCENE.column.height;
 /** The label's stem ends this far above the item's top. */
 const LABEL_GAP = 0.22;
 
-/** Distant items grow a little (1 at 8 m, 1.25 at 30 m): purely visual, so they stay legible against the haze. */
+/** Distant items grow a little (1 at 8 m, 1.4 at 30 m): purely visual, so they stay legible against the haze. */
 export function distanceScale(r: number): number {
   const t = Math.min(1, Math.max(0, (r - 8) / 22));
-  return 1 + 0.25 * t * t * (3 - 2 * t);
+  return 1 + 0.4 * t * t * (3 - 2 * t);
 }
 
 type Spin = { held: number };

@@ -511,8 +511,8 @@ describe('distanceScale', () => {
   it('is 1 up close, grows smoothly to 1.25 at 30 m and stays there', () => {
     expect(distanceScale(-5)).toBe(1);
     expect(distanceScale(8)).toBe(1);
-    expect(distanceScale(19)).toBeCloseTo(1.125);
-    expect(distanceScale(30)).toBeCloseTo(1.25);
-    expect(distanceScale(60)).toBeCloseTo(1.25);
+    expect(distanceScale(19)).toBeCloseTo(1.2);
+    expect(distanceScale(30)).toBeCloseTo(1.4);
+    expect(distanceScale(60)).toBeCloseTo(1.4);
   });
 });
