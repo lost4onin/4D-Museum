@@ -122,7 +122,7 @@ function PanelDialog({ state }: Readonly<{ state: AchievementState }>) {
           {locked.length > 0 && (
             <section aria-labelledby="ach-locked">
               <h3 id="ach-locked" className="ach-panel__section">
-                À découvrir ({locked.length})
+                {locked.length - secretsLeft} à débloquer{secretsLeft > 0 ? ` · ${secretsLeft} secret${secretsLeft > 1 ? 's' : ''}` : ''}
               </h3>
               <ul className="ach-list">
                 {locked.map((def) => (
