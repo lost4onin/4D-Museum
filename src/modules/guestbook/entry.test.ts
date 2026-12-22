@@ -36,6 +36,41 @@ describe('checkEntry', () => {
     expect(checkEntry({ name: text, message: 'Bonjour' })).toMatchObject({ ok: false });
   });
 
+  it.each([
+    'evil[.]com',
+    'evil(.)com',
+    'evil [dot] com',
+    'evil。com',
+    'evil．com',
+    'tinyurl dot com',
+    'tinyurl point com',
+    'goo.gl/xx',
+    '192.168.0.1/x',
+    '2001:db8::1',
+    'fe80::1',
+    '1:2:3:4:5:6:7:8',
+    'evіl.com',
+    'еvil.cоm',
+    'visitez exemple（.）fr',
+    'mon.site[.]ru',
+    'abc。zzzz',
+  ])('refuses an obfuscated link: %s', (text) => {
+    expect(checkEntry({ name: 'Ada', message: text })).toMatchObject({ ok: false, problem: 'link' });
+  });
+
+  it.each([
+    'Il était 10:30:45 quand nous sommes partis.',
+    'Rendez-vous le 12.03.2026, pile à 14.30.',
+    'Pi vaut environ 3.14 et la version 2.0 est sortie.',
+    'Un point de vue rare. Merci pour ce point de départ !',
+    'Je suis venu. De retour demain. Me voilà ravi.',
+    'Prix : 4,5 euros, soit 1.5 fois plus.',
+    'Merveilleux musée。 Vraiment',
+    'Ça me touche, un point c’est tout.',
+  ])('keeps an ordinary sentence: %s', (text) => {
+    expect(checkEntry({ name: 'Ada', message: text }).ok).toBe(true);
+  });
+
   it.each(['<script>alert(1)</script>', 'un <b>gras</b>', '&lt;b&gt;', '[clic](x)', '![i](y)'])('refuses markup: %s', (text) => {
     expect(checkEntry({ name: 'Ada', message: text })).toMatchObject({ ok: false, problem: 'markup' });
   });

@@ -37,12 +37,56 @@ export const PROBLEM_TEXT: Record<EntryProblem, string> = {
   markup: 'Le livre d’or n’accepte que du texte simple : pas de balises ni de code.',
 };
 
-const COMMON_TLDS = 'com|net|org|fr|io|co|me|ly|xyz|info|biz|ru|cn|tk|ws|to|app|dev|ai|gg|link|click|top|site|online|shop|be|ch|de|uk|us|eu|ca|tv|cc|vip|club';
-/** A scheme (`https://`, `javascript:`), `www.`, a mail address, or a bare domain on a common extension. */
-const LINK = new RegExp(
-  String.raw`(?:[a-z][a-z0-9+.-]*:\/\/|\b(?:javascript|data|vbscript|mailto):|\bwww\s*\.|[\w.+-]+@[\w-]+\.[a-z]{2,}|\b[a-z0-9-]{2,}\s?\.\s?(?:${COMMON_TLDS})\b(?![a-z0-9]))`,
-  'i',
+const COMMON_TLDS =
+  'com|net|org|fr|io|co|me|ly|xyz|info|biz|ru|cn|tk|ws|to|app|dev|ai|gg|link|click|top|site|online|shop|be|ch|de|uk|us|eu|ca|tv|cc|vip|club|gl|gd|ee|im|sh|at|cm|ms|so|st|fm|pw|ml|ga|cf|gq|page|live|store|tech|cloud|work|pro|name|mobi|zip|mov|lol|rocks|in|jp|kr|br|au|nl|es|it|pl|se|no|fi|dk|pt|tr|ir|ua';
+/** With spaces around the dot only these count: the short ones (« de », « me », « it ») are French or English words. */
+const SPACED_TLDS = 'com|net|org|io|xyz|info|biz|ru|cn|tk|ws|ly|gl|cc|tv';
+
+/** Look-alike letters (Cyrillic, Greek, a few Latin extensions) → the Latin letter they imitate. */
+const CONFUSABLES: Record<string, string> = Object.fromEntries(
+  [
+    ['aаαɑ', 'a'], ['bьβ', 'b'], ['cсϲ', 'c'], ['dԁ', 'd'], ['eеε', 'e'], ['gɡ', 'g'], ['hһн', 'h'], ['iіιı', 'i'], ['jј', 'j'],
+    ['kкκ', 'k'], ['lӏ', 'l'], ['mм', 'm'], ['nոη', 'n'], ['oоοσ', 'o'], ['pрρ', 'p'], ['sѕ', 's'], ['tтτ', 't'], ['uυμ', 'u'],
+    ['vνѵ', 'v'], ['wԝ', 'w'], ['xхχ', 'x'], ['yуγ', 'y'], ['zᴢ', 'z'],
+  ].flatMap(([chars, latin]) => Array.from(chars).map((c) => [c, latin])),
 );
+const STRONG_DOT = '\u0001';
+
+/**
+ * The text as a link would hide it: lower case, look-alikes turned into Latin letters, and every way of writing a dot
+ * (`。`, `．`, `[.]`, `(.)`, `[dot]`) turned into a marker. A spoken « dot » between words and « point » before an
+ * extension (« evil point com ») become a plain dot; « point » elsewhere is left alone.
+ */
+export function foldForLinks(text: string): string {
+  const latin = Array.from(text.normalize('NFKC').toLowerCase(), (c) => CONFUSABLES[c] ?? c).join('');
+  return latin
+    .replaceAll(/[。｡．․‧﹒]/g, STRONG_DOT)
+    .replaceAll(/\s*[[({]\s*(?:\.|dot|point)\s*[\])}]\s*/g, STRONG_DOT)
+    .replaceAll(/(\w)\s+dot\s+(?=\w)/g, '$1.')
+    .replaceAll(new RegExp(String.raw`(\w)\s+point\s+(?=(?:${SPACED_TLDS})\b)`, 'g'), '$1.');
+}
+
+/** Rules run on the folded text with strong dots turned into plain ones; the strong ones also get an any-token rule. */
+const LINK_RULES: RegExp[] = [
+  /[a-z][a-z0-9+.-]*:\/\//,
+  /\b(?:javascript|data|vbscript|mailto):/,
+  /\bwww\s*\./,
+  /[\w.+-]+@[\w-]+\.[a-z]{2,}/,
+  new RegExp(String.raw`\b[a-z0-9-]{2,}\.(?:${COMMON_TLDS})\b(?![a-z0-9])`),
+  new RegExp(String.raw`\b[a-z0-9-]{2,}\s+\.\s*(?:${SPACED_TLDS})\b|\b[a-z0-9-]{2,}\s?\.\s+(?:${SPACED_TLDS})\b`),
+  // A dotted quad (an IPv4 address), and the forms an IPv6 address takes.
+  /\b(?:\d{1,3}\.){3}\d{1,3}\b/,
+  /(?:\b[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b/,
+  /\b[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6}::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?(?![\w:])|(?<![\w:])::[0-9a-f]{1,4}\b/,
+];
+const STRONG_TLD_TOKEN = new RegExp(String.raw`[a-z0-9-]{2,}${STRONG_DOT}[a-z]{2,24}\b`);
+
+export function hasLink(text: string): boolean {
+  const folded = foldForLinks(text);
+  if (STRONG_TLD_TOKEN.test(folded)) return true;
+  const plain = folded.replaceAll(STRONG_DOT, '.');
+  return LINK_RULES.some((rule) => rule.test(plain));
+}
 /** Tags, entities, and Markdown links or images. */
 const MARKUP = /[<>]|&#?\w+;|\]\s*\(/;
 
@@ -65,7 +109,7 @@ export function checkEntry(input: { name?: unknown; message?: unknown }): EntryC
   if (Array.from(message).length < MESSAGE_MIN || Array.from(message).length > MESSAGE_MAX) return fail('message');
   for (const text of [name, message]) {
     if (MARKUP.test(text)) return fail('markup');
-    if (LINK.test(text)) return fail('link');
+    if (hasLink(text)) return fail('link');
   }
   return { ok: true, value: { name, message } };
 }
