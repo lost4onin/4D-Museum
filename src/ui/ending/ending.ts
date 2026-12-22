@@ -9,8 +9,8 @@ export const MUSEUM_LINE = 'Les souvenirs ne s’effacent que si personne ne les
 
 /** A step this small (in p) between two scroll events is walking; a bigger one is a jump (deep link, scrollbar, key End). */
 export const WALK_STEP_MAX = 0.08;
-/** The walk must cover this much of the road, in small steps, before the closing card is earned. */
-export const WALK_NEEDED = 0.4;
+/** The walk must cover this much of the road, in small steps (the rest may be jumped: End key, scrollbar), before the closing card is earned. */
+export const WALK_NEEDED = 0.15;
 
 /** Adds the step from `prev` to `next` to the distance really walked forwards; jumps and walking back add nothing. */
 export function walkedAfter(walked: number, prev: number, next: number): number {
