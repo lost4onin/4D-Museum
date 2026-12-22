@@ -55,6 +55,12 @@ describe('POST /api/livre-dor', () => {
     expect(await repo.listGuestbook({ status: 'all', limit: 5 })).toMatchObject([{ name: 'Ada', origin: 'human', verdict: 'none', status: 'pending' }]);
   });
 
+  it('signs a visitor without a pass, as the dialog sends it (passToken and verdict null)', async () => {
+    const res = await post({ ...good, passToken: null, verdict: null });
+    expect(res.status).toBe(201);
+    expect(await repo.listGuestbook({ status: 'all', limit: 5 })).toMatchObject([{ verdict: 'none', status: 'pending' }]);
+  });
+
   it('refuses links, markup, empty fields, a bad verdict, bad JSON and other sites', async () => {
     expect((await post({ ...good, message: 'Voir https://exemple.fr' })).status).toBe(400);
     expect((await post({ ...good, name: '<b>x</b>' })).status).toBe(400);

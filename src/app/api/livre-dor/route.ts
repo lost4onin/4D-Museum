@@ -20,8 +20,8 @@ const Body = z.object({
   name: z.string().max(200),
   message: z.string().max(2000),
   /** Display only: the stamped verdict comes from the signed pass token. */
-  verdict: z.enum(GUESTBOOK_VERDICTS as [string, ...string[]]).optional(),
-  passToken: z.string().max(4000).optional(),
+  verdict: z.enum(GUESTBOOK_VERDICTS as [string, ...string[]]).nullish(),
+  passToken: z.string().max(4000).nullish(),
 });
 
 export async function POST(request: Request) {
