@@ -14,7 +14,7 @@ export const TITLE_TEMPLATE = `%s | ${SITE_NAME}`;
 export const HOME_TITLE = `${SITE_NAME} : musée virtuel 3D, la frise des grandes découvertes ${FIRST}–${LAST}`;
 export const HOME_DESCRIPTION = `Visitez gratuitement un musée virtuel en 3D : ${EXHIBITS.length} œuvres, des grandes découvertes de ${FIRST} aux souvenirs du futur de ${LAST}. Un détecteur de fake news, un test humain ou IA et un serveur MCP en démonstration. Projet de la Nuit de l’Info 2026.`;
 
-export type PagePath = '/visite' | '/gardien' | '/detecteur' | '/mcp' | '/confidentialite';
+export type PagePath = '/visite' | '/gardien' | '/detecteur' | '/mcp' | '/livre-dor' | '/confidentialite';
 
 /** Title (without the site name: the layout's template adds it) and description of each fixed page, aimed at what people search. */
 export const PAGES: Record<PagePath, { title: string; description: string }> = {
@@ -33,6 +33,10 @@ export const PAGES: Record<PagePath, { title: string; description: string }> = {
   '/mcp': {
     title: 'Serveur MCP d’exemple : brancher une IA au musée',
     description: 'Un exemple de serveur MCP (Model Context Protocol) en ligne, sans compte : une URL, une commande ou un clic pour Claude, ChatGPT, Cursor, VS Code, Codex et Gemini CLI.',
+  },
+  '/livre-dor': {
+    title: 'Livre d’or : les signatures des visiteurs du musée',
+    description: 'Le livre d’or du Musée 2046 : les mots laissés par les visiteurs, humains ou IA, chacun avec le verdict du Gardien. Signez-le à la fin de la visite.',
   },
   '/confidentialite': {
     title: 'Confidentialité : ce que le musée conserve',

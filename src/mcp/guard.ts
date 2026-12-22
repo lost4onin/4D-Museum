@@ -5,6 +5,7 @@ import { answerGame, peekToken, startGame, type TurnRecord, type WireTurn } from
 import { MAX_ANSWERS, MIN_ANSWERS } from '@/modules/guard/questions';
 import { WireTurnSchema } from '@/modules/guard/schema';
 import type { Verdict } from '@/modules/guard/types';
+import { issuePassToken } from '@/server/guestbook/tokens';
 import { clientKey, createLimiter, installLLMGate } from '@/server/security';
 import { recordGuardTurn, type RequestPrivacy } from '@/server/telemetry';
 
@@ -74,6 +75,7 @@ export const guardOutput = z.object({
   maxAnswers: z.number(),
   mode: z.enum(['llm', 'fallback']).describe('fallback : le Gardien joue sans son modèle de langage / the guard plays without its language model'),
   verdict: verdictSchema.optional().describe('Seulement quand la partie est finie / only when the game is over'),
+  guestbookToken: z.string().optional().describe('Seulement quand la partie est finie : le laissez-passer pour sign_guestbook (le livre d’or), valable une heure / only when the game is over: the pass for sign_guestbook (the guestbook), valid for one hour'),
   howToAnswer: z.string(),
   note: z.string(),
 });
@@ -223,6 +225,9 @@ export async function guardAnswerTool({ token, answer }: GuardAnswerInput, priva
     maxAnswers: MAX_ANSWERS,
     mode: response.mode,
     ...(response.verdict ? { verdict: toVerdict(response.verdict) } : {}),
+    ...(response.done && response.verdict
+      ? { guestbookToken: issuePassToken({ gameId: outcome.record.gameId, kind: response.verdict.kind, confidence: response.verdict.confidence }) }
+      : {}),
     howToAnswer: howToAnswer(response.done),
     note: NOTE,
   });

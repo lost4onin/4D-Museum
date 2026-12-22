@@ -30,9 +30,9 @@ describe('MCP server', () => {
   it('registers the museum tools with bilingual titles; only the guard tools can write', () => {
     const { server, tools } = fake();
     registerMuseumTools(server);
-    expect([...tools.keys()]).toEqual(['list_exhibits', 'get_exhibit', 'analyze_text', 'guard_start', 'guard_answer']);
+    expect([...tools.keys()]).toEqual(['list_exhibits', 'get_exhibit', 'analyze_text', 'guard_start', 'guard_answer', 'sign_guestbook']);
     for (const [name, t] of tools) {
-      expect(t.config.annotations?.readOnlyHint).toBe(!name.startsWith('guard_'));
+      expect(t.config.annotations?.readOnlyHint).toBe(!name.startsWith('guard_') && name !== 'sign_guestbook');
       expect(t.config.annotations?.title).toBeTruthy();
       expect(t.config.title).toContain(' / ');
     }
@@ -112,7 +112,7 @@ describe('MCP server', () => {
   it('registers everything, with instructions that say the future works are imagined', () => {
     const { server, tools, prompts, resources } = fake();
     registerMuseum(server);
-    expect(tools.size + prompts.size + resources.size).toBe(9);
+    expect(tools.size + prompts.size + resources.size).toBe(10);
     expect(MCP_INSTRUCTIONS).toMatch(/souvenirs du futur/);
     expect(MCP_INSTRUCTIONS).toMatch(/list_exhibits/);
   });

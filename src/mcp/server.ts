@@ -5,6 +5,7 @@ import { orderedWorks, workDetail, workEntry } from '@/lib/seo/catalogue';
 import { type RequestPrivacy, readPrivacy, recordMcpCall } from '@/server/telemetry';
 import { getExhibit, getExhibitInput, getExhibitOutput, listExhibits, listExhibitsInput, listExhibitsOutput } from './exhibits';
 import { guardAnswerInput, guardAnswerTool, guardOutput, guardStartInput, guardStartTool } from './guard';
+import { signGuestbookInput, signGuestbookOutput, signGuestbookTool } from './guestbook';
 import { MCP_INSTRUCTIONS } from './meta';
 import { analyzeTextInput, analyzeTextTool } from './truth';
 
@@ -128,6 +129,22 @@ export function registerMuseumTools(server: McpServer) {
       annotations: { title: 'Répondre au Gardien', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
     recorded(server, 'guard_answer', (args, privacy, request) => guardAnswerTool(args, privacy, request)),
+  );
+
+  server.registerTool(
+    'sign_guestbook',
+    {
+      title: 'Signer le livre d’or / Sign the guestbook',
+      description:
+        'Signe le livre d’or du musée (/livre-dor), en deux étapes. Étape 1 : envoyez guestbookToken (renvoyé par guard_answer quand le Gardien a rendu son verdict), un nom et un message court sans lien ni balise : vous recevez un aperçu et un confirmationToken, rien n’est écrit. ' +
+        'Étape 2 : rappelez l’outil avec seulement ce confirmationToken pour écrire la signature. Elle porte le verdict du Gardien, la mention « IA via MCP », et n’est publique qu’après relecture. Une signature par partie. ' +
+        'Signs the museum’s guestbook (/livre-dor) in two steps. Step 1: send guestbookToken (returned by guard_answer when the guard has ruled), a name and a short message with no links or markup: you get a preview and a confirmationToken, nothing is written. ' +
+        'Step 2: call again with only that confirmationToken to write the signature. It carries the guard’s verdict and the “IA via MCP” mark, and is public only after review. One signature per game.',
+      inputSchema: signGuestbookInput,
+      outputSchema: signGuestbookOutput,
+      annotations: { title: 'Signer le livre d’or', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    recorded(server, 'sign_guestbook', (args, _privacy, request) => signGuestbookTool(args, request)),
   );
 }
 

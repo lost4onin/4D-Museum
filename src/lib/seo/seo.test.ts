@@ -98,7 +98,7 @@ describe('llms.txt', () => {
     const txt = llmsTxt(BASE);
     for (const e of EXHIBITS) expect(txt).toContain(`${BASE}/visite/${e.id}`);
     expect(txt).toContain(`${BASE}/api/mcp`);
-    for (const tool of ['list_exhibits', 'get_exhibit', 'analyze_text', 'guard_start', 'guard_answer']) expect(txt).toContain(tool);
+    for (const tool of ['list_exhibits', 'get_exhibit', 'analyze_text', 'guard_start', 'guard_answer', 'sign_guestbook']) expect(txt).toContain(tool);
     expect(txt.startsWith('# Musée 2046')).toBe(true);
   });
 
@@ -116,7 +116,7 @@ describe('MCP card and briefing', () => {
   it('declares a no-auth streamable HTTP server with its tools', () => {
     const card = mcpCard(BASE);
     expect(card).toMatchObject({ endpoint: `${BASE}/api/mcp`, transport: 'streamable-http', authentication: { required: false } });
-    expect(card.tools.map((t) => t.name)).toEqual(['list_exhibits', 'get_exhibit', 'analyze_text', 'guard_start', 'guard_answer']);
+    expect(card.tools.map((t) => t.name)).toEqual(['list_exhibits', 'get_exhibit', 'analyze_text', 'guard_start', 'guard_answer', 'sign_guestbook']);
   });
 
   it('gives French and English facts with the MCP URL', () => {

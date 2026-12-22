@@ -30,6 +30,7 @@ export function llmsTxt(base: string = PRODUCTION_URL): string {
     `- [Le Gardien : test humain ou IA](${base}/gardien) : 5 à 8 questions, un verdict expliqué`,
     `- [Détecteur de fake news](${base}/detecteur) : score de fiabilité de 0 à 100 d’un texte, critère par critère`,
     `- [Serveur MCP](${base}/mcp) : brancher une IA au musée`,
+    `- [Livre d’or](${base}/livre-dor) : les signatures des visiteurs, humains ou IA (outil MCP sign_guestbook, après une partie du Gardien)`,
     `- [Confidentialité](${base}/confidentialite) : ce qui est conservé, combien de temps, comment effacer`,
     '',
     '## Les œuvres',

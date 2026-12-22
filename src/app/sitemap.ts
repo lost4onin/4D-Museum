@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { orderedWorks } from '@/lib/seo/catalogue';
 import { SITE_URL } from '@/lib/site';
 
-const PAGES = ['/', '/visite', '/gardien', '/detecteur', '/mcp', '/confidentialite'] as const;
+const PAGES = ['/', '/visite', '/gardien', '/detecteur', '/mcp', '/livre-dor', '/confidentialite'] as const;
 
 const PRIORITY: Record<string, number> = { '/': 1, '/confidentialite': 0.2 };
 
