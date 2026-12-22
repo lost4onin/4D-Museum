@@ -52,10 +52,22 @@ export function sanitizeText(input: unknown, { maxLength = 4000, singleLine = fa
   return points.length > maxLength ? points.slice(0, maxLength).join('').trimEnd() : s;
 }
 
-/** True when the raw text carried characters `sanitizeText` removes on purpose (a hint of smuggling). */
+/** Invisible characters that honest text carries: emoji and Persian joiners, direction marks, copied soft hyphens, a leading BOM. */
+const BENIGN = new RegExp(`[${[one(0xad), range(0x200c, 0x200f)].join('')}]`, 'gu');
+/** More of them than this is no accident. */
+const BENIGN_LIMIT = 3;
+
+/**
+ * True when the raw text carried characters `sanitizeText` removes on purpose, in a way honest text does not: Unicode
+ * tag characters, zero-width spaces, bidi overrides, control characters (a hint of "ASCII smuggling"). A few emoji
+ * joiners, direction marks, soft hyphens or a leading BOM do not count.
+ */
 export function hadHiddenCharacters(input: string): boolean {
+  const text = input.replace(/^\uFEFF/, '').replace(/[\t\n\r]/g, '');
+  const benign = text.match(BENIGN)?.length ?? 0;
+  if (benign > BENIGN_LIMIT) return true;
   INVISIBLE.lastIndex = 0;
-  const found = INVISIBLE.test(input.replace(/[\t\n\r]/g, ''));
+  const found = INVISIBLE.test(text.replace(BENIGN, ''));
   INVISIBLE.lastIndex = 0;
   return found;
 }

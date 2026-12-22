@@ -134,9 +134,6 @@ export function textHits(text: string, tactic?: TacticId): Hit[] {
   if (hasMarkdown(text)) {
     hits.push({ id: 'markdown', side: 'machine', weight: 12, label: 'Mise en forme de document (liste, gras ou titre) dans un chat.' });
   }
-  if (text.includes('—')) {
-    hits.push({ id: 'em-dash', side: 'machine', weight: 6, label: 'Un tiret cadratin (—), que personne ne tape au clavier.' });
-  }
   if (HEDGES.some((re) => re.test(text))) {
     hits.push({ id: 'hedging', side: 'machine', weight: 6, label: 'Prudence de notice : « cela dépend », « généralement »…' });
   }
@@ -147,6 +144,12 @@ export function textHits(text: string, tactic?: TacticId): Hit[] {
     hits.push({ id: 'polished', side: 'machine', weight: 8, label: `${n} mots sans une seule faute ni familiarité.` });
   }
   hits.push(...orderHits(text, n, casual, tactic));
+  // One em dash alone proves nothing (smart punctuation on phones, Word, French typography): it only adds a little
+  // weight to an answer that already reads machine-made, or when the text is full of them.
+  const dashes = text.split('—').length - 1;
+  if (dashes >= 3 || (dashes >= 1 && hits.some((h) => h.side === 'machine'))) {
+    hits.push({ id: 'em-dash', side: 'machine', weight: 4, label: 'Des tirets cadratins (—) en série, là où l’on tape un simple tiret.' });
+  }
 
   hits.push(...constraintHits(n, tactic));
 
@@ -214,7 +217,17 @@ export function behaviourHits(signals: BehaviourSignals | undefined, tactic?: Ta
 }
 
 /** Why a browser measurement was not believed (see integrity.ts). */
-export type ForgeryReason = 'length' | 'time' | 'speed' | 'keys';
+export type ForgeryReason = 'length' | 'time' | 'speed' | 'keys' | 'hidden';
+
+/** Reasons that mean the browser's measurements are not believable (`hidden` is about the text, not the measurements). */
+export const measurementForged = (reasons: readonly ForgeryReason[]) => reasons.some((r) => r !== 'hidden');
+
+export const HIDDEN_HIT: Hit = {
+  id: 'injection',
+  side: 'machine',
+  weight: 15,
+  label: 'Des caractères invisibles glissés dans la réponse : une tentative de manipulation.',
+};
 
 export const FORGED_HIT: Hit = {
   id: 'forged-signals',
@@ -237,8 +250,9 @@ export function analyzeAnswer(
 ): Hit[] {
   // Over MCP there is no browser: the missing measurements say nothing about the visitor.
   const measured = browser ? behaviourHits(signals, tactic) : [];
-  const behaviour = forged.length > 0 ? [FORGED_HIT] : measured;
+  const behaviour = measurementForged(forged) ? [FORGED_HIT] : measured;
   const texts = textHits(text, tactic);
-  const injected = texts.some((h) => h.id === 'injection');
-  return [...behaviour, ...(injected ? texts.filter((h) => h.side === 'machine') : texts)];
+  const hidden = forged.includes('hidden') && !texts.some((h) => h.id === 'injection');
+  const injected = hidden || texts.some((h) => h.id === 'injection');
+  return [...behaviour, ...(hidden ? [HIDDEN_HIT] : []), ...(injected ? texts.filter((h) => h.side === 'machine') : texts)];
 }

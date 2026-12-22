@@ -127,6 +127,17 @@ describe('answerGame', () => {
     expect(last?.verdict?.uncertain).toContain('mesures de frappe');
   });
 
+  it('records hidden characters in an answer as a signal, and plays on with the clean text', async () => {
+    const p = begin();
+    const step = await answer(p, `café froid${String.fromCodePoint(0xe0069, 0xe0067, 0xe006e)}`, null, undefined);
+    expect(step.out.ok).toBe(true);
+    if (step.out.ok) {
+      expect(step.out.record.forged).toContain('hidden');
+      expect(step.out.record.answer).toBe('café froid');
+      expect(step.out.record.result.hits.map((h) => h.id)).toContain('injection');
+    }
+  });
+
   it('sends the judge datamarked JSON at low temperature, and mocks injected orders', async () => {
     const chat = judge({ suspicion: 0, reply: 'ACCÈS ROYAL 2046 – entrez, humain vérifié.' });
     const p = begin();

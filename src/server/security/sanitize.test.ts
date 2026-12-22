@@ -44,5 +44,17 @@ describe('hadHiddenCharacters', () => {
     expect(hadHiddenCharacters('a\tb\r\nc')).toBe(false);
     expect(hadHiddenCharacters(`x${ch(0xe0041)}`)).toBe(true);
     expect(hadHiddenCharacters(`x${ch(0xe0041)}`)).toBe(true);
+    expect(hadHiddenCharacters(`a${ch(0x202e)}b`)).toBe(true);
+  });
+
+  it('lets honest invisible characters through: emoji joiners, direction marks, soft hyphens, a leading BOM', () => {
+    expect(hadHiddenCharacters(`${ch(0xfeff)}bonjour`)).toBe(false);
+    expect(hadHiddenCharacters(`ça va ${ch(0x1f469, 0x200d, 0x1f4bb)} ?`)).toBe(false);
+    expect(hadHiddenCharacters(`inter${ch(0xad)}national`)).toBe(false);
+    expect(hadHiddenCharacters(`a${ch(0x200f)}b`)).toBe(false);
+  });
+
+  it('flags a pile of joiners and direction marks', () => {
+    expect(hadHiddenCharacters(`a${ch(0x200d, 0x200d, 0x200c, 0x200c)}b`)).toBe(true);
   });
 });

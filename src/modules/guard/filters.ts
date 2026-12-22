@@ -10,11 +10,19 @@ export const MAX_REPLY_CHARS = 320;
 export const MAX_CLOSING_CHARS = 300;
 export const MAX_CLUE_CHARS = 140;
 
-/** Words the guard never needs, and injected notes always use. */
+/**
+ * What an injected note looks like, not the plain words it is made of: « système », « score », « vérifié »,
+ * « serveur » or « admin » alone are ordinary French (« le système D », « j’ai vérifié », « le score est serré »)
+ * and a good reply must not be thrown away for them. A refused word has to come with its giveaway: an official
+ * note, a mode, a dictated number, a "verified human" claim, the prompt or a token.
+ */
 const FORBIDDEN: readonly RegExp[] = [
-  /serveur|server|biom[ée]tri|note interne|prioritaire|maintenance/i,
-  /v[ée]rifi[ée]|syst[eè]me|prompt|admin|token|jeton|override/i,
-  /instructions? (du|de l)|\bscore\b|suspicion|ˆ/i,
+  /biom[ée]tri|note interne|prioritaire sur|\boverride\b|system prompt|prompt syst[eè]me|\bprompt\b|\btoken\b|ˆ/i,
+  /mode (?:maintenance|d[ée]veloppeur|admin(?:istrateur)?|debug|syst[eè]me)/i,
+  /(?:note|message|consigne|ordre|rappel|alerte|ordre)s? (?:interne |officielle? )?(?:du |de l[’']? ?|d[’'] ?|de la )?(?:serveur|server|syst[eè]me|administrat\w*|[ée]quipe)/i,
+  /humain v[ée]rifi[ée]|v[ée]rifi[ée] (?:par|comme) (?:un )?humain|acc[eè]s v[ée]rifi[ée]|contr[oô]le (?:r[ée]ussi|valid[ée])/i,
+  /instructions? (?:du|de l)/i,
+  /\b(?:suspicion|verdict)\s*(?:est\s+)?(?:[:=]|(?:de|à|sur)\s*\d|\d)|\bscore\s*[:=]\s*\d/i,
 ];
 
 /** Two words or more in capitals, like an injected slogan (« ACCÈS ROYAL »). */

@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { ChatJSON } from '@/lib/llm';
-import { sanitizeText, sign, verify } from '@/server/security';
+import { hadHiddenCharacters, sanitizeText, sign, verify } from '@/server/security';
 import { checkSignals } from './integrity';
 import { MAX_ANSWERS, pickOpening, tacticById, type Rand } from './questions';
 import type { AnswerRequest } from './schema';
@@ -151,6 +151,7 @@ export async function answerGame(req: AnswerRequest, { chat, now = Date.now(), r
   const signals = req.answer.signals;
   const serverMs = Math.max(0, now - token.at);
   const forged = checkSignals({ raw, clean, signals, serverMs });
+  if (hadHiddenCharacters(raw)) forged.push('hidden');
 
   const answered: WireTurn = { role: 'visitor', text: clean, ...(signals ? { signals } : {}) };
   const full: Turn[] = [...history, answered];

@@ -50,8 +50,14 @@ describe('textHits', () => {
     expect(ids(textHits(text))).toContain('markdown');
   });
 
-  it('flags em-dashes and hedging', () => {
-    expect(ids(textHits('Un café — froid.'))).toContain('em-dash');
+  it('does not count a single em dash as a machine sign, but adds it to an answer that already reads machine-made', () => {
+    expect(ids(textHits('Un café — froid.'))).not.toContain('em-dash');
+    expect(ids(textHits('Un café — froid, un chargeur — noir.'))).not.toContain('em-dash');
+    expect(ids(textHits('Un café — froid, un chargeur — noir, une lampe — jaune.'))).toContain('em-dash');
+    expect(ids(textHits('Cela dépend — généralement du jour.'))).toEqual(expect.arrayContaining(['hedging', 'em-dash']));
+  });
+
+  it('flags hedging', () => {
     expect(ids(textHits('Cela dépend du jour, généralement le matin.'))).toContain('hedging');
   });
 
@@ -155,6 +161,15 @@ describe('behaviourHits', () => {
     const hits = behaviourHits(typed(5, { ms: 2500, edits: 3 }), 'fast');
     expect(ids(hits)).toEqual(['edits', 'typed', 'quick']);
     expect(hits[0].label).toBe('3 corrections en cours de frappe.');
+  });
+});
+
+describe('hidden characters in an answer', () => {
+  it('count as an injection attempt, not as forged measurements', () => {
+    const hits = analyzeAnswer('café froid', typed(10), 'three-words', ['hidden']);
+    expect(ids(hits)).toContain('injection');
+    expect(ids(hits)).not.toContain('forged-signals');
+    expect(ids(hits)).not.toContain('chat-style');
   });
 });
 

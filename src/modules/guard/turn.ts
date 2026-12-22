@@ -5,7 +5,7 @@ import { buildTurnPrompt, MCP_ADDENDUM, PROMPT_CANARY_NAME, SYSTEM_PROMPT } from
 import { MAX_ANSWERS, MIN_ANSWERS, nextTactic, type Rand, type Tactic } from './questions';
 import { JudgeSchema, type Judge } from './schema';
 import { boundLlm, combineScores, isDecisive, normaliseSuspicion, signalScore, smoothSuspicion } from './score';
-import { analyzeAnswer, type ForgeryReason } from './signals';
+import { analyzeAnswer, measurementForged, type ForgeryReason } from './signals';
 import { buildVerdict, signalClues } from './verdict';
 import type { GuardChannel, GuardMode, Hit, TacticId, Turn, Verdict } from './types';
 
@@ -174,7 +174,7 @@ function chooseReply({ judge, lastInjected, question, ctx, lastAnswer, notice, r
 export async function playTurn(state: GameState, chat: ChatJSON | null, rand: Rand = Math.random): Promise<TurnResult> {
   const visitors = state.history.filter((t) => t.role === 'visitor');
   const answers = visitors.length;
-  const forgedAt = state.forged.flatMap((r, i) => (r.length > 0 ? [i + 1] : []));
+  const forgedAt = state.forged.flatMap((r, i) => (measurementForged(r) ? [i + 1] : []));
   const hitsPerAnswer = visitors.map((v, i) => analyzeAnswer(v.text, v.signals, state.tactics[i], state.forged[i] ?? [], state.channel !== 'mcp'));
   const injected = hitsPerAnswer.map((hits) => hits.some((h) => h.id === 'injection'));
   const next = nextTactic(answers, state.tactics.map((tactic) => ({ role: 'guard', text: '', tactic })), rand);
