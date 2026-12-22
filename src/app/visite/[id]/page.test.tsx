@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { EXHIBITS } from '@/content/exhibits';
-import CartelPage, { generateMetadata, generateStaticParams } from './page';
+import { generateMetadata, generateStaticParams } from './page';
+import { CartelBody } from './CartelBody';
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/visite/2026-prisme-ia',
@@ -24,7 +25,7 @@ describe('cartel page', () => {
   });
 
   it('shows the full cartel with a way back and into 3D', async () => {
-    render(await CartelPage(params('2026-prisme-ia')));
+    render(await CartelBody(params('2026-prisme-ia')));
     expect(screen.getByRole('heading', { level: 1, name: 'Prisme, le détecteur de vérité' })).toBeInTheDocument();
     expect(screen.getByText(/^Info ou intox\s\?$/)).toBeInTheDocument();
     expect(screen.getByText('Inventé en 2026, toujours debout en 2046')).toBeInTheDocument();
@@ -37,7 +38,7 @@ describe('cartel page', () => {
   });
 
   it('shows an imagined milestone with its field, story and linked sources', async () => {
-    render(await CartelPage(params('2042-bio-impression')));
+    render(await CartelBody(params('2042-bio-impression')));
     expect(screen.queryByText('Contenu provisoire')).toBeNull();
     expect(screen.getByText('SOUVENIR DU FUTUR')).toBeInTheDocument();
     expect(screen.getByText(/Cartel · 2042 · Santé/)).toBeInTheDocument();
@@ -52,23 +53,23 @@ describe('cartel page', () => {
   });
 
   it('opens the detector from the final work, Prisme', async () => {
-    render(await CartelPage(params('2026-prisme-ia')));
+    render(await CartelBody(params('2026-prisme-ia')));
     expect(screen.getByRole('link', { name: 'Ouvrir le détecteur' })).toHaveAttribute('href', '/detecteur');
   });
 
   it('links to the previous and the next work, and marks the visit as current', async () => {
-    render(await CartelPage(params('2015-odd-climat')));
+    render(await CartelBody(params('2015-odd-climat')));
     expect(screen.getByRole('link', { name: /^← Précédente/ })).toHaveAttribute('rel', 'prev');
     expect(screen.getByRole('link', { name: /^Suivante/ })).toHaveAttribute('rel', 'next');
     expect(screen.getByRole('link', { name: 'Visite accessible' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('has no next work after the last one', async () => {
-    render(await CartelPage(params(EXHIBITS[EXHIBITS.length - 1].id)));
+    render(await CartelBody(params(EXHIBITS[EXHIBITS.length - 1].id)));
     expect(screen.queryByRole('link', { name: /^Suivante/ })).toBeNull();
   });
 
   it('answers 404 for an unknown exhibit', async () => {
-    await expect(CartelPage(params('inconnue'))).rejects.toThrow('NEXT_NOT_FOUND');
+    await expect(CartelBody(params('inconnue'))).rejects.toThrow('NEXT_NOT_FOUND');
   });
 });

@@ -9,6 +9,7 @@ import type { GuardResponse, Verdict } from '@/modules/guard/types';
 import { VERDICT_LABEL } from '@/modules/guard/verdict';
 import { museumEvents } from '@/lib/events';
 import { getOptOut, hasGlobalPrivacyControl, PRIVACY_EVENT, setOptOut, telemetryHeaders } from '@/lib/telemetry';
+import { fr } from '@/lib/fr';
 import { Icon } from '../icons';
 import { DreamLine } from '../easter/DreamLine';
 import { SunAside, useSunPraise } from '../easter/SunPraise';
@@ -101,16 +102,16 @@ function Intro({ onStart, onSkip, note }: Readonly<{ onStart: () => void; onSkip
   return (
     <div className="guard__intro">
       <div className="guard__bubble guard__bubble--guard">
-        Halte. En 2046, la moitié des visiteurs sont des machines qui se prennent pour des humains.
+        {fr('Halte. En 2046, la moitié des visiteurs sont des machines qui se prennent pour des humains.')}
       </div>
       <div className="guard__bubble guard__bubble--guard">
-        <DreamLine text="Prouvez-moi que vous n’en êtes pas une." />
+        <DreamLine text={fr('Prouvez-moi que vous n’en êtes pas une.')} />
       </div>
-      <div className="guard__bubble guard__bubble--guard">Ou avouez tout de suite : je déteste perdre mon temps.</div>
+      <div className="guard__bubble guard__bubble--guard">{fr('Ou avouez tout de suite : je déteste perdre mon temps.')}</div>
       <ul className="guard__rules">
-        <li>5 à 8 questions, parfois étranges. Répondez comme vous êtes.</li>
-        <li>Vous pouvez quitter à tout moment. Le musée reste ouvert à tous.</li>
-        <li>Le verdict devient votre pass visiteur, rejouable à tout moment.</li>
+        <li>{fr('5 à 8 questions, parfois étranges. Répondez comme vous êtes.')}</li>
+        <li>{fr('Vous pouvez quitter à tout moment. Le musée reste ouvert à tous.')}</li>
+        <li>{fr('Le verdict devient votre pass visiteur, rejouable à tout moment.')}</li>
       </ul>
       <div className="guard__actions">
         <button type="button" className="btn-primary" onClick={onStart}>

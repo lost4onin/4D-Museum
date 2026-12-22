@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { fr } from '@/lib/fr';
 import { sourceLabel } from '@/content/cartels';
 import { EXHIBITS } from '@/content/exhibits';
 import type { Exhibit } from '@/content/types';
@@ -49,7 +50,7 @@ function Section({ title, text }: Readonly<{ title: string; text: string }>) {
   return (
     <section className="exhibit-panel__section">
       <h3>{title}</h3>
-      <p>{text}</p>
+      <p>{fr(text)}</p>
     </section>
   );
 }
@@ -160,7 +161,7 @@ export function ExhibitPanel({ exhibit, onClose, onTurn, vitrineRef, leaving = f
               <h2 id={titleId} ref={title} tabIndex={-1}>
                 {exhibit.title}
               </h2>
-              {exhibit.tagline && <p className="exhibit-panel__tagline">{exhibit.tagline}</p>}
+              {exhibit.tagline && <p className="exhibit-panel__tagline">{fr(exhibit.tagline)}</p>}
               <DiamondDivider />
             </div>
             {hasMeta && (
@@ -168,20 +169,20 @@ export function ExhibitPanel({ exhibit, onClose, onTurn, vitrineRef, leaving = f
                 {exhibit.where && (
                   <div>
                     <dt>Où</dt>
-                    <dd>{exhibit.where}</dd>
+                    <dd>{fr(exhibit.where)}</dd>
                   </div>
                 )}
                 {exhibit.who && (
                   <div>
                     <dt>Qui</dt>
-                    <dd>{exhibit.who}</dd>
+                    <dd>{fr(exhibit.who)}</dd>
                   </div>
                 )}
               </dl>
             )}
             <Section title="L’histoire" text={exhibit.story} />
             <Section title="Pourquoi ça compte pour 2046" text={exhibit.whyItMatters} />
-            {exhibit.coda && <p className="exhibit-panel__coda">{exhibit.coda}</p>}
+            {exhibit.coda && <p className="exhibit-panel__coda">{fr(exhibit.coda)}</p>}
             {isLens && (
               <div className="exhibit-panel__action">
                 <Link href="/detecteur" className="btn-primary btn-primary--truth exhibit-panel__open">

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useId, useRef } from 'react';
 import { BRANDAK } from '@/content/brandak';
+import { fr } from '@/lib/fr';
 import { EXHIBITS } from '@/content/exhibits';
 import type { Exhibit } from '@/content/types';
 import { withCoda } from '@/lib/layout/periods';
@@ -25,7 +26,7 @@ function Entry({ exhibit, seen, onPick }: Readonly<{ exhibit: Exhibit; seen: boo
     <li>
       <button type="button" className={seen ? 'museum-map__item museum-map__item--seen' : 'museum-map__item'} onClick={() => onPick(exhibit.id)}>
         <span className="museum-map__year">{when}</span>
-        <span className="museum-map__label">{exhibit.title}</span>
+        <span className="museum-map__label">{fr(exhibit.title)}</span>
         {exhibit.future && <span className="museum-map__tag">Futur</span>}
         <span className="museum-map__state">
           {seen ? (

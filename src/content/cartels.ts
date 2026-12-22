@@ -45,7 +45,7 @@ export const CARTELS = {
     domain: 'Physique',
     summary: 'Le CERN trouve la particule qui manquait pour expliquer la masse de la matière.',
     story:
-      'Le 4 juillet 2012, au CERN, près de Genève, les expériences ATLAS et CMS annoncent la découverte d’une nouvelle particule dans les collisions du Grand collisionneur de hadrons. C’est le boson de Higgs, prédit dès 1964 pour expliquer comment les particules élémentaires acquièrent leur masse. Des milliers de chercheurs de plus de cent pays ont contribué à le traquer, et François Englert et Peter Higgs reçoivent le prix Nobel de physique dès 2013. La même année 2012, un autre basculement a lieu à Toronto : le réseau de neurones AlexNet, de l’équipe de Geoffrey Hinton, remporte haut la main un concours de reconnaissance d’images et lance l’apprentissage profond, base de l’IA moderne.',
+      'Le 4 juillet 2012, au CERN, près de Genève, les expériences ATLAS et CMS annoncent la découverte d’une nouvelle particule dans les collisions du Grand collisionneur de hadrons. C’est le boson de Higgs, prédit dès 1964 pour expliquer comment les particules élémentaires acquièrent leur masse. Des milliers de chercheurs de plus de cent pays ont contribué à le traquer, et François Englert et Peter Higgs reçoivent le prix Nobel de physique dès 2013. La même année 2012, un autre basculement a lieu à Toronto : le réseau de neurones AlexNet, de l’équipe de Geoffrey Hinton, remporte haut la main un concours de reconnaissance d’images et lance l’apprentissage profond, base de l’IA moderne. Hinton recevra pour ces travaux le prix Nobel de physique 2024, avec John Hopfield.',
     where: 'CERN, à la frontière franco-suisse, près de Genève',
     who: 'Les collaborations ATLAS et CMS ; François Englert et Peter Higgs pour la théorie',
     whyItMatters:
@@ -215,7 +215,7 @@ export const CARTELS = {
     where: 'Un premier site industriel, pendant qu’ITER expérimente à Saint-Paul-lez-Durance',
     who: 'Les équipes d’ITER et les entreprises de la fusion',
     whyItMatters:
-      'Une énergie sans CO2 en fonctionnement, au combustible abondant, et qui s’éteint d’elle-même en cas de problème. En 2046, elle commence à peine à compter : les renouvelables ont fait l’essentiel du chemin, la fusion vient s’y ajouter.',
+      'Une énergie sans CO₂ en fonctionnement, au combustible abondant, et qui s’éteint d’elle-même en cas de problème. En 2046, elle commence à peine à compter : les renouvelables ont fait l’essentiel du chemin, la fusion vient s’y ajouter.',
     sources: [
       'https://www.iter.org/sites/default/files/media/2024-07/baseline_press_conference_summary_july-2024_b.pdf',
       'https://lasers.llnl.gov/science/pursuit-of-ignition',
