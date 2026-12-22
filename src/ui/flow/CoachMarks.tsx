@@ -14,16 +14,20 @@ import { useActiveDialog } from './dialogs';
 /** A hint that stays at most this long on screen. */
 const SHOW_MS = 9000;
 
-type MarkProps = Readonly<{ id: CoachId; onDone: () => void; className?: string }>;
+type MarkProps = Readonly<{ id: CoachId; onDone: () => void; className?: string; stay?: boolean }>;
+
+/** The scroll hint stays until the visitor scrolls this much further than where it appeared (progress). */
+export const SCROLL_HINT_DISMISS_P = 0.015;
 
 /** One dismissable hint: role="status", marked as seen as soon as it shows. */
-export function CoachMark({ id, onDone, className = '' }: MarkProps) {
+export function CoachMark({ id, onDone, className = '', stay = false }: MarkProps) {
   const [touch] = useState(isTouch);
   useEffect(() => {
     markCoach(id);
+    if (stay) return;
     const t = window.setTimeout(onDone, SHOW_MS);
     return () => window.clearTimeout(t);
-  }, [id, onDone]);
+  }, [id, onDone, stay]);
   return (
     <div className={`coach ${className}`.trim()} role="status">
       <span>{coachCopy(id, touch)}</span>
@@ -34,6 +38,27 @@ export function CoachMark({ id, onDone, className = '' }: MarkProps) {
   );
 }
 
+interface CoachInput {
+  shown: CoachId | null;
+  wanted: CoachId | null;
+  up: boolean;
+  dialogOpen: boolean;
+  p: number;
+  startP: number;
+}
+
+/**
+ * Which hint is on screen. The scroll hint stays until the visitor has scrolled `SCROLL_HINT_DISMISS_P` past where it
+ * appeared; the click hint goes when the column is no longer up; a dialog dismisses any hint.
+ */
+export function nextCoach({ shown, wanted, up, dialogOpen, p, startP }: CoachInput): CoachId | null {
+  if (dialogOpen) return null;
+  const next = shown ?? wanted;
+  if (next === 'scroll') return shown === null || p <= startP + SCROLL_HINT_DISMISS_P ? next : null;
+  if (next === 'click' && !up) return null;
+  return next;
+}
+
 const firstD = () => layoutExhibits(EXHIBITS)[0]?.d ?? Number.POSITIVE_INFINITY;
 
 /** The two hints of the hall: how to advance, then how to open a work. The vitrine hint lives in the cartel. */
@@ -42,6 +67,7 @@ export function CoachMarks({ enabled }: Readonly<{ enabled: boolean }>) {
   const { p } = useStore(scrollStore);
   const viewport = useStore(viewportStore);
   const [shown, setShown] = useState<CoachId | null>(null);
+  const [startP, setStartP] = useState(0);
   const done = useCallback(() => setShown(null), []);
 
   const entered = p >= SCENE.scroll.dropEnd;
@@ -53,14 +79,12 @@ export function CoachMarks({ enabled }: Readonly<{ enabled: boolean }>) {
   }
 
   // Derived from the scroll, the dialogs and what was seen; adjusted during render rather than in an effect.
-  // Moving on dismisses the scroll hint (the visitor has understood); a dialog dismisses any hint.
-  let next = shown;
-  if (next === null && wanted) next = wanted;
-  if (next === 'scroll' && p > SCENE.scroll.dropEnd + 0.05) next = null;
-  if (next === 'click' && !up) next = null;
-  if (dialog !== null) next = null;
-  if (next !== shown) setShown(next);
+  const next = nextCoach({ shown, wanted, up, dialogOpen: dialog !== null, p, startP });
+  if (next !== shown) {
+    setShown(next);
+    if (next === 'scroll') setStartP(p);
+  }
 
   if (!shown) return null;
-  return <CoachMark id={shown} onDone={done} className="coach--hall" />;
+  return <CoachMark id={shown} onDone={done} className="coach--hall" stay={shown === 'scroll'} />;
 }
