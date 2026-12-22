@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import { VERDICT_LABEL } from './verdict';
 import type { VerdictKind } from './types';
 
@@ -21,12 +20,20 @@ export const GUARD_SEEN_KEY = 'musee2046.guard-seen';
 
 export const PASS_LABEL: Record<PassKind, string> = { ...VERDICT_LABEL, none: 'Visiteur non contrôlé' };
 
-const PassSchema = z.object({
-  kind: z.enum(['human', 'machine', 'unknown', 'none']),
-  confidence: z.number().min(0).max(100).nullable(),
-  number: z.string().regex(/^2046-\d{4}$/),
-  issuedAt: z.string().min(1),
-});
+const PASS_KINDS: readonly string[] = ['human', 'machine', 'unknown', 'none'];
+
+/** Hand validation (no zod: it would add about 130 KB to the client bundle). */
+function toPass(value: unknown): VisitorPass | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const v = value as Record<string, unknown>;
+  const { kind, confidence, number, issuedAt } = v;
+  if (typeof kind !== 'string' || !PASS_KINDS.includes(kind)) return null;
+  const confidenceOk = confidence === null || (typeof confidence === 'number' && confidence >= 0 && confidence <= 100);
+  if (!confidenceOk) return null;
+  if (typeof number !== 'string' || !/^2046-\d{4}$/.test(number)) return null;
+  if (typeof issuedAt !== 'string' || issuedAt.length === 0) return null;
+  return { kind: kind as PassKind, confidence: confidence as number | null, number, issuedAt };
+}
 
 export function createPass(kind: PassKind, confidence: number | null, now = new Date(), rand = Math.random): VisitorPass {
   const n = Math.floor(rand() * 10_000);
@@ -42,8 +49,7 @@ export function createPass(kind: PassKind, confidence: number | null, now = new 
 export function parsePass(raw: string | null): VisitorPass | null {
   if (!raw) return null;
   try {
-    const parsed = PassSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : null;
+    return toPass(JSON.parse(raw));
   } catch {
     return null;
   }
