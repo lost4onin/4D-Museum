@@ -1,6 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { useId, useRef, useState } from 'react';
+import { fr } from '@/lib/fr';
+import { ACHIEVEMENTS } from '@/lib/achievements/definitions';
+import { EMPTY_STATE, unlockedCount } from '@/lib/achievements/reducer';
+import { achievementsStore, openAchievements } from '../achievements/achievementsStore';
+import { useStoreValue } from '../achievements/useStoreValue';
 import { DiamondDivider, Icon } from '../icons';
 import { useFocusTrap } from '../useFocusTrap';
 import { formatDuration, MUSEUM_LINE, shareText, shareVisit, type ShareResult } from './ending';
@@ -27,6 +33,7 @@ export function EndingCard({ ms, seen, total, onClose, onReplayGuard, onRestart 
   const dialog = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const [note, setNote] = useState('');
+  const trophies = unlockedCount(useStoreValue(achievementsStore, EMPTY_STATE));
   useFocusTrap(dialog, onClose);
 
   const share = async () => {
@@ -35,6 +42,11 @@ export function EndingCard({ ms, seen, total, onClose, onReplayGuard, onRestart 
       url: window.location.origin,
     });
     setNote(SHARE_NOTE[result]);
+  };
+
+  const showAchievements = () => {
+    onClose();
+    openAchievements();
   };
 
   return (
@@ -61,20 +73,28 @@ export function EndingCard({ ms, seen, total, onClose, onReplayGuard, onRestart 
             </dd>
           </div>
         </dl>
-        <p className="ending__line">{MUSEUM_LINE}</p>
+        <p className="ending__line">{fr(MUSEUM_LINE)}</p>
         <div className="ending__actions">
-          <button type="button" className="btn-primary" onClick={onReplayGuard}>
+          <Link href="/detecteur" className="btn-primary btn-primary--truth">
             <Icon name="shield" size={20} />
-            Revoir le Gardien
-          </button>
-          <button type="button" className="btn-secondary" onClick={onRestart}>
-            <Icon name="refresh" size={20} />
-            Recommencer la visite
-          </button>
-          <button type="button" className="btn-secondary" onClick={share}>
-            <Icon name="send" size={20} />
-            Partager
-          </button>
+            Essayer le détecteur
+          </Link>
+          <div className="ending__more">
+            <button type="button" className="btn-secondary" onClick={showAchievements}>
+              Succès ({trophies}&nbsp;/&nbsp;{ACHIEVEMENTS.length})
+            </button>
+            <button type="button" className="btn-secondary" onClick={onReplayGuard}>
+              Revoir le Gardien
+            </button>
+            <button type="button" className="btn-secondary" onClick={onRestart}>
+              <Icon name="refresh" size={18} />
+              Recommencer
+            </button>
+            <button type="button" className="btn-secondary" onClick={share}>
+              <Icon name="send" size={18} />
+              Partager
+            </button>
+          </div>
         </div>
         <p className="ending__note" role="status">
           {note}

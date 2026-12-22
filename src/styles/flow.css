@@ -189,11 +189,64 @@
   gap: 10px;
 }
 
-.ending__actions button {
+.ending__actions button,
+.ending__actions a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
+}
+
+.ending__more {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ending__more button {
+  min-height: 44px;
+  padding-inline: 10px;
+  font-size: 15px;
+}
+
+/* The lit finale stays visible: the card docks at the bottom left and the backdrop does not dim the scene. */
+.ending-overlay {
+  align-items: flex-end;
+  justify-content: flex-start;
+  pointer-events: none;
+}
+
+.ending-overlay .map-overlay__backdrop {
+  background: transparent;
+  pointer-events: none;
+}
+
+.ending-overlay .ending {
+  pointer-events: auto;
+  width: min(440px, 100%);
+  padding: 24px 28px;
+  gap: 10px;
+  text-align: left;
+  align-items: stretch;
+  max-height: calc(100dvh - 140px);
+}
+
+.ending-overlay .ending__title {
+  font-size: 32px;
+  padding-right: 44px;
+}
+
+.ending-overlay .ending__kicker {
+  padding-right: 44px;
+}
+
+.ending-overlay .ending__line {
+  margin: 0;
+  font-size: 15px;
+}
+
+.ending-overlay .ending__stats div {
+  padding: 8px;
 }
 
 .ending__note {
@@ -222,6 +275,27 @@
   .ending__title {
     font-size: 32px;
   }
+}
+
+@media (max-width: 639px) {
+  .ending-overlay {
+    padding: 8px;
+  }
+
+  .ending-overlay .ending {
+    width: 100%;
+    padding: 18px 16px 14px;
+    max-height: calc(100dvh - 120px);
+  }
+
+  .ending-overlay .ending__line,
+  .ending-overlay .ending__stats {
+    display: none;
+  }
+}
+
+.ending-overlay .ending > svg {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
