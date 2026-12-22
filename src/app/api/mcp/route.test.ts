@@ -28,6 +28,13 @@ describe('/api/mcp', () => {
     await res.body?.cancel();
   });
 
+  it('does not advertise list-changed notifications on a static catalogue', async () => {
+    const res = await call(init, {}, addr(3));
+    const text = await res.text();
+    expect(text).toContain('"capabilities"');
+    expect(text).not.toContain('"listChanged":true');
+  });
+
   it('refuses browser calls from foreign origins', async () => {
     expect((await call(init, { origin: 'https://evil.example' })).status).toBe(403);
     const get = await GET(new Request('http://localhost/api/mcp', { headers: { origin: 'https://evil.example' } }));

@@ -20,6 +20,8 @@ const limiter = createLimiter({ name: 'mcp', limit: 60, windowMs: 60_000 });
 const handler = createMcpHandler(registerMuseum, {
   serverInfo: { name: 'musee-2046', version: MCP_VERSION },
   instructions: MCP_INSTRUCTIONS,
+  // The catalogue is static: nothing ever changes, so no client should wait for a "list changed" notification.
+  capabilities: { tools: { listChanged: false }, prompts: { listChanged: false }, resources: { listChanged: false } },
 });
 
 async function guarded(request: Request): Promise<Response> {
