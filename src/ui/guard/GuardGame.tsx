@@ -7,6 +7,7 @@ import { MAX_ANSWERS, MIN_ANSWERS } from '@/modules/guard/questions';
 import { answersOf, initialSession, requestBody, sessionReducer, type Message, type Session } from '@/modules/guard/session';
 import type { GuardResponse, Verdict } from '@/modules/guard/types';
 import { VERDICT_LABEL } from '@/modules/guard/verdict';
+import { savePassToken } from './passStore';
 import { museumEvents } from '@/lib/events';
 import { getOptOut, hasGlobalPrivacyControl, PRIVACY_EVENT, setOptOut, telemetryHeaders } from '@/lib/telemetry';
 import { fr } from '@/lib/fr';
@@ -453,6 +454,7 @@ export function GuardGame({ titleId, onQuit, onSkip, quitLabel = 'Quitter', onPa
     askGuard(latest.current, ctrl.signal)
       .then((response) => {
         dispatch({ type: 'reply', response });
+        if (response.passToken) savePassToken(response.passToken);
         if (response.answers > 0) museumEvents.emit({ type: 'guard.answered', n: response.answers });
         if (response.verdict) museumEvents.emit({ type: 'guard.verdict', kind: response.verdict.kind, confidence: response.verdict.confidence });
       })

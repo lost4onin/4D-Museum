@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { museumEvents } from '@/lib/events';
 import { createPass } from '@/modules/guard/pass';
-import { passStore } from '../guard/passStore';
+import { passStore, savePassToken } from '../guard/passStore';
 import { GuestbookDialog } from './GuestbookDialog';
 
 const fetchMock = vi.fn();
@@ -11,10 +11,12 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   passStore.set(createPass('machine', 77));
+  savePassToken('signed.token');
 });
 afterEach(() => {
   vi.unstubAllGlobals();
   passStore.set(null);
+  savePassToken(null);
 });
 
 describe('GuestbookDialog', () => {
@@ -47,7 +49,7 @@ describe('GuestbookDialog', () => {
     await user.type(screen.getByLabelText('Votre message'), 'Une belle visite.');
     await user.click(screen.getByRole('button', { name: 'Signer' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Merci'));
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ name: 'Ada', message: 'Une belle visite.', verdict: 'machine' });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ name: 'Ada', message: 'Une belle visite.', verdict: 'machine', passToken: 'signed.token' });
     expect(screen.getByRole('link', { name: 'Lire le livre d’or' })).toHaveAttribute('href', '/livre-dor');
     off();
   });
@@ -60,5 +62,15 @@ describe('GuestbookDialog', () => {
     await user.type(screen.getByLabelText('Votre message'), 'Bonjour à tous');
     await user.click(screen.getByRole('button', { name: 'Signer' }));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('beaucoup signé'));
+  });
+});
+
+describe('GuestbookDialog without a signed token', () => {
+  it('stamps « non contrôlé » when the pass has no proof', () => {
+    savePassToken(null);
+    passStore.set(createPass('human', 90));
+    render(<GuestbookDialog onClose={() => {}} />);
+    expect(screen.getByText('Visiteur non contrôlé')).toBeInTheDocument();
+    passStore.set(null);
   });
 });

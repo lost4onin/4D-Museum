@@ -7,7 +7,7 @@ const GENERIC = 'Le livre d’or n’a pas pu enregistrer votre signature. Rées
 
 /** Sends one signature to `POST /api/livre-dor` and turns every kind of failure into a sentence for the visitor. */
 export async function submitSignature(
-  fields: { name: string; message: string; verdict: GuestbookVerdict },
+  fields: { name: string; message: string; verdict: GuestbookVerdict; passToken?: string | null },
   send: typeof fetch = fetch,
 ): Promise<SignOutcome> {
   try {

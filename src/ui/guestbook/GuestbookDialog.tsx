@@ -5,7 +5,7 @@ import { useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'r
 import { emit } from '@/lib/events';
 import { fr } from '@/lib/fr';
 import { GUESTBOOK_VERDICT_LABEL, MESSAGE_MAX, NAME_MAX, checkEntry, type GuestbookVerdict } from '@/modules/guestbook/entry';
-import { passStore } from '../guard/passStore';
+import { loadPassToken, passStore } from '../guard/passStore';
 import { VerdictLozenge } from '../guard/VisitorPass';
 import { Icon } from '../icons';
 import { useFocusTrap } from '../useFocusTrap';
@@ -21,7 +21,9 @@ export function GuestbookDialog({ onClose }: Props) {
   const messageId = useId();
   const hintId = useId();
   const pass = useSyncExternalStore(passStore.subscribe, passStore.get, () => null);
-  const verdict: GuestbookVerdict = pass?.kind ?? 'none';
+  const [passToken] = useState(loadPassToken);
+  // The server stamps the verdict from the signed token; an old or missing token means « non contrôlé ».
+  const verdict: GuestbookVerdict = passToken ? (pass?.kind ?? 'none') : 'none';
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -35,7 +37,7 @@ export function GuestbookDialog({ onClose }: Props) {
     if (!checked.ok) return setError(checked.text);
     setError('');
     setBusy(true);
-    const result = await submitSignature({ ...checked.value, verdict });
+    const result = await submitSignature({ ...checked.value, verdict, passToken });
     setBusy(false);
     if (!result.ok) return setError(result.text);
     setThanks(result.message);

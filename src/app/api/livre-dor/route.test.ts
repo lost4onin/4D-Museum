@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryRepository, type Repository, setRepositoryForTests } from '@/server/db';
+import { issuePassToken } from '@/server/guestbook/tokens';
 import { POST as moderate } from '../admin/livre-dor/route';
 import { POST } from './route';
 
@@ -32,12 +33,20 @@ afterEach(() => {
 });
 
 describe('POST /api/livre-dor', () => {
-  it('stores a signature as pending, with the declared verdict, and nothing is public yet', async () => {
+  it('stamps the verdict from a signed pass token, and « none » without a valid one', async () => {
+    const passToken = issuePassToken({ gameId: 'g1', kind: 'human', confidence: 80 });
+    expect((await post({ ...good, verdict: 'machine', passToken })).status).toBe(201);
+    expect((await post({ ...good, passToken: passToken + 'x' })).status).toBe(201);
+    const rows = await repo.listGuestbook({ status: 'all', limit: 5 });
+    expect(rows.map((r) => r.verdict).sort()).toEqual(['human', 'none']);
+  });
+
+  it('stores a signature as pending, stamped « none » without a pass token, and nothing is public yet', async () => {
     const res = await post(good);
     expect(res.status).toBe(201);
     expect(await res.json()).toMatchObject({ ok: true, status: 'pending' });
     expect(await repo.listGuestbook({ status: 'approved', limit: 5 })).toEqual([]);
-    expect(await repo.listGuestbook({ status: 'all', limit: 5 })).toMatchObject([{ name: 'Ada', origin: 'human', verdict: 'human', status: 'pending' }]);
+    expect(await repo.listGuestbook({ status: 'all', limit: 5 })).toMatchObject([{ name: 'Ada', origin: 'human', verdict: 'none', status: 'pending' }]);
   });
 
   it('refuses links, markup, empty fields, a bad verdict, bad JSON and other sites', async () => {

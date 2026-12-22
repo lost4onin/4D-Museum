@@ -1,13 +1,15 @@
 import { z } from 'zod';
 import { json, jsonError, tooMany } from '@/server/http';
 import { GUESTBOOK_VERDICTS } from '@/modules/guestbook/entry';
+import { readPassToken } from '@/server/guestbook/tokens';
 import { signGuestbook } from '@/server/guestbook/service';
 import { clientKey, guardRequest } from '@/server/security';
 import { readPrivacy } from '@/server/telemetry';
 
 /**
  * POST /api/livre-dor: a visitor signs the guestbook from the closing card. The entry waits for approval.
- * The verdict is the one on the visitor's pass (kept in their browser): it is declared, not proven, and shown as such.
+ * The verdict is stamped from the signed pass token the guard hands out when a game ends (the same proof as MCP);
+ * without a valid token the entry is « non contrôlé ».
  * Opting out of telemetry does not block signing: it is an explicit act, and the visitor id is not stored with it.
  */
 
@@ -16,7 +18,9 @@ const MAX_BYTES = 4 * 1024;
 const Body = z.object({
   name: z.string().max(200),
   message: z.string().max(2000),
-  verdict: z.enum(GUESTBOOK_VERDICTS as [string, ...string[]]),
+  /** Display only: the stamped verdict comes from the signed pass token. */
+  verdict: z.enum(GUESTBOOK_VERDICTS as [string, ...string[]]).optional(),
+  passToken: z.string().max(4000).optional(),
 });
 
 export async function POST(request: Request) {
@@ -31,7 +35,7 @@ export async function POST(request: Request) {
     result = await signGuestbook({
       name: parsed.data.name,
       message: parsed.data.message,
-      verdict: parsed.data.verdict as (typeof GUESTBOOK_VERDICTS)[number],
+      verdict: readPassToken(parsed.data.passToken)?.kind ?? 'none',
       origin: 'human',
       ipKey: clientKey(request),
       who: privacy.visitorId,

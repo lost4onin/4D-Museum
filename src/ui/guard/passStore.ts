@@ -26,6 +26,26 @@ export function savePass(pass: VisitorPass) {
   }
 }
 
+const PASS_TOKEN_KEY = 'musee2046.pass-token';
+
+/** The signed proof of the last verdict, kept beside the pass; the guestbook sends it back. */
+export function savePassToken(token: string | null) {
+  try {
+    if (token) storage()?.setItem(PASS_TOKEN_KEY, token);
+    else storage()?.removeItem(PASS_TOKEN_KEY);
+  } catch {
+    // Same as above.
+  }
+}
+
+export function loadPassToken(): string | null {
+  try {
+    return storage()?.getItem(PASS_TOKEN_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function guardSeen(): boolean {
   return storage()?.getItem(GUARD_SEEN_KEY) === '1';
 }

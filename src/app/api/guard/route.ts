@@ -1,6 +1,7 @@
 import { chatJSON, type ChatJSON, type LLMMeta } from '@/lib/llm';
 import { answerGame, peekToken, startGame, type TurnRecord } from '@/modules/guard/game';
 import { AnswerRequestSchema, StartRequestSchema } from '@/modules/guard/schema';
+import { issuePassToken } from '@/server/guestbook/tokens';
 import { json, jsonError, tooMany } from '@/server/http';
 import { clientKey, createLimiter, guardRequest, installLLMGate } from '@/server/security';
 import { readPrivacy, recordGuardTurn, type RequestPrivacy } from '@/server/telemetry';
@@ -88,5 +89,10 @@ export async function POST(request: Request) {
   if (!outcome.ok) return jsonError('invalid', outcome.message, {}, outcome.reason === 'empty' ? {} : { restart: true });
 
   record(readPrivacy(request), outcome.record, model, Date.now() - started);
-  return json(outcome.response);
+  const { response } = outcome;
+  const passToken =
+    response.done && response.verdict
+      ? issuePassToken({ gameId: outcome.record.gameId, kind: response.verdict.kind, confidence: response.verdict.confidence })
+      : undefined;
+  return json(passToken ? { ...response, passToken } : response);
 }

@@ -85,4 +85,6 @@ export interface GuardResponse {
   /** The tactic behind the question in `reply`, when the game goes on. */
   tactic?: TacticId;
   verdict?: Verdict;
+  /** Signed proof of the verdict, handed out once when the game ends; the guestbook checks it. */
+  passToken?: string;
 }
