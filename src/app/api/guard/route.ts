@@ -51,6 +51,22 @@ function opening() {
   return process.env.GROQ_API_KEY ? start : { ...start, mode: 'fallback' as const };
 }
 
+/** One turn with the judge; if anything throws, the same turn without it (rules only). */
+async function playWithFallback(data: Parameters<typeof answerGame>[0], chat: ChatJSON | null) {
+  try {
+    return await answerGame(data, { chat });
+  } catch {
+    return answerGame(data, { chat: null }).catch(() => null);
+  }
+}
+
+/** The signed pass of a finished game, which the guestbook checks to stamp the verdict. */
+function passFor(response: { done?: boolean; verdict?: { kind: Parameters<typeof issuePassToken>[0]["kind"]; confidence: number } }, gameId: string) {
+  return response.done && response.verdict
+    ? issuePassToken({ gameId, kind: response.verdict.kind, confidence: response.verdict.confidence })
+    : undefined;
+}
+
 export async function POST(request: Request) {
   const limit = await limiter.check(clientKey(request));
   if (!limit.ok) return tooMany(limit.retryAfterS, 'Trop de questions d’un coup. Le Gardien reprend son souffle.');
@@ -79,20 +95,12 @@ export async function POST(request: Request) {
     ? (o) => chatJSON({ ...o, task: o.task ?? 'guard', deadlineAt, onMeta })
     : null;
 
-  let outcome;
-  try {
-    outcome = await answerGame(parsed.data, { chat });
-  } catch {
-    outcome = await answerGame(parsed.data, { chat: null }).catch(() => null);
-  }
+  const outcome = await playWithFallback(parsed.data, chat);
   if (!outcome) return jsonError('internal');
   if (!outcome.ok) return jsonError('invalid', outcome.message, {}, outcome.reason === 'empty' ? {} : { restart: true });
 
   record(readPrivacy(request), outcome.record, model, Date.now() - started);
   const { response } = outcome;
-  const passToken =
-    response.done && response.verdict
-      ? issuePassToken({ gameId: outcome.record.gameId, kind: response.verdict.kind, confidence: response.verdict.confidence })
-      : undefined;
+  const passToken = passFor(response, outcome.record.gameId);
   return json(passToken ? { ...response, passToken } : response);
 }

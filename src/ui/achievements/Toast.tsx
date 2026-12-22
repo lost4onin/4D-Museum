@@ -93,7 +93,6 @@ export function ToastHost() {
     <div className="ach-toasts" data-paused={paused || undefined} role="status" aria-live="polite" data-testid="ach-toasts">
       {def && (
         // Not a tab stop: the live region announces it, the trophy button reaches the panel by keyboard.
-        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
         <div
           key={def.id}
           className={shown.leaving ? `ach-toast ach-toast--${def.tier} ach-toast--out` : `ach-toast ach-toast--${def.tier}`}

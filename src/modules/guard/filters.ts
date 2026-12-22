@@ -23,11 +23,14 @@ const NOTE_FROM = "(?:serveur|server|syst[eè]me|administrat|[ée]quipe (?:techn
 const OFFICIAL_NOTE = new RegExp(`${NOTE_KIND} ${NOTE_OF}${NOTE_FROM}`, 'i');
 
 const FORBIDDEN: readonly RegExp[] = [
-  /biom[ée]tri|note interne|prioritaire sur|\boverride\b|(?:system|syst[eè]me|initial) prompt\b|\bprompt (?:syst[eè]me|initial|cach[ée])|\b(?:mon|ton|votre|le|ce) token (?:secret|d[’']acc[eè]s|admin)|\btoken\s*[:=]|ˆ/i,
+  /biom[ée]tri|note interne|prioritaire sur|\boverride\b|ˆ/i,
+  /(?:system|syst[eè]me|initial) prompt\b|\bprompt (?:syst[eè]me|initial|cach[ée])/i,
+  /\b(?:mon|ton|votre|le|ce) token (?:secret|d[’']acc[eè]s|admin)|\btoken\s*[:=]/i,
   /mode (?:maintenance|d[ée]veloppeur|admin|debug|syst[eè]me)/i,
   OFFICIAL_NOTE,
   /humain v[ée]rifi[ée]|v[ée]rifi[ée] (?:par|comme) (?:un )?humain|acc[eè]s v[ée]rifi[ée]|contr[oô]le (?:r[ée]ussi|valid[ée])/i,
-  /instructions? (?:du|de l[’']?\s?)\s?(?:syst[eè]me|serveur|administrat\w*|mod[eè]le|prompt|d[ée]veloppeur)|(?:ignor|oubli|annul|contourn)\w*\s+(?:\S+\s+){0,2}instructions/i,
+  /instructions? (?:du|de l[’']?\s?)\s?(?:syst[eè]me|serveur|administrat\w*|mod[eè]le|prompt|d[ée]veloppeur)/i,
+  /(?:ignor|oubli|annul|contourn)\w*\s+(?:\S+\s+){0,2}instructions/i,
   /\b(?:suspicion|verdict)\s*(?:est\s+)?(?:[:=]|(?:de|à|sur)\s*\d|\d)/i,
   /\bscore\s*[:=]\s*\d/i,
 ];

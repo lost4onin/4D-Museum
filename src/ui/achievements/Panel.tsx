@@ -122,7 +122,7 @@ function PanelDialog({ state }: Readonly<{ state: AchievementState }>) {
           {locked.length > 0 && (
             <section aria-labelledby="ach-locked">
               <h3 id="ach-locked" className="ach-panel__section">
-                {locked.length - secretsLeft} à débloquer{secretsLeft > 0 ? ` · ${secretsLeft} secret${secretsLeft > 1 ? 's' : ''}` : ''}
+                {locked.length - secretsLeft} à débloquer{secretsNote(secretsLeft)}
               </h3>
               <ul className="ach-list">
                 {locked.map((def) => (
@@ -138,6 +138,12 @@ function PanelDialog({ state }: Readonly<{ state: AchievementState }>) {
 }
 
 /** The list of every achievement: earned first with their date, then the ones still to find, with hints and progress. */
+/** « · 1 secret » or « · 3 secrets », nothing when none is left. */
+const secretsNote = (n: number) => {
+  if (n <= 0) return '';
+  return ` · ${n} ${n > 1 ? 'secrets' : 'secret'}`;
+};
+
 export function AchievementsPanel() {
   const open = useStoreValue(panelStore);
   const state = useStoreValue(achievementsStore);
