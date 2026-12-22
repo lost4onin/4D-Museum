@@ -15,6 +15,12 @@ describe('/confidentialite', () => {
     expect(screen.getByRole('link', { name: /dépôt GitHub/ })).toHaveAttribute('href', 'https://github.com/lost4onin/4D-Museum');
     expect(screen.getByRole('link', { name: /CNIL/ })).toBeInTheDocument();
   });
+
+  it('says exactly what remains after an opt-out', () => {
+    render(<PrivacyPage />);
+    expect(screen.getByText(/ni votre identifiant de visite/)).toBeInTheDocument();
+    expect(screen.getByText(/Aucune empreinte de vos réponses au Gardien/)).toBeInTheDocument();
+  });
 });
 
 describe('PrivacyControls', () => {

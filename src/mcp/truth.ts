@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { chatJSONWithMeta, type ChatJSON } from '@/lib/llm';
 import { analyzeText, MAX_TEXT_LENGTH, summarizeResult } from '@/modules/truth-lens';
+import { flagHidden, prepareDetectorText } from '@/server/detectorInput';
 import { recordDetectorRun, type RequestPrivacy } from '@/server/telemetry';
 
 export const analyzeTextInput = z.object({
@@ -24,7 +25,15 @@ const ANONYMOUS: RequestPrivacy = { visitorId: null, optedOut: false, gpc: false
  * `api/mcp`). The quoted passages come from the user's text, so they go back to the AI labelled as untrusted data.
  * The run is recorded like the site's (source `mcp`), with the caller's privacy when the server passes it.
  */
-export async function analyzeTextTool({ text }: AnalyzeTextInput, privacy: RequestPrivacy = ANONYMOUS) {
+export async function analyzeTextTool({ text: raw }: AnalyzeTextInput, privacy: RequestPrivacy = ANONYMOUS) {
+  const prepared = prepareDetectorText(raw);
+  if (!prepared.ok) {
+    return {
+      isError: true,
+      content: [{ type: 'text' as const, text: `Texte vide après nettoyage ou trop long : envoyez de 1 à ${MAX_TEXT_LENGTH} caractères visibles. / Empty after cleaning, or too long: send 1 to ${MAX_TEXT_LENGTH} visible characters.` }],
+    };
+  }
+  const { text, hidden } = prepared;
   const started = Date.now();
   let model: string | null = null;
   const chat: ChatJSON | null = process.env.GROQ_API_KEY
@@ -34,7 +43,7 @@ export async function analyzeTextTool({ text }: AnalyzeTextInput, privacy: Reque
         return data;
       }
     : null;
-  const result = await analyzeText(text, chat).catch(() => analyzeText(text, null));
+  const result = flagHidden(await analyzeText(text, chat).catch(() => analyzeText(text, null)), hidden);
   recordDetectorRun(privacy, {
     source: 'mcp',
     text,

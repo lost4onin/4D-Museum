@@ -3,7 +3,8 @@ import { findDemo } from '@/content/truthDemos';
 import { chatJSONWithMeta, type ChatJSON } from '@/lib/llm';
 import { analyzeText, MAX_TEXT_LENGTH, summarizeResult, type AnalysisResult } from '@/modules/truth-lens';
 import { json, jsonError, tooMany } from '@/server/http';
-import { clientKey, createLimiter, guardRequest, installLLMGate, sanitizeText } from '@/server/security';
+import { flagHidden, prepareDetectorText } from '@/server/detectorInput';
+import { clientKey, createLimiter, guardRequest, installLLMGate } from '@/server/security';
 import { readPrivacy, recordDetectorRun } from '@/server/telemetry';
 
 /**
@@ -34,8 +35,9 @@ export async function POST(request: Request) {
 
   const parsed = BodySchema.safeParse(guarded.body);
   if (!parsed.success) return jsonError('invalid', LENGTH_ERROR);
-  const text = sanitizeText(parsed.data.text, { maxLength: MAX_TEXT_LENGTH + 1 }).trim();
-  if (!text || Array.from(text).length > MAX_TEXT_LENGTH) return jsonError('invalid', LENGTH_ERROR);
+  const prepared = prepareDetectorText(parsed.data.text);
+  if (!prepared.ok) return jsonError('invalid', LENGTH_ERROR);
+  const { text, hidden } = prepared;
   const demo = findDemo(parsed.data.example, text);
 
   const privacy = readPrivacy(request);
@@ -60,6 +62,7 @@ export async function POST(request: Request) {
       return jsonError('internal');
     }
   }
+  result = flagHidden(result, hidden);
   recordDetectorRun(privacy, {
     source: 'web',
     text,

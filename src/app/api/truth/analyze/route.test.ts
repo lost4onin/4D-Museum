@@ -114,6 +114,39 @@ describe('POST /api/truth/analyze', () => {
   });
 });
 
+/** A text carrying Unicode tag characters (invisible "ASCII smuggling"), built from code points. */
+const smuggled = (visible: string) => visible + String.fromCodePoint(0xe0069, 0xe0067, 0xe006e) + '\u200b';
+
+describe('hidden characters, on both channels', () => {
+  const visible = 'Des experts affirment que 90 % des gens mentent.';
+
+  it('the site strips them, flags an injection and caps the score', async () => {
+    vi.stubEnv('GROQ_API_KEY', '');
+    const body = await (await post({ text: smuggled(visible) }, ip(30))).json();
+    expect(body.analysedText).toBe(visible);
+    expect(body.injection).toBe(true);
+    expect(body.score).toBeLessThanOrEqual(55);
+    expect(body.uncertainties[0]).toMatch(/invisibles/);
+    expect(vi.mocked(recordDetectorRun).mock.calls[0][1].text).toBe(visible);
+  });
+
+  it('MCP does the same, and the clean text is not flagged', async () => {
+    vi.stubEnv('GROQ_API_KEY', '');
+    const flagged = JSON.parse((await analyzeTextTool({ text: smuggled(visible) })).content[0].text);
+    expect(flagged).toMatchObject({ analysedText: visible, injection: true });
+    expect(flagged.score).toBeLessThanOrEqual(55);
+    expect(vi.mocked(recordDetectorRun).mock.calls[0][1].text).toBe(visible);
+    const clean = JSON.parse((await analyzeTextTool({ text: visible })).content[0].text);
+    expect(clean.injection).toBe(false);
+  });
+
+  it('MCP refuses a text that is only invisible characters', async () => {
+    const out = await analyzeTextTool({ text: String.fromCodePoint(0xe0069, 0xe0067) + '\u200b' });
+    expect(out).toMatchObject({ isError: true });
+    expect(recordDetectorRun).not.toHaveBeenCalled();
+  });
+});
+
 describe('analyze_text (MCP)', () => {
   it('returns the analysis with its quotes labelled as untrusted data', async () => {
     vi.stubEnv('GROQ_API_KEY', '');

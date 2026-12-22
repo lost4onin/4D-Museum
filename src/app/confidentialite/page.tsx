@@ -71,8 +71,12 @@ export default function PrivacyPage() {
           </h2>
           <p>
             Ces réglages sont gardés dans ce navigateur, sans cookie. Si vous refusez, le musée fonctionne exactement
-            pareil : simplement, il ne garde plus vos textes ni votre parcours. Seuls des chiffres sans texte (score,
-            longueur, empreinte) restent pour les statistiques.
+            pareil : simplement, il ne garde plus vos textes, votre parcours ni votre identifiant de visite. Voici
+            exactement ce qui reste, sans lien avec vous : le score, le verdict, la catégorie, la longueur du texte et
+            le temps de réponse ; une empreinte du texte du Détecteur, calculée avec une clé qui change chaque jour
+            (elle montre seulement que deux textes du même jour étaient identiques, jamais lesquels) ; et
+            l’empreinte d’adresse IP décrite plus bas (7 jours). Aucune empreinte de vos réponses au Gardien n’est
+            gardée.
           </p>
           <PrivacyControls />
         </section>
