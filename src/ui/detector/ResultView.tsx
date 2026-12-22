@@ -192,6 +192,9 @@ export function HowComputed({ result }: Readonly<{ result: AnalysisResult }>) {
           <li key={line}>{line}</li>
         ))}
       </ol>
+      <p className="det-note">
+        Fiabilité mesurée (docs/truth-lens, 10 décembre 2026) : sur 13 textes pièges, les règles seules classent juste 6 fois, règles et IA 12 fois. Un score aide à lire, il ne remplace pas une vérification.
+      </p>
     </section>
   );
 }
