@@ -102,6 +102,29 @@ describe('guard turns', () => {
   });
 });
 
+describe('opt-out unlinking', () => {
+  it('keeps no visitor id and no answer hash for a guard turn', () => {
+    const row = buildGuardTurn(objecting, { n: 1, answer: 'oui' });
+    expect(row).toMatchObject({ visitorId: null, answer: null, answerSha256: null, optedOut: true });
+  });
+
+  it('keeps no visitor id and only a day-keyed hash for a detector run', () => {
+    const input = { source: 'web' as const, text: 'oui', score: 50, band: 'douteux', llmUsed: false };
+    const row = buildDetectorRun(objecting, input, Date.UTC(2026, 11, 3));
+    expect(row.visitorId).toBeNull();
+    expect(row.text).toBeNull();
+    expect(row.textSha256).toHaveLength(64);
+    expect(row.textSha256).not.toBe(buildDetectorRun(privacy, input, 1).textSha256);
+    expect(buildDetectorRun(objecting, input, Date.UTC(2026, 11, 4)).textSha256).not.toBe(row.textSha256);
+  });
+
+  it('writes no visit and no event for an opted-out batch', async () => {
+    recordEventBatch(objecting, {}, [{ type: 'page.viewed', at: 1, path: '/', data: null }]);
+    await flushAfter();
+    expect((await repo.summary()).counts.events).toBe(0);
+  });
+});
+
 describe('detector runs', () => {
   it('stores the text, its hash and the result', async () => {
     const input = { source: 'web' as const, text: 'Un texte.', score: 64.6, band: 'fiable', confidence: 0.8, llmUsed: true, summary: { claims: 2 } };

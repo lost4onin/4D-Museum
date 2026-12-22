@@ -112,3 +112,11 @@ export function readPrivacy(request: Request, now: number = Date.now(), env: Env
 export function storableText(text: string, privacy: Pick<RequestPrivacy, 'optedOut'>): string | null {
   return privacy.optedOut ? null : scrubText(text);
 }
+
+/**
+ * The only fingerprint kept of a text when the visitor objected: a keyed hash whose key changes every UTC day (and
+ * is never stored), so it can only tell that two texts of the same day were equal, and no dictionary can reverse it.
+ */
+export function optedOutHash(text: string, now: number = Date.now(), env: Env = process.env): string {
+  return keyedHash(`opt-out-text/v1/${utcDay(now)}`, text, signingKey(env));
+}

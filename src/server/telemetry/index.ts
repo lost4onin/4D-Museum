@@ -10,7 +10,7 @@ import {
   type Repository,
   getRepository,
 } from '@/server/db';
-import { type RequestPrivacy, sha256, storableText } from './privacy';
+import { type RequestPrivacy, optedOutHash, sha256, storableText } from './privacy';
 
 export { readPrivacy, type RequestPrivacy } from './privacy';
 
@@ -79,11 +79,12 @@ export interface GuardTurnInput {
 
 export function buildGuardTurn(privacy: RequestPrivacy, input: GuardTurnInput, now = Date.now()): GuardTurnRecord {
   return {
-    visitorId: privacy.visitorId,
+    // Opted out (or GPC): no visitor id and no answer hash, so nothing links these rows to a person or a short answer.
+    visitorId: privacy.optedOut ? null : privacy.visitorId,
     gameId: short(input.gameId, 80),
     n: clampInt(input.n, 0, 1000) ?? 0,
     answer: storableText(input.answer, privacy),
-    answerSha256: sha256(input.answer),
+    answerSha256: privacy.optedOut ? null : sha256(input.answer),
     signals: input.signals ?? null,
     scores: {
       signal: clampInt(input.scores?.signal, -1000, 1000),
@@ -123,10 +124,11 @@ export interface DetectorRunInput {
 
 export function buildDetectorRun(privacy: RequestPrivacy, input: DetectorRunInput, now = Date.now()): DetectorRunRecord {
   return {
-    visitorId: privacy.visitorId,
+    visitorId: privacy.optedOut ? null : privacy.visitorId,
     source: input.source,
     text: storableText(input.text, privacy),
-    textSha256: sha256(input.text),
+    // Opted out: a hash under a key that changes every day (never the plain SHA-256, which a dictionary could reverse).
+    textSha256: privacy.optedOut ? optedOutHash(input.text, now) : sha256(input.text),
     textLength: input.text.length,
     score: clampInt(input.score, 0, 100),
     band: short(input.band, 40),
@@ -202,7 +204,7 @@ export interface VisitInput {
 /** Stores one batch from the browser: the visit, the events, and the achievement unlocks among them. */
 export function recordEventBatch(privacy: RequestPrivacy, visit: VisitInput, events: Omit<EventRecord, 'visitorId'>[]): void {
   const visitorId = privacy.visitorId;
-  if (!visitorId) return;
+  if (!visitorId || privacy.optedOut) return;
   const rows: EventRecord[] = events.map((event) => ({ ...event, visitorId }));
   const unlocks = rows
     .filter((event) => event.type === 'achievement.unlocked' && typeof event.data?.id === 'string')
