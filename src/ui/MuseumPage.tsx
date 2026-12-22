@@ -9,6 +9,7 @@ import { viewportScene } from '@/lib/scene/projection';
 import { dropAngleDeg, landingOpacity, progressFromScroll } from '@/lib/scroll/scroll';
 import { hasWebGL } from '@/lib/webgl';
 import { emit } from '@/lib/events';
+import { oeuvreUrl } from '@/lib/oeuvreUrl';
 import { shouldAutoOpenGuard } from '@/modules/guard/gate';
 import { createPass, type VisitorPass } from '@/modules/guard/pass';
 import { ExhibitPanel } from './ExhibitPanel';
@@ -281,7 +282,10 @@ export default function MuseumPage() {
     const open = EXHIBITS.find((e) => e.id === exhibitId);
     openDialog('cartel', 'now');
     emit({ type: 'exhibit.opened', id: exhibitId, future: Boolean(open?.future), final: Boolean(open?.final) });
+    // The address follows the visitor: a copied link reproduces the place.
+    window.history.replaceState(window.history.state, '', oeuvreUrl(window.location.href, exhibitId));
     return () => {
+      window.history.replaceState(window.history.state, '', oeuvreUrl(window.location.href, null));
       closeDialog('cartel');
       emit({ type: 'exhibit.closed', id: exhibitId });
     };
@@ -320,8 +324,9 @@ export default function MuseumPage() {
     };
   }, []);
 
+  // The closing card docks aside: the lit finale stays sharp behind it.
   return (
-    <main className={active === null ? 'museum' : 'museum museum--panel-open'}>
+    <main className={active === null || active === 'ending' ? 'museum' : 'museum museum--panel-open'}>
       <div className="museum-scroll" style={{ height: `${SCENE.scroll.lengthVh}vh` }} />
       {webgl === false && <NoWebGL />}
       {webgl && (

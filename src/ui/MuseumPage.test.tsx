@@ -96,12 +96,17 @@ describe('MuseumPage scrolling', () => {
   it('keeps the landing upright with reduced motion, fading it instead', () => {
     Object.defineProperty(window, 'matchMedia', { configurable: true, value: () => ({ matches: true }) });
     render(<MuseumPage />);
-    setWindow({ scrollY: 600 });
+    setWindow({ scrollY: 250 });
     act(() => {
       window.dispatchEvent(new Event('scroll'));
     });
     expect(screen.getByTestId('landing').style.transform).toBe('rotateX(0deg)');
     expect(Number(screen.getByTestId('landing').style.opacity)).toBeCloseTo(0.5);
+    setWindow({ scrollY: 600 });
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(Number(screen.getByTestId('landing').style.opacity)).toBe(0);
   });
 });
 
