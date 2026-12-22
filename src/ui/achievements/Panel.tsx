@@ -15,6 +15,7 @@ function formatDate(at: number): string {
 }
 
 function Row({ def, state }: Readonly<{ def: AchievementDef; state: AchievementState }>) {
+  const platinum = def.tier === 'platinum';
   const at = state.unlocked[def.id];
   const earned = at !== undefined;
   const progress = progressOf(def, state);
@@ -38,11 +39,12 @@ function Row({ def, state }: Readonly<{ def: AchievementDef; state: AchievementS
             aria-valuemin={0}
             aria-valuemax={progress.target}
             aria-valuenow={progress.value}
-            aria-valuetext={`${progress.value} sur ${progress.target}`}
+            aria-valuetext={`${progress.value} sur ${progress.target}${platinum ? ' autres succès' : ''}`}
           >
             <div className="ach-bar__fill" style={{ width: `${(progress.value / progress.target) * 100}%` }} />
             <span className="ach-bar__text">
               {progress.value} / {progress.target}
+              {platinum ? ' autres succès' : ''}
             </span>
           </div>
         )}
@@ -65,6 +67,7 @@ function PanelDialog({ state }: Readonly<{ state: AchievementState }>) {
     };
   }, []);
 
+  const secretsLeft = ACHIEVEMENTS.filter((a) => a.hidden && !(a.id in state.unlocked)).length;
   const { platinum, earned, locked } = useMemo(() => {
     const platinum = ACHIEVEMENTS.find((a) => a.tier === 'platinum');
     const rest = ACHIEVEMENTS.filter((a) => a !== platinum);
@@ -86,8 +89,13 @@ function PanelDialog({ state }: Readonly<{ state: AchievementState }>) {
               Succès
             </h2>
             <p className="ach-panel__count" aria-label={`${unlockedCount(state)} succès obtenus sur ${ACHIEVEMENTS.length}`}>
-              {unlockedCount(state)} / {ACHIEVEMENTS.length}
+              {unlockedCount(state)}&nbsp;/&nbsp;{ACHIEVEMENTS.length}
             </p>
+            {secretsLeft > 0 && (
+              <p className="ach-panel__secrets">
+                {secretsLeft === 1 ? 'Un secret reste caché' : `${secretsLeft} secrets restent cachés`}, quelque part entre la route, le Gardien et la nuit.
+              </p>
+            )}
           </div>
           <button type="button" className="ach-panel__close" aria-label="Fermer" onClick={closeAchievements}>
             <Icon name="close" size={20} />
