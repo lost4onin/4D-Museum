@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { SCENE } from '@/lib/scene/config';
 import { cameraD } from '@/lib/scroll/scroll';
 import { isFinal } from '@/lib/layout/exhibits';
@@ -39,6 +39,11 @@ export function Hud({ onOpenMap, onTravel, pass }: Props) {
   const [year, setYear] = useState<number>(() => readingYear(camDistance(), ANCHORS));
   const [ended, setEnded] = useState(false);
   const [shown, setShown] = useState(false);
+  // The visitor pass waits until the painted landing has gone from the floor (its « 2046 » sits where the pass goes).
+  const [matGone, setMatGone] = useState(false);
+  // The 16 markers are one tab stop (roving tabindex): arrows, Home and End move between them.
+  const [roving, setRoving] = useState(0);
+  const marks = useRef<HTMLOListElement>(null);
   const counting = useStore(hudYearStore);
   const visited = useVisited();
   const seen = useMemo(() => new Set(visited), [visited]);
@@ -56,11 +61,22 @@ export function Hud({ onOpenMap, onTravel, pass }: Props) {
       setYear(counted ?? readingYear(d, ANCHORS));
       setEnded(end && counted === null);
       setShown(p >= SCENE.drop.fadeFrom);
+      setMatGone(d + viewportStore.get().hinge >= SCENE.mat.fadeM);
     };
     apply();
     const offs = [scrollStore.subscribe(apply), cameraStore.subscribe(apply), hudYearStore.subscribe(apply)];
     return () => offs.forEach((off) => off());
   }, []);
+
+  const onMarkKey = (event: KeyboardEvent<HTMLOListElement>) => {
+    const last = MARKS.length - 1;
+    const keys: Record<string, number> = { ArrowRight: roving + 1, ArrowDown: roving + 1, ArrowLeft: roving - 1, ArrowUp: roving - 1, Home: 0, End: last };
+    if (!(event.key in keys)) return;
+    event.preventDefault();
+    const to = Math.min(last, Math.max(0, keys[event.key]));
+    setRoving(to);
+    marks.current?.querySelectorAll<HTMLButtonElement>('button')[to]?.focus();
+  };
 
   const label = ended ? END_LABEL : String(counting ?? year);
 
@@ -100,8 +116,11 @@ export function Hud({ onOpenMap, onTravel, pass }: Props) {
           >
             <div ref={fill} className="hud__fill" />
           </div>
-          <ol className="hud__marks" aria-label="Œuvres sur la frise">
-            {MARKS.map(({ exhibit, at }) => {
+          <p id="hud-marks-help" className="sr-only">
+            Un seul arrêt de tabulation : utilisez les flèches gauche et droite pour passer d’une œuvre à l’autre, Entrée pour y aller.
+          </p>
+          <ol ref={marks} className="hud__marks" aria-label="Œuvres sur la frise" aria-describedby="hud-marks-help" onKeyDown={onMarkKey}>
+            {MARKS.map(({ exhibit, at }, i) => {
               const done = seen.has(exhibit.id);
               return (
                 <li key={exhibit.id} className="hud__mark-slot" style={{ left: `${(at * 100).toFixed(2)}%` }}>
@@ -109,6 +128,8 @@ export function Hud({ onOpenMap, onTravel, pass }: Props) {
                     type="button"
                     className={done ? 'hud__mark hud__mark--seen' : 'hud__mark'}
                     aria-label={done ? `${exhibit.title}, déjà vue` : exhibit.title}
+                    tabIndex={i === roving ? 0 : -1}
+                    onFocus={() => setRoving(i)}
                     onClick={() => onTravel?.(exhibit.id)}
                   >
                     <span className="hud__tip" aria-hidden="true">
@@ -128,7 +149,11 @@ export function Hud({ onOpenMap, onTravel, pass }: Props) {
           2046
         </span>
       </div>
-      {pass && <div className="hud__pass">{pass}</div>}
+      {pass && (
+        <div className={matGone ? 'hud__pass hud__pass--shown' : 'hud__pass'}>
+          {pass}
+        </div>
+      )}
     </div>
   );
 }

@@ -109,6 +109,16 @@
   right: 32px;
   bottom: 24px;
   pointer-events: auto;
+  /* Not over the painted landing: it shows once the mat has faded (and is out of the tab order until then). */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s ease, visibility 0s linear 0.4s;
+}
+
+.hud__pass--shown {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.4s ease;
 }
 
 .hud__pass .mini-pass {

@@ -7,8 +7,8 @@ import { SITE_URL } from '@/lib/site';
 
 /**
  * Server-rendered text under the 3D canvas: what the museum is and a link to every work, so the home page is readable
- * without running the scene (crawlers, reading modes, no-WebGL). Visually hidden, but it comes into view when a link in
- * it takes keyboard focus, so no invisible tab stop.
+ * without running the scene (crawlers, reading modes, no-WebGL). Visually hidden and out of the tab order (links keep
+ * tabIndex -1: no invisible tab stop, nothing pops up on focus); screen readers still reach it in browse mode.
  */
 export function HomeCrawlText() {
   return (
@@ -24,7 +24,7 @@ export function HomeCrawlText() {
         <ul>
           {orderedWorks().map((e) => (
             <li key={e.id}>
-              <Link href={`/visite/${e.id}`}>
+              <Link href={`/visite/${e.id}`} tabIndex={-1}>
                 {e.title} ({yearText(e)})
               </Link>
               {' : '}
@@ -33,8 +33,8 @@ export function HomeCrawlText() {
           ))}
         </ul>
         <p>
-          <Link href="/visite">Visite accessible sans 3D</Link>, <Link href="/gardien">test humain ou IA</Link>, <Link href="/detecteur">détecteur de fake news</Link>,{' '}
-          <Link href="/mcp">serveur MCP pour les IA</Link>, <a href="/llms.txt">llms.txt</a>.
+          <Link href="/visite" tabIndex={-1}>Visite accessible sans 3D</Link>, <Link href="/gardien" tabIndex={-1}>test humain ou IA</Link>, <Link href="/detecteur" tabIndex={-1}>détecteur de fake news</Link>,{' '}
+          <Link href="/mcp" tabIndex={-1}>serveur MCP pour les IA</Link>, <a href="/llms.txt" tabIndex={-1}>llms.txt</a>.
         </p>
       </section>
     </>

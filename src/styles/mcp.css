@@ -132,7 +132,7 @@
   }
 }
 
-/* Home page: crawlable text under the canvas, hidden until a link in it has keyboard focus */
+/* Home page: crawlable text under the canvas, visually hidden; its links are out of the tab order */
 .seo-crawl {
   position: absolute;
   width: 1px;
@@ -142,22 +142,3 @@
   white-space: normal;
 }
 
-.seo-crawl:focus-within {
-  position: fixed;
-  z-index: 60;
-  inset: auto 1rem 1rem;
-  width: auto;
-  height: auto;
-  max-height: 50vh;
-  overflow: auto;
-  clip: auto;
-  padding: 1rem 1.25rem;
-  background: #0b1433;
-  color: #f4f2ee;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-sm);
-}
-
-.seo-crawl:focus-within a {
-  color: #9ed8ee;
-}
