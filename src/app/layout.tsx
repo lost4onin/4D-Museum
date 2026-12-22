@@ -17,12 +17,19 @@ const grenze = Grenze_Gotisch({
   variable: '--font-grenze',
   subsets: ['latin'],
   weight: ['500', '700'],
+  display: 'swap',
+  // The fallback is resized to Grenze's metrics, so the title doesn't jump when the font arrives.
+  adjustFontFallback: true,
+  fallback: ['Georgia', 'serif'],
 });
 
 const inter = Inter({
   variable: '--font-inter',
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
+  display: 'swap',
+  adjustFontFallback: true,
+  fallback: ['system-ui', 'Arial', 'sans-serif'],
 });
 
 export const metadata: Metadata = {

@@ -417,3 +417,10 @@
     display: none;
   }
 }
+
+/* The real logo: the brand background shows before the image arrives (no empty dashed box), the box keeps its size. */
+img.brand-logo {
+  border: 0;
+  background: var(--color-bg);
+  object-fit: contain;
+}
