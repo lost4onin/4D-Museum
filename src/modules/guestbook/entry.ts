@@ -1,3 +1,4 @@
+import { expandIPv6 } from '@/server/security/ip';
 import { sanitizeText } from '@/server/security/sanitize';
 
 /**
@@ -50,7 +51,7 @@ const CONFUSABLES: Record<string, string> = Object.fromEntries(
     ['vνѵ', 'v'], ['wԝ', 'w'], ['xхχ', 'x'], ['yуγ', 'y'], ['zᴢ', 'z'],
   ].flatMap(([chars, latin]) => Array.from(chars).map((c) => [c, latin])),
 );
-const STRONG_DOT = '\u0001';
+const STRONG_DOT = '\uE000';
 
 /**
  * The text as a link would hide it: lower case, look-alikes turned into Latin letters, and every way of writing a dot
@@ -61,31 +62,33 @@ export function foldForLinks(text: string): string {
   const latin = Array.from(text.normalize('NFKC').toLowerCase(), (c) => CONFUSABLES[c] ?? c).join('');
   return latin
     .replaceAll(/[。｡．․‧﹒]/g, STRONG_DOT)
-    .replaceAll(/\s*[[({]\s*(?:\.|dot|point)\s*[\])}]\s*/g, STRONG_DOT)
+    .replaceAll(/\s?[[({]\s?(?:\.|dot|point)\s?[\])}]\s?/g, STRONG_DOT)
     .replaceAll(/(\w)\s+dot\s+(?=\w)/g, '$1.')
     .replaceAll(new RegExp(String.raw`(\w)\s+point\s+(?=(?:${SPACED_TLDS})\b)`, 'g'), '$1.');
 }
 
 /** Rules run on the folded text with strong dots turned into plain ones; the strong ones also get an any-token rule. */
 const LINK_RULES: RegExp[] = [
-  /[a-z][a-z0-9+.-]*:\/\//,
+  /:\/\//,
   /\b(?:javascript|data|vbscript|mailto):/,
   /\bwww\s*\./,
-  /[\w.+-]+@[\w-]+\.[a-z]{2,}/,
-  new RegExp(String.raw`\b[a-z0-9-]{2,}\.(?:${COMMON_TLDS})\b(?![a-z0-9])`),
-  new RegExp(String.raw`\b[a-z0-9-]{2,}\s+\.\s*(?:${SPACED_TLDS})\b|\b[a-z0-9-]{2,}\s?\.\s+(?:${SPACED_TLDS})\b`),
+  /\w@\w[\w-]*\.[a-z]{2,}/,
+  new RegExp(String.raw`[a-z0-9]\.(?:${COMMON_TLDS})\b(?![a-z0-9])`),
+  new RegExp(String.raw`\w\s+\.\s*(?:${SPACED_TLDS})\b`),
+  /\w\.\s+(?:com|net|org)\b/,
   // A dotted quad (an IPv4 address), and the forms an IPv6 address takes.
   /\b(?:\d{1,3}\.){3}\d{1,3}\b/,
-  /(?:\b[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b/,
-  /\b[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6}::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?(?![\w:])|(?<![\w:])::[0-9a-f]{1,4}\b/,
 ];
-const STRONG_TLD_TOKEN = new RegExp(String.raw`[a-z0-9-]{2,}${STRONG_DOT}[a-z]{2,24}\b`);
+const STRONG_TLD_TOKEN = new RegExp(String.raw`[a-z0-9]${STRONG_DOT}[a-z]{2,24}\b`);
+
+/** An IPv6 address (with a digit in it, so « e:: » at the end of a word is not one). */
+const hasIPv6 = (text: string) => text.split(/[^0-9a-f:.]+/).some((token) => token.includes(':') && /\d/.test(token) && expandIPv6(token) !== null);
 
 export function hasLink(text: string): boolean {
   const folded = foldForLinks(text);
   if (STRONG_TLD_TOKEN.test(folded)) return true;
   const plain = folded.replaceAll(STRONG_DOT, '.');
-  return LINK_RULES.some((rule) => rule.test(plain));
+  return LINK_RULES.some((rule) => rule.test(plain)) || hasIPv6(plain);
 }
 /** Tags, entities, and Markdown links or images. */
 const MARKUP = /[<>]|&#?\w+;|\]\s*\(/;
