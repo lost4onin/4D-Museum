@@ -36,7 +36,7 @@ export function LookSetup({ adaptive = true }: Readonly<{ adaptive?: boolean }>)
     const { scene } = get();
     const bake = () => {
       const t0 = performance.now();
-      env = bakeDuskEnvironment(gl);
+      env = bakeDuskEnvironment(gl, qualityStore.get().tier === 'mobile' ? 64 : 128);
       envBakeMs = performance.now() - t0;
       scene.environment = env;
       scene.environmentIntensity = SCENE.render.envIntensity;

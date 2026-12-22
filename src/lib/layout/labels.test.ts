@@ -79,6 +79,23 @@ describe('selectLabels', () => {
   });
 });
 
+describe('phone layout', () => {
+  it('skips a side whose nearest item is mostly off screen and takes the next one', () => {
+    const picked = layoutLabels([c('cut', 372, 400, 4, 1), c('next', 280, 420, 9, 1)], phone, PHONE_LABELS);
+    expect(picked.map((p) => p.id)).toEqual(['next']);
+  });
+
+  it('drops a label that would have to move away from its item instead of overlapping it', () => {
+    expect(layoutLabels([c('high', 200, 110, 3, 1, 200, 48)], phone, PHONE_LABELS)).toEqual([]);
+  });
+
+  it('never overlaps its neighbour and keeps 16 px from the edges', () => {
+    const placed = layoutLabels([c('l', 110, 420, 4, -1, 190, 48), c('r', 290, 430, 5, 1, 190, 48)], phone, PHONE_LABELS);
+    noOverlap(placed);
+    allInside(placed, phone);
+  });
+});
+
 describe('layoutLabels', () => {
   it('puts a label above its anchor with a stem', () => {
     const [p] = layoutLabels([c('a', 700, 400, 5)], area, DESKTOP_LABELS);

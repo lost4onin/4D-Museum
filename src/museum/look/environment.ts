@@ -58,10 +58,11 @@ export function duskEnvironmentScene(): THREE.Scene {
 }
 
 /** Bakes the dusk environment once for a renderer; the caller assigns it to `scene.environment`. */
-export function bakeDuskEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
+/** The cube size is small on purpose: the dusk world is soft, and the bake cost grows with the square of it. */
+export function bakeDuskEnvironment(renderer: THREE.WebGLRenderer, size = 128): THREE.Texture {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const source = duskEnvironmentScene();
-  const target = pmrem.fromScene(source, 0.04);
+  const target = pmrem.fromScene(source, 0.04, 0.1, 100, { size });
   source.traverse((o) => {
     if (o instanceof THREE.Mesh) {
       o.geometry.dispose();

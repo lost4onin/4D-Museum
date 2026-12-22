@@ -31,6 +31,10 @@ export interface LabelOptions {
   maxPerSide: number;
   /** Space between the anchor and the label, and between two labels. */
   gap: number;
+  /** Anchors closer than this share of the width to a side edge get no label (their item is mostly off screen). */
+  edge: number;
+  /** A label that can't sit within this many px of where it wants to (above its item) is dropped, not moved aside. */
+  maxShift: number;
 }
 
 export interface PlacedLabel {
@@ -44,8 +48,8 @@ export interface PlacedLabel {
   stem: number;
 }
 
-export const DESKTOP_LABELS: LabelOptions = { maxCount: 6, maxPerSide: 3, gap: 14 };
-export const PHONE_LABELS: LabelOptions = { maxCount: 2, maxPerSide: 1, gap: 22 };
+export const DESKTOP_LABELS: LabelOptions = { maxCount: 6, maxPerSide: 3, gap: 14, edge: 0.04, maxShift: Infinity };
+export const PHONE_LABELS: LabelOptions = { maxCount: 2, maxPerSide: 1, gap: 26, edge: 0.14, maxShift: 20 };
 
 /** Phones and narrow windows get at most two labels (the nearest per side). */
 export function labelOptionsFor(width: number, coarse: boolean): LabelOptions {
@@ -66,8 +70,8 @@ export function selectLabels(candidates: readonly LabelCandidate[], area: SafeAr
   const sorted = [...candidates].sort((a, b) => a.depth - b.depth || a.id.localeCompare(b.id));
   for (const c of sorted) {
     if (out.length >= opts.maxCount) break;
-    // Anchors too close to a side edge (4 %) would put the label against the edge with its item cut off.
-    const edge = area.width * 0.04;
+    // Anchors too close to a side edge would put the label against the edge with its item cut off.
+    const edge = area.width * opts.edge;
     if (c.x < edge || c.x > area.width - edge || c.y < 0 || c.y > area.height) continue;
     const n = perSide.get(c.side) ?? 0;
     if (n >= opts.maxPerSide) continue;
@@ -126,7 +130,7 @@ export function layoutSelected(selected: readonly LabelCandidate[], area: SafeAr
       top: clamp(c.y - opts.gap - h, area.top, area.height - area.bottom - h),
     };
     const best = freeSpot(want, w, h, placed, area, opts.gap);
-    if (!best) continue;
+    if (!best || Math.abs(best.top - (c.y - opts.gap - h)) > opts.maxShift) continue;
     const bottom = best.top + best.h;
     const reaches = c.x >= best.left && c.x <= best.left + best.w;
     placed.push({
