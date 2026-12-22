@@ -52,10 +52,10 @@ describe('FinalSpot', () => {
     await s.frame(0);
     await s.frame(A.easeSeconds / 2);
     expect(skyUniforms.uDim.value).toBeGreaterThan(0.3);
-    expect(skyUniforms.uDim.value).toBeLessThan(0.86);
+    expect(skyUniforms.uDim.value).toBeLessThan(0.78);
     expect(beamLevel(s)).toBe(0);
     await s.frame(A.easeSeconds + 0.1);
-    expect(skyUniforms.uDim.value).toBeCloseTo(0.86);
+    expect(skyUniforms.uDim.value).toBeCloseTo(0.78);
     expect(beamLevel(s)).toBe(0);
     await s.frame(A.easeSeconds + A.spotDelay + A.spotRamp + 0.1);
     expect(beamLevel(s)).toBeCloseTo(1);

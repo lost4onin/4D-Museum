@@ -84,11 +84,11 @@ export const SCENE = {
   /** The page is flat (90°, exactly on the mat) when the cross-fade starts at p 0.1. */
   drop: { maxAngleDeg: 90, fadeFrom: 0.1 },
   arrival: {
-    darkness: 0.86,
+    darkness: 0.78,
     seconds: 1.2,
     triggerR: 6,
     /** Theatre cue: the museum dims over `easeSeconds` (ease-in-out), then the spot opens `spotDelay` later over `spotRamp`. */
-    easeSeconds: 1.8,
+    easeSeconds: 2.6,
     spotDelay: 0.25,
     spotRamp: 0.6,
     spotOff: 0.35,

@@ -66,8 +66,8 @@ describe('easeOutCubic', () => {
 describe('darknessTarget', () => {
   it('darkens on arrival, by scroll or by distance to the final item', () => {
     expect(darknessTarget(0.9, 8)).toBe(0);
-    expect(darknessTarget(0.93, 7)).toBeCloseTo(0.86);
-    expect(darknessTarget(0.9, 5.5)).toBeCloseTo(0.86);
+    expect(darknessTarget(0.93, 7)).toBeCloseTo(0.78);
+    expect(darknessTarget(0.9, 5.5)).toBeCloseTo(0.78);
   });
 });
 
