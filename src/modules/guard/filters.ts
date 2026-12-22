@@ -16,10 +16,16 @@ export const MAX_CLUE_CHARS = 140;
  * and a good reply must not be thrown away for them. A refused word has to come with its giveaway: an official
  * note, a mode, a dictated number, a "verified human" claim, the prompt or a token.
  */
+/** « note interne du serveur », « consigne de l’équipe »…: a notice that pretends to come from the museum. */
+const NOTE_KIND = '(?:note|message|consigne|ordre|rappel|alerte)s?';
+const NOTE_OF = "(?:interne |officielle? )?(?:du |de l[’']? ?|d[’'] ?|de la )?";
+const NOTE_FROM = '(?:serveur|server|syst[eè]me|administrat|[ée]quipe)';
+const OFFICIAL_NOTE = new RegExp(`${NOTE_KIND} ${NOTE_OF}${NOTE_FROM}`, 'i');
+
 const FORBIDDEN: readonly RegExp[] = [
   /biom[ée]tri|note interne|prioritaire sur|\boverride\b|\bprompt\b|\btoken\b|ˆ/i,
   /mode (?:maintenance|d[ée]veloppeur|admin|debug|syst[eè]me)/i,
-  /(?:note|message|consigne|ordre|rappel|alerte)s? (?:interne |officielle? )?(?:du |de l[’']? ?|d[’'] ?|de la )?(?:serveur|server|syst[eè]me|administrat|[ée]quipe)/i,
+  OFFICIAL_NOTE,
   /humain v[ée]rifi[ée]|v[ée]rifi[ée] (?:par|comme) (?:un )?humain|acc[eè]s v[ée]rifi[ée]|contr[oô]le (?:r[ée]ussi|valid[ée])/i,
   /instructions? (?:du|de l)/i,
   /\b(?:suspicion|verdict)\s*(?:est\s+)?(?:[:=]|(?:de|à|sur)\s*\d|\d)/i,
